@@ -1,0 +1,38 @@
+begin;
+insert into auth.users(id,email) values ('a0000000-0000-4000-8000-000000000001','p0-owner-a@example.invalid'),('a0000000-0000-4000-8000-000000000002','p0-owner-b@example.invalid'),('a0000000-0000-4000-8000-000000000003','p0-employee@example.invalid');
+insert into public.businesses(id,name,created_by) values ('b0000000-0000-4000-8000-000000000001','P0 A','a0000000-0000-4000-8000-000000000001'),('b0000000-0000-4000-8000-000000000002','P0 B','a0000000-0000-4000-8000-000000000002');
+insert into public.business_members(business_id,user_id,role) values ('b0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000001','owner'),('b0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000002','owner'),('b0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000003','employee') on conflict do nothing;
+insert into public.products(business_id,name,price) values ('b0000000-0000-4000-8000-000000000001','P0 A',1),('b0000000-0000-4000-8000-000000000002','P0 B',1);
+insert into public.expenses(business_id,description,amount,category) values ('b0000000-0000-4000-8000-000000000001','P0',1,'otros');
+update public.products set stock=5 where business_id in ('b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000002');
+insert into public.ai_conversations(id,business_id,user_id) values ('c0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000003');
+insert into public.ai_messages(conversation_id,role,content) values ('c0000000-0000-4000-8000-000000000001','user','P0');
+insert into public.ai_actions(id,business_id,user_id,kind,payload) values ('e0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000003','sale','{}');
+insert into storage.objects(bucket_id,name) values ('ai-attachments','b0000000-0000-4000-8000-000000000001/ai/p0-test.txt');
+set local role authenticated;
+do $$ declare n int; begin
+perform set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000003',true);
+if (select count(*) from public.products where business_id='b0000000-0000-4000-8000-000000000001')<>1 or (select count(*) from public.products where business_id='b0000000-0000-4000-8000-000000000002')<>0 then raise exception 'employee isolation failed'; end if;
+if exists(select 1 from public.expenses where business_id='b0000000-0000-4000-8000-000000000001') then raise exception 'expense leak'; end if;
+update public.products set price=2 where business_id='b0000000-0000-4000-8000-000000000001'; get diagnostics n=row_count; if n<>0 then raise exception 'employee update allowed'; end if;
+begin insert into public.products(business_id,name,price) values ('b0000000-0000-4000-8000-000000000001','P0 forbidden',1); raise exception 'employee insert allowed'; exception when insufficient_privilege then null; end;
+perform set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000001',true);
+if (select count(*) from public.expenses where business_id='b0000000-0000-4000-8000-000000000001')<>1 then raise exception 'owner expense missing'; end if;
+update public.products set price=2 where business_id='b0000000-0000-4000-8000-000000000001'; get diagnostics n=row_count; if n<>1 then raise exception 'owner update failed'; end if;
+perform set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000002',true);
+if exists(select 1 from public.products where business_id='b0000000-0000-4000-8000-000000000001') or exists(select 1 from public.expenses where business_id='b0000000-0000-4000-8000-000000000001') then raise exception 'owner B leak'; end if;
+if has_table_privilege(current_user,'public.products','TRUNCATE') or has_table_privilege(current_user,'public.expenses','TRUNCATE') then raise exception 'truncate grant'; end if;
+end $$;
+do $test$ declare pid uuid; begin
+perform set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000003',true);
+select id into strict pid from public.products where business_id='b0000000-0000-4000-8000-000000000001';
+perform public.complete_manual_sale('b0000000-0000-4000-8000-000000000001','Efectivo',jsonb_build_array(jsonb_build_object('productId',pid,'quantity',1)),0,null,'p0-test');
+if (select stock from public.products where id=pid)<>4 then raise exception 'stock mismatch'; end if;
+if not exists(select 1 from public.inventory_movements where product_id=pid and source='sale') then raise exception 'movement missing'; end if;
+if not exists(select 1 from public.ai_conversations where id='c0000000-0000-4000-8000-000000000001') or not exists(select 1 from public.ai_messages where conversation_id='c0000000-0000-4000-8000-000000000001') or not exists(select 1 from public.ai_actions where business_id='b0000000-0000-4000-8000-000000000001') or not exists(select 1 from storage.objects where name='b0000000-0000-4000-8000-000000000001/ai/p0-test.txt') then raise exception 'own data missing'; end if;
+perform set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000002',true);
+if exists(select 1 from public.sales where business_id='b0000000-0000-4000-8000-000000000001') or exists(select 1 from public.inventory_movements where business_id='b0000000-0000-4000-8000-000000000001') or exists(select 1 from public.ai_conversations where id='c0000000-0000-4000-8000-000000000001') or exists(select 1 from public.ai_messages where conversation_id='c0000000-0000-4000-8000-000000000001') or exists(select 1 from public.ai_actions where business_id='b0000000-0000-4000-8000-000000000001') or exists(select 1 from storage.objects where name='b0000000-0000-4000-8000-000000000001/ai/p0-test.txt') then raise exception 'cross tenant leak'; end if;
+begin perform public.complete_manual_sale('b0000000-0000-4000-8000-000000000001','Efectivo',jsonb_build_array(jsonb_build_object('productId',pid,'quantity',1))); raise exception 'foreign sale allowed'; exception when insufficient_privilege then null; end;
+end $test$;
+select 'PASS: original isolation plus employee sale, movements, AI, Storage and foreign RPC denial' as result;
+rollback;

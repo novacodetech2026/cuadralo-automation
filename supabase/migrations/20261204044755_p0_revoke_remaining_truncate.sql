@@ -1,0 +1,1 @@
+revoke truncate on public.business_members, public.businesses, public.inventory_movements, public.notifications, public.profiles, public.sale_audit_logs, public.sale_items, public.sales from authenticated, anon, public;

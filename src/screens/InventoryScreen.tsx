@@ -1,0 +1,265 @@
+import { InventoryImport } from '../components/InventoryImport';
+import { useMemo, useState } from 'react';
+import { Package, Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import {
+  AppHeader,
+  EmptyState,
+  PrimaryButton,
+  ProductRow,
+  SearchInput,
+  SecondaryButton,
+} from '../components/ui';
+import { useCuadralo } from '../store/CuadraloContext';
+import type { InventoryFilter } from '../types/cuadralo';
+import { formatCurrency } from '../utils/format';
+
+export function InventoryScreen() {
+  const { t } = useTranslation();
+  const {
+    products,
+    currentBusiness,
+    businessMembership,
+    inventoryFilter,
+    setInventoryFilter,
+    openProductDetail,
+    navigateTo,
+  } = useCuadralo();
+
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filterOptions: Array<{
+    id: Exclude<InventoryFilter, 'attention'>;
+    label: string;
+  }> = [
+    { id: 'all', label: t('inventory.filterAll') },
+    { id: 'low_stock', label: t('dashboard.inventoryLow') },
+    { id: 'out_of_stock', label: t('inventory.filterOut') },
+  ];
+
+  const metrics = useMemo(() => {
+    let lowStockCount = 0;
+    let totalValue = 0;
+
+    for (const product of products) {
+      if (product.stock <= product.minStock) {
+        lowStockCount += 1;
+      }
+      totalValue += product.price * product.stock;
+    }
+
+    return {
+      totalProducts: products.length,
+      lowStockCount,
+      totalValue,
+    };
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    return products.filter((product) => {
+      if (inventoryFilter === 'low_stock') {
+        if (!(product.stock > 0 && product.stock <= product.minStock)) return false;
+      } else if (inventoryFilter === 'out_of_stock') {
+        if (product.stock !== 0) return false;
+      } else if (inventoryFilter === 'attention') {
+        if (product.stock > product.minStock) return false;
+      }
+
+      if (!query) return true;
+      const nameMatch = product.name.toLowerCase().includes(query);
+      const categoryMatch = product.category?.toLowerCase().includes(query) ?? false;
+      const barcodeMatch = product.barcode?.toLowerCase().includes(query) ?? false;
+      return nameMatch || categoryMatch || barcodeMatch;
+    });
+  }, [products, inventoryFilter, searchQuery]);
+
+  return (
+    <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+      <AppHeader
+        title={t('inventory.title')}
+        subtitle={products.length > 0 ? t('inventory.subtitle') : undefined}
+        rightSlot={
+          products.length > 0 ? (
+            <PrimaryButton
+              onClick={() => navigateTo('agregar-producto')}
+              className="hidden md:inline-flex shrink-0 whitespace-nowrap"
+            >
+              <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('dashboard.quickAddProduct')}</span>
+              </span>
+            </PrimaryButton>
+          ) : (
+            <SecondaryButton
+              onClick={() => navigateTo('agregar-producto')}
+              className="hidden md:inline-flex shrink-0 whitespace-nowrap"
+            >
+              <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('dashboard.quickAddProduct')}</span>
+              </span>
+            </SecondaryButton>
+          )
+        }
+      />
+
+      {currentBusiness && ['owner','admin'].includes(businessMembership?.role || '') && <InventoryImport key={currentBusiness.id} businessId={currentBusiness.id} />}
+
+      {products.length === 0 ? (
+        <div className="mx-auto mt-6 max-w-[480px] py-10 text-center">
+          <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-[12px] border border-[#E7E9ED] bg-white text-[#667085]">
+            <Package className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h2 className="text-[17px] font-semibold text-[#17191C]">
+            {t('inventory.emptyTitle')}
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-sm text-[14px] leading-relaxed text-[#667085]">
+            {t('inventory.emptyDesc')}
+          </p>
+          <div className="mt-5 flex justify-center">
+            <PrimaryButton onClick={() => navigateTo('agregar-producto')}>
+              <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('dashboard.quickAddProduct')}</span>
+              </span>
+            </PrimaryButton>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {/* Compact summary strip */}
+          <section
+            aria-label={t('dashboard.inventorySummaryTitle')}
+            className="grid grid-cols-3 overflow-hidden rounded-[14px] border border-[#E7E9ED] bg-white divide-x divide-[#F0F2F5]"
+          >
+            <div className="px-3.5 py-3.5 sm:px-5">
+              <p className="text-[12px] font-medium text-[#667085]">
+                {t('dashboard.inventoryTotal')}
+              </p>
+              <p className="mt-0.5 text-[18px] sm:text-[20px] font-bold text-[#17191C] tabular-nums">
+                {metrics.totalProducts}
+              </p>
+            </div>
+            <div className="px-3.5 py-3.5 sm:px-5">
+              <p className="text-[12px] font-medium text-[#667085]">
+                {t('dashboard.inventoryLow')}
+              </p>
+              <p
+                className={`mt-0.5 text-[18px] sm:text-[20px] font-bold tabular-nums ${
+                  metrics.lowStockCount > 0 ? 'text-[#A86804]' : 'text-[#17191C]'
+                }`}
+              >
+                {metrics.lowStockCount}
+              </p>
+            </div>
+            <div className="min-w-0 px-3.5 py-3.5 sm:px-5">
+              <p className="truncate text-[12px] font-medium text-[#667085]">
+                {t('inventory.inventoryValue')}
+              </p>
+              <p className="mt-0.5 truncate text-[16px] sm:text-[20px] font-bold text-[#17191C] tabular-nums">
+                {formatCurrency(metrics.totalValue)}
+              </p>
+            </div>
+          </section>
+
+          {/* Search and discrete segmented filters */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder={t('inventory.searchPlaceholder')}
+              ariaLabel={t('inventory.searchPlaceholder')}
+              className="flex-1"
+            />
+
+            <div
+              role="group"
+              aria-label={t('inventory.title')}
+              className="inline-flex items-center gap-1 self-start rounded-[12px] border border-[#E7E9ED] bg-white p-1"
+            >
+              {filterOptions.map((option) => {
+                const isActive = inventoryFilter === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setInventoryFilter(option.id)}
+                    aria-pressed={isActive}
+                    className={`min-h-[36px] rounded-[9px] px-3 text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#EAF3FF] text-[#1D64D8]'
+                        : 'text-[#667085] hover:text-[#17191C]'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {inventoryFilter === 'attention' && (
+            <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[#F5A524]/30 bg-[#F5A524]/10 px-4 py-2.5 text-[13px]">
+              <span className="font-medium text-[#17191C]">
+                {t('inventory.attentionBanner')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setInventoryFilter('all')}
+                className="font-semibold text-[#2F80ED] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {t('common.viewAll')}
+              </button>
+            </div>
+          )}
+
+          {/* Product List */}
+          {filteredProducts.length === 0 ? (
+            <div className="mx-auto max-w-[480px]">
+              <EmptyState
+                icon={<Package className="h-5 w-5" />}
+                title={t('inventory.noFilterMatches')}
+                description={t('inventory.noFilterMatchesDesc')}
+                action={
+                  <SecondaryButton
+                    onClick={() => {
+                      setSearchQuery('');
+                      setInventoryFilter('all');
+                    }}
+                  >
+                    {t('common.viewAll')}
+                  </SecondaryButton>
+                }
+              />
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]">
+              {filteredProducts.map((product) => (
+                <ProductRow
+                  key={product.id}
+                  product={product}
+                  mode="inventory"
+                  onSelect={(selected) => openProductDetail(selected.id)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Mobile Floating Action Button (positioned above mobile bottom nav when catalog exists) */}
+      {products.length > 0 && (
+        <button
+          type="button"
+          onClick={() => navigateTo('agregar-producto')}
+          aria-label={t('dashboard.quickAddProduct')}
+          className="fixed bottom-20 right-5 z-30 flex h-13 w-13 items-center justify-center rounded-[16px] bg-[#2F80ED] text-white shadow-sm hover:bg-[#1D64D8] active:scale-[0.96] transition-all duration-150 md:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 pb-safe"
+        >
+          <Plus className="h-6 w-6" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}

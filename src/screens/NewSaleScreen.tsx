@@ -1,0 +1,253 @@
+import { useMemo, useState } from 'react';
+import { Minus, Package, Plus, ShoppingBag } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import {
+  AppHeader,
+  EmptyState,
+  LoadingState,
+  PrimaryButton,
+  ProductImage,
+  ProductRow,
+  SearchInput,
+  SecondaryButton,
+} from '../components/ui';
+import { useCuadralo } from '../store/CuadraloContext';
+import { formatCountLabel, formatCurrency } from '../utils/format';
+
+export function NewSaleScreen() {
+  const { t } = useTranslation();
+  const {
+    isLoading,
+    products,
+    cart,
+    cartItemCount,
+    cartTotal,
+    addToCart,
+    incrementCartItem,
+    decrementCartItem,
+    clearCart,
+    navigateTo,
+  } = useCuadralo();
+
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const cartQuantityMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of cart) {
+      map.set(item.productId, item.quantity);
+    }
+    return map;
+  }, [cart]);
+
+  const filteredProducts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return products;
+    return products.filter((product) => {
+      const nameMatch = product.name.toLowerCase().includes(query);
+      const categoryMatch = product.category?.toLowerCase().includes(query) ?? false;
+      const unitMatch = product.unit?.toLowerCase().includes(query) ?? false;
+      const barcodeMatch = product.barcode?.toLowerCase().includes(query) ?? false;
+      return nameMatch || categoryMatch || unitMatch || barcodeMatch;
+    });
+  }, [products, searchQuery]);
+
+  const hasCartItems = cartItemCount > 0;
+
+  return (
+    <div
+      className={`mx-auto w-full max-w-[1200px] px-5 md:px-8 ${
+        hasCartItems ? 'pb-20 lg:pb-0' : ''
+      }`}
+    >
+      <AppHeader
+        title={t('pos.title')}
+        subtitle={t('pos.subtitle')}
+      />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)] lg:items-start lg:gap-8">
+        <div className="min-w-0 space-y-4">
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder={t('pos.searchPlaceholder')}
+            ariaLabel={t('pos.searchPlaceholder')}
+          />
+
+          {isLoading ? (
+            <LoadingState variant="list" rows={5} />
+          ) : products.length === 0 ? (
+            <EmptyState
+              icon={<Package className="h-5 w-5" />}
+              title={t('pos.emptyCatalogTitle')}
+              description={t('pos.emptyCatalogDesc')}
+              action={
+                <PrimaryButton onClick={() => navigateTo('agregar-producto')}>
+                  {t('inventory.addProductBtn')}
+                </PrimaryButton>
+              }
+            />
+          ) : filteredProducts.length === 0 ? (
+            <EmptyState
+              icon={<Package className="h-5 w-5" />}
+              title={t('pos.noMatchesTitle')}
+              description={t('pos.noMatchesDesc')}
+              action={
+                <SecondaryButton onClick={() => setSearchQuery('')}>
+                  {t('common.clear')}
+                </SecondaryButton>
+              }
+            />
+          ) : (
+            <div className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]">
+              {filteredProducts.map((product) => (
+                <ProductRow
+                  key={product.id}
+                  product={product}
+                  mode="pos"
+                  quantityInCart={cartQuantityMap.get(product.id) ?? 0}
+                  onAdd={addToCart}
+                  onIncrement={incrementCartItem}
+                  onDecrement={decrementCartItem}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <aside className="hidden lg:block lg:sticky lg:top-6">
+          <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[17px] font-semibold text-[#17191C]">
+                {t('pos.orderSummary')}
+              </h2>
+              {hasCartItems && (
+                <button
+                  type="button"
+                  onClick={clearCart}
+                  className="text-[13px] font-medium text-[#667085] hover:text-[#E5484D] transition-colors cursor-pointer"
+                >
+                  {t('pos.clearCart')}
+                </button>
+              )}
+            </div>
+
+            {!hasCartItems ? (
+              <div className="py-8 text-center">
+                <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#F7F8FA] text-[#667085]">
+                  <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <p className="text-[14px] font-medium text-[#17191C]">
+                  {t('pos.cartEmptyTitle')}
+                </p>
+                <p className="mt-1 text-[13px] text-[#667085]">
+                  {t('pos.cartEmptyDesc')}
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="mt-4 max-h-[340px] overflow-y-auto divide-y divide-[#F0F2F5] border-t border-b border-[#E7E9ED]">
+                  {cart.map((item) => {
+                    const liveProduct = products.find((p) => p.id === item.productId);
+                    const maxStock = liveProduct?.stock ?? item.availableStock;
+                    const atLimit = item.quantity >= maxStock;
+
+                    return (
+                      <div
+                        key={item.productId}
+                        className="flex items-center justify-between gap-3 py-3"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                          <ProductImage
+                            src={liveProduct?.imageUrl ?? item.imageUrl}
+                            alt={item.name}
+                            className="h-9 w-9 shrink-0 rounded-[8px] border border-[#E7E9ED]"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[14px] font-medium text-[#17191C]">
+                              {item.name}
+                            </p>
+                            <p className="mt-0.5 text-[13px] text-[#667085] tabular-nums">
+                              {formatCurrency(item.unitPrice * item.quantity)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="inline-flex items-center rounded-[10px] border border-[#E7E9ED] bg-[#F7F8FA] p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => decrementCartItem(item.productId)}
+                            aria-label={`${item.name} -`}
+                            className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-white text-[#17191C] border border-[#E7E9ED] hover:bg-[#F7F8FA] cursor-pointer"
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <span className="min-w-[28px] text-center text-[13px] font-semibold text-[#17191C] tabular-nums">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={atLimit}
+                            onClick={() => incrementCartItem(item.productId)}
+                            aria-label={`${item.name} +`}
+                            className={`flex h-8 w-8 items-center justify-center rounded-[8px] ${
+                              atLimit
+                                ? 'bg-[#E7E9ED] text-[#667085] cursor-not-allowed'
+                                : 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] cursor-pointer'
+                            }`}
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-4 flex items-baseline justify-between">
+                  <span className="text-[14px] text-[#667085]">
+                    {formatCountLabel(
+                      cartItemCount,
+                      t('common.productSingular'),
+                      t('common.productPlural')
+                    )}
+                  </span>
+                  <span className="text-[22px] font-bold text-[#17191C] tabular-nums">
+                    {formatCurrency(cartTotal)}
+                  </span>
+                </div>
+
+                <div className="mt-4">
+                  <PrimaryButton
+                    fullWidth
+                    size="lg"
+                    onClick={() => navigateTo('checkout')}
+                  >
+                    {t('pos.viewOrder')}
+                  </PrimaryButton>
+                </div>
+              </>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {hasCartItems && (
+        <div className="fixed bottom-16 left-0 right-0 z-30 border-t border-[#E7E9ED] bg-white px-5 py-3 pb-safe md:bottom-0 md:left-[260px] lg:hidden">
+          <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium text-[#667085] tabular-nums">
+                {t('pos.cartBarItems', { count: cartItemCount })}
+              </p>
+              <p className="text-[18px] font-bold leading-tight text-[#17191C] tabular-nums">
+                {formatCurrency(cartTotal)}
+              </p>
+            </div>
+            <PrimaryButton onClick={() => navigateTo('checkout')}>
+              {t('pos.viewOrder')}
+            </PrimaryButton>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

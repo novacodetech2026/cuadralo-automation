@@ -1,0 +1,415 @@
+import { i18n } from '../i18n';
+import { isSupabaseConfigured, requireSupabase } from '../lib/supabaseClient';
+import { translateSupabaseError } from './supabaseErrors';
+
+export type StorageBucket =
+  | 'product-images'
+  | 'expense-receipts'
+  | 'ai-attachments'
+  | 'account-assets';
+
+export interface StorageUploadResult {
+  url: string;
+  storagePath: string;
+  mimeType: string;
+  fileName: string;
+  size: number;
+  isPersisted: boolean;
+}
+
+export interface StorageService {
+  readonly isRemoteConfigured: boolean;
+  setActiveBusiness(businessId: string | null): void;
+  uploadProductImage(file: File, productId?: string): Promise<StorageUploadResult>;
+  uploadExpenseReceipt(file: File, expenseId?: string): Promise<StorageUploadResult>;
+  uploadAIAttachment(file: File): Promise<StorageUploadResult>;
+  uploadUserAvatar(userId: string, file: File): Promise<StorageUploadResult>;
+  uploadBusinessLogo(businessId: string, file: File): Promise<StorageUploadResult>;
+  deleteAccountAssetByUrl(urlOrPath: string): Promise<void>;
+  getSignedUrl(bucket: StorageBucket, storagePath: string): Promise<string | undefined>;
+  deleteFile(storagePath: string): Promise<void>;
+}
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+
+const MAX_PRODUCT_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
+const MAX_AI_ATTACHMENT_BYTES = 10000000; // Match AI request per-file limit
+
+export function validateProductImageFile(file: File): string | null {
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type.toLowerCase())) {
+    return i18n.t('account.profileSection.photoHint');
+  }
+  if (file.size > MAX_PRODUCT_IMAGE_BYTES) {
+    return 'La imagen supera el máximo de 8 MB.';
+  }
+  return null;
+}
+
+export function validateAIAttachmentFile(file: File): string | null {
+  const mime=file.type.split(';')[0].toLowerCase();
+  if (!['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain','text/csv','audio/webm','audio/mp4','audio/mpeg','audio/wav','audio/ogg','audio/x-m4a','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword'].includes(mime)) return 'Formato no compatible. Usa PDF, Excel, Word, CSV, TXT, JPG, PNG, WEBP o audio compatible.';
+  if (file.size === 0) return 'El archivo está vacío.';
+  if (file.size > MAX_AI_ATTACHMENT_BYTES) {
+    return i18n.t('ai.attachmentMaxError');
+  }
+  return null;
+}
+
+function getSafeExtension(file: File, overrideMime?: string): string {
+  const mime = (overrideMime || file.type || '').toLowerCase();
+  if (mime === 'image/jpeg' || mime === 'image/jpg') return 'jpg';
+  if (mime === 'image/png') return 'png';
+  if (mime === 'image/webp') return 'webp';
+  const namePart = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (namePart && namePart.length <= 6) return namePart;
+  return 'bin';
+}
+
+function buildUniqueFileName(file: File, overrideMime?: string): string {
+  const randomId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${randomId}.${getSafeExtension(file, overrideMime)}`;
+}
+
+function inferBucketFromPath(storagePath: string): StorageBucket {
+  const segments = storagePath.split('/');
+  if (segments[0] === 'users' || segments[0] === 'businesses') {
+    return 'account-assets';
+  }
+  const folder = segments[1];
+  if (folder === 'products') return 'product-images';
+  if (folder === 'expenses') return 'expense-receipts';
+  return 'ai-attachments';
+}
+
+export function extractAccountAssetPath(urlOrPath: string): string | null {
+  if (!urlOrPath) return null;
+  if (urlOrPath.startsWith('users/') || urlOrPath.startsWith('businesses/')) {
+    return urlOrPath;
+  }
+  const marker = '/storage/v1/object/public/account-assets/';
+  const idx = urlOrPath.indexOf(marker);
+  if (idx === -1) return null;
+  const raw = urlOrPath.slice(idx + marker.length).split('?')[0];
+  return raw ? decodeURIComponent(raw) : null;
+}
+
+async function optimizeImageBlob(
+  file: File,
+  options: { targetSize: number; squareCrop: boolean; forceJpeg: boolean }
+): Promise<{ blob: Blob; mimeType: string }> {
+  if (typeof document === 'undefined' || typeof URL === 'undefined') {
+    return { blob: file, mimeType: file.type || 'image/jpeg' };
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image decode failed'));
+      el.src = objectUrl;
+    });
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx || img.naturalWidth === 0 || img.naturalHeight === 0) {
+      return { blob: file, mimeType: file.type || 'image/jpeg' };
+    }
+
+    if (options.squareCrop) {
+      canvas.width = options.targetSize;
+      canvas.height = options.targetSize;
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - side) / 2;
+      const sy = (img.naturalHeight - side) / 2;
+      ctx.drawImage(
+        img,
+        sx,
+        sy,
+        side,
+        side,
+        0,
+        0,
+        options.targetSize,
+        options.targetSize
+      );
+    } else {
+      const maxDim = options.targetSize;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    }
+
+    const mimeType = options.forceJpeg
+      ? 'image/jpeg'
+      : file.type === 'image/png'
+        ? 'image/png'
+        : 'image/jpeg';
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, mimeType, mimeType === 'image/jpeg' ? 0.88 : undefined)
+    );
+    if (!blob) {
+      return { blob: file, mimeType: file.type || 'image/jpeg' };
+    }
+    return { blob, mimeType };
+  } catch {
+    return { blob: file, mimeType: file.type || 'image/jpeg' };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+export class SupabaseStorageService implements StorageService {
+  private activeBusinessId: string | null = null;
+
+  get isRemoteConfigured(): boolean {
+    return isSupabaseConfigured;
+  }
+
+  setActiveBusiness(businessId: string | null): void {
+    this.activeBusinessId = businessId;
+  }
+
+  private requireBusinessId(): string {
+    if (!this.activeBusinessId) {
+      throw new Error(i18n.t('errors.forbiddenBusiness'));
+    }
+    return this.activeBusinessId;
+  }
+
+  async uploadProductImage(
+    file: File,
+    productId?: string
+  ): Promise<StorageUploadResult> {
+    const validationError = validateProductImageFile(file);
+    if (validationError) {
+      throw new Error(validationError);
+    }
+
+    const client = requireSupabase();
+    const businessId = this.requireBusinessId();
+    const entityFolder = productId ?? 'draft';
+    const storagePath = `${businessId}/products/${entityFolder}/${buildUniqueFileName(file)}`;
+
+    const { error: uploadError } = await client.storage
+      .from('product-images')
+      .upload(storagePath, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw new Error(translateSupabaseError(uploadError, i18n.t('common.errorGeneric')));
+    }
+
+    const { data: publicData } = client.storage
+      .from('product-images')
+      .getPublicUrl(storagePath);
+
+    return {
+      url: publicData.publicUrl,
+      storagePath,
+      mimeType: file.type,
+      fileName: file.name,
+      size: file.size,
+      isPersisted: true,
+    };
+  }
+
+  async uploadExpenseReceipt(
+    file: File,
+    expenseId?: string
+  ): Promise<StorageUploadResult> {
+    const validationError = validateProductImageFile(file);
+    if (validationError) {
+      throw new Error(validationError);
+    }
+
+    const client = requireSupabase();
+    const businessId = this.requireBusinessId();
+    const entityFolder = expenseId ?? 'draft';
+    const storagePath = `${businessId}/expenses/${entityFolder}/${buildUniqueFileName(file)}`;
+
+    const { error: uploadError } = await client.storage
+      .from('expense-receipts')
+      .upload(storagePath, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw new Error(translateSupabaseError(uploadError, i18n.t('common.errorGeneric')));
+    }
+
+    const signedUrl = await this.getSignedUrl('expense-receipts', storagePath);
+    if (!signedUrl) {
+      throw new Error(i18n.t('common.errorGeneric'));
+    }
+
+    return {
+      url: signedUrl,
+      storagePath,
+      mimeType: file.type,
+      fileName: file.name,
+      size: file.size,
+      isPersisted: true,
+    };
+  }
+
+  async uploadUserAvatar(userId: string, file: File): Promise<StorageUploadResult> {
+    const validationError = validateProductImageFile(file);
+    if (validationError) {
+      throw new Error(validationError);
+    }
+
+    const optimized = await optimizeImageBlob(file, {
+      targetSize: 256,
+      squareCrop: true,
+      forceJpeg: true,
+    });
+
+    const client = requireSupabase();
+    const storagePath = `users/${userId}/avatar/${buildUniqueFileName(file, optimized.mimeType)}`;
+
+    const { error: uploadError } = await client.storage
+      .from('account-assets')
+      .upload(storagePath, optimized.blob, {
+        contentType: optimized.mimeType,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw new Error(translateSupabaseError(uploadError, i18n.t('common.errorGeneric')));
+    }
+
+    const { data: publicData } = client.storage
+      .from('account-assets')
+      .getPublicUrl(storagePath);
+
+    return {
+      url: publicData.publicUrl,
+      storagePath,
+      mimeType: optimized.mimeType,
+      fileName: file.name,
+      size: optimized.blob.size,
+      isPersisted: true,
+    };
+  }
+
+  async uploadBusinessLogo(businessId: string, file: File): Promise<StorageUploadResult> {
+    const validationError = validateProductImageFile(file);
+    if (validationError) {
+      throw new Error(validationError);
+    }
+
+    const optimized = await optimizeImageBlob(file, {
+      targetSize: 512,
+      squareCrop: false,
+      forceJpeg: false,
+    });
+
+    const client = requireSupabase();
+    const storagePath = `businesses/${businessId}/logo/${buildUniqueFileName(file, optimized.mimeType)}`;
+
+    const { error: uploadError } = await client.storage
+      .from('account-assets')
+      .upload(storagePath, optimized.blob, {
+        contentType: optimized.mimeType,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw new Error(translateSupabaseError(uploadError, i18n.t('common.errorGeneric')));
+    }
+
+    const { data: publicData } = client.storage
+      .from('account-assets')
+      .getPublicUrl(storagePath);
+
+    return {
+      url: publicData.publicUrl,
+      storagePath,
+      mimeType: optimized.mimeType,
+      fileName: file.name,
+      size: optimized.blob.size,
+      isPersisted: true,
+    };
+  }
+
+  async deleteAccountAssetByUrl(urlOrPath: string): Promise<void> {
+    if (!isSupabaseConfigured || !urlOrPath) return;
+    const path = extractAccountAssetPath(urlOrPath);
+    if (!path) return;
+    const client = requireSupabase();
+    await client.storage.from('account-assets').remove([path]);
+  }
+
+  async uploadAIAttachment(file: File): Promise<StorageUploadResult> {
+    const validationError = validateAIAttachmentFile(file);
+    if (validationError) {
+      throw new Error(validationError);
+    }
+
+    const client = requireSupabase();
+    const businessId = this.requireBusinessId();
+    const storagePath = `${businessId}/ai/${buildUniqueFileName(file)}`;
+
+    const { error: uploadError } = await client.storage
+      .from('ai-attachments')
+      .upload(storagePath, file, {
+        contentType: file.type || 'application/octet-stream',
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw new Error(translateSupabaseError(uploadError, i18n.t('common.errorGeneric')));
+    }
+
+    const signedUrl = await this.getSignedUrl('ai-attachments', storagePath);
+    if (!signedUrl) { await client.storage.from('ai-attachments').remove([storagePath]); throw new Error('No se pudo acceder al archivo adjunto.'); }
+
+    return {
+      url: signedUrl ?? '',
+      storagePath,
+      mimeType: file.type || 'application/octet-stream',
+      fileName: file.name,
+      size: file.size,
+      isPersisted: true,
+    };
+  }
+
+  async getSignedUrl(
+    bucket: StorageBucket,
+    storagePath: string
+  ): Promise<string | undefined> {
+    if (!isSupabaseConfigured || !storagePath) return undefined;
+    const client = requireSupabase();
+    const { data, error } = await client.storage
+      .from(bucket)
+      .createSignedUrl(storagePath, 60 * 60);
+
+    if (error || !data?.signedUrl) {
+      return undefined;
+    }
+    return data.signedUrl;
+  }
+
+  async deleteFile(storagePath: string): Promise<void> {
+    if (!isSupabaseConfigured || !storagePath) return;
+    const client = requireSupabase();
+    const bucket = inferBucketFromPath(storagePath);
+    await client.storage.from(bucket).remove([storagePath]);
+  }
+}
+
+export const supabaseStorageService = new SupabaseStorageService();

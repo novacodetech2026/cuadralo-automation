@@ -1,0 +1,2125 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRightLeft,
+  Bell,
+  Building2,
+  Camera,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  CreditCard,
+  HelpCircle,
+  KeyRound,
+  Loader2,
+  Lock,
+  LogOut,
+  Mail,
+  RefreshCw,
+  Send,
+  Settings,
+  Shield,
+  Sliders,
+  Trash2,
+  User,
+  Users,
+  X,
+} from 'lucide-react';
+import { HelpChat } from '../components/account/HelpChat';
+import {
+  currencies,
+  deviceTimezone,
+  languages,
+  timezoneLabel,
+  timezones,
+  type AccountLanguage,
+} from '../i18n/account';
+import {
+  countrySearchKey,
+  localizedCountryName,
+  localizedCountryOptions,
+} from '../i18n/countries';
+import { getLocaleForLanguage } from '../i18n';
+import { useCuadralo } from '../store/CuadraloContext';
+import type {
+  AccountDeletionEligibility,
+  BusinessType,
+  OwnerPinStatus,
+  TeamMemberRecord,
+} from '../types/cuadralo';
+import { evaluateNewPassword } from '../utils/passwordPolicy';
+
+type AccountSectionId =
+  | 'profile'
+  | 'business'
+  | 'team'
+  | 'billing'
+  | 'security'
+  | 'preferences'
+  | 'help'
+  | 'danger';
+
+const BUSINESS_TYPE_KEYS: BusinessType[] = [
+  'ropa',
+  'colmado',
+  'restaurante',
+  'tecnologia',
+  'belleza',
+  'ecommerce',
+  'otro',
+];
+
+export function ProfileScreen() {
+  const { t } = useTranslation();
+  const {
+    authUser,
+    profile,
+    currentBusiness,
+    businessMembership,
+    userLanguage,
+    notificationPreference,
+    displayPreferences,
+    teamMembers,
+    businessInvitations,
+    isTeamLoading,
+    refreshTeamData,
+    inviteTeamMember,
+    resendInvitation,
+    cancelInvitation,
+    updateTeamMemberRole,
+    removeTeamMember,
+    transferOwnership,
+    updateUserProfile,
+    updateUserEmail,
+    updateUserPassword,
+    requestPasswordReset,
+    revokeOtherSessions,
+    updateCurrentBusinessDetails,
+    updateUserPreferences,
+    getAccountDeletionEligibility,
+    deleteOwnAccount,
+    getOwnerPinStatus,
+    setOwnerSecurityPin,
+    signOut,
+  } = useCuadralo();
+
+  const owner = businessMembership?.role === 'owner';
+  const manager =
+    businessMembership?.role === 'owner' || businessMembership?.role === 'admin';
+
+  const [activeSection, setActiveSection] = useState<AccountSectionId>('profile');
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [statusBanner, setStatusBanner] = useState<{
+    tone: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  // 1. Mi perfil state
+  const [fullNameInput, setFullNameInput] = useState(profile.fullName);
+  const [emailInput, setEmailInput] = useState(authUser?.email || '');
+
+  useEffect(() => {
+    setFullNameInput(profile.fullName);
+    setEmailInput(authUser?.email || '');
+  }, [profile.fullName, authUser?.email]);
+
+  // 2. Mi negocio state
+  const [bizName, setBizName] = useState(currentBusiness?.name || '');
+  const [bizType, setBizType] = useState<string>(
+    currentBusiness?.businessType || 'otro'
+  );
+  const [bizCountry, setBizCountry] = useState(currentBusiness?.country || '');
+  const [countrySearch, setCountrySearch] = useState('');
+  const [bizCurrency, setBizCurrency] = useState(currentBusiness?.currency || 'DOP');
+  const [bizTimezone, setBizTimezone] = useState(
+    currentBusiness?.timezone || deviceTimezone()
+  );
+  const [zoneSearch, setZoneSearch] = useState('');
+  const [taxEnabled,setTaxEnabled]=useState(false);
+  const [taxName,setTaxName]=useState('ITBIS');
+  const [taxRate,setTaxRate]=useState('18');
+  const [taxInclusive,setTaxInclusive]=useState(false);
+  const [discountsEnabled,setDiscountsEnabled]=useState(false);
+
+  useEffect(() => {
+    setTaxEnabled(currentBusiness?.taxEnabled ?? false); setTaxName(currentBusiness?.taxName ?? 'ITBIS'); setTaxRate(String(currentBusiness?.taxRate ?? 18)); setTaxInclusive(currentBusiness?.taxInclusive ?? false); setDiscountsEnabled(currentBusiness?.discountsEnabled ?? false);
+    setBizName(currentBusiness?.name || '');
+    setBizType(currentBusiness?.businessType || 'otro');
+    setBizCountry(currentBusiness?.country || '');
+    setBizCurrency(currentBusiness?.currency || 'DOP');
+    setBizTimezone(currentBusiness?.timezone || deviceTimezone());
+  }, [currentBusiness]);
+
+  // 3. Equipo y permisos state
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState<'admin' | 'employee'>('employee');
+  const [memberToRemove, setMemberToRemove] = useState<TeamMemberRecord | null>(null);
+  const [transferTargetId, setTransferTargetId] = useState('');
+  const [transferModalOpen, setTransferModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (activeSection === 'team' && currentBusiness?.id) {
+      void refreshTeamData();
+    }
+  }, [activeSection, currentBusiness?.id, refreshTeamData]);
+
+  // 5. Seguridad state
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [ownerPinStatus, setOwnerPinStatus] = useState<OwnerPinStatus | null>(null);
+  const [isLoadingPinStatus, setIsLoadingPinStatus] = useState(false);
+  const [currentPinInput, setCurrentPinInput] = useState('');
+  const [newPinInput, setNewPinInput] = useState('');
+  const [confirmPinInput, setConfirmPinInput] = useState('');
+
+  useEffect(() => {
+    if (activeSection !== 'security' || !owner || !currentBusiness?.id) return;
+    let active = true;
+    setIsLoadingPinStatus(true);
+    void getOwnerPinStatus()
+      .then((status) => {
+        if (active) setOwnerPinStatus(status);
+      })
+      .catch(() => {
+        if (active) setOwnerPinStatus(null);
+      })
+      .finally(() => {
+        if (active) setIsLoadingPinStatus(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeSection, owner, currentBusiness?.id, getOwnerPinStatus]);
+
+  // 6. Preferencias state
+  const [prefLanguage, setPrefLanguage] = useState<AccountLanguage>(userLanguage);
+  const [prefNotifications, setPrefNotifications] = useState(notificationPreference);
+  const [prefCompact, setPrefCompact] = useState(displayPreferences.compactMode);
+  const [prefCurrencyCode, setPrefCurrencyCode] = useState(
+    displayPreferences.showCurrencyCode
+  );
+
+  useEffect(() => {
+    setPrefLanguage(userLanguage);
+    setPrefNotifications(notificationPreference);
+    setPrefCompact(displayPreferences.compactMode);
+    setPrefCurrencyCode(displayPreferences.showCurrencyCode);
+  }, [
+    userLanguage,
+    notificationPreference,
+    displayPreferences.compactMode,
+    displayPreferences.showCurrencyCode,
+  ]);
+
+  // 8. Zona de peligro state
+  const [deletionEligibility, setDeletionEligibility] =
+    useState<AccountDeletionEligibility | null>(null);
+  const [isLoadingEligibility, setIsLoadingEligibility] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteKeywordInput, setDeleteKeywordInput] = useState('');
+
+  useEffect(() => {
+    if (activeSection !== 'danger') return;
+    setIsLoadingEligibility(true);
+    void getAccountDeletionEligibility()
+      .then((res) => setDeletionEligibility(res))
+      .catch(() => setDeletionEligibility({ canDelete: true, blockedBusinesses: [] }))
+      .finally(() => setIsLoadingEligibility(false));
+  }, [activeSection, getAccountDeletionEligibility]);
+
+  const zonesList = useMemo(() => timezones(bizTimezone), [bizTimezone]);
+  const filteredZones = useMemo(() => {
+    const query = countrySearchKey(zoneSearch.trim());
+    return zonesList.filter((zone) => {
+      if (!query || zone === bizTimezone) return true;
+      return countrySearchKey(timezoneLabel(zone, userLanguage)).includes(query);
+    });
+  }, [zonesList, zoneSearch, bizTimezone, userLanguage]);
+
+  const localizedCountries = useMemo(
+    () => localizedCountryOptions(bizCountry, userLanguage),
+    [bizCountry, userLanguage]
+  );
+  const filteredCountries = useMemo(() => {
+    const query = countrySearchKey(countrySearch.trim());
+    return localizedCountries.filter((entry) => {
+      if (!query || entry.value === bizCountry) return true;
+      return countrySearchKey(`${entry.name} ${entry.value} ${entry.code}`).includes(
+        query
+      );
+    });
+  }, [localizedCountries, countrySearch, bizCountry]);
+
+  const roleLabel = owner
+    ? t('roles.owner')
+    : manager
+      ? t('roles.admin')
+      : t('roles.employee');
+
+  const navigationGroups: Array<{
+    category: string;
+    items: Array<{ id: AccountSectionId; label: string; icon: typeof User }>;
+  }> = [
+    {
+      category: t('account.categories.personal'),
+      items: [{ id: 'profile', label: t('account.sections.profile'), icon: User }],
+    },
+    {
+      category: t('account.categories.workspace'),
+      items: [
+        { id: 'business', label: t('account.sections.business'), icon: Building2 },
+        { id: 'team', label: t('account.sections.team'), icon: Users },
+        { id: 'billing', label: t('account.sections.billing'), icon: CreditCard },
+      ],
+    },
+    {
+      category: t('account.categories.access'),
+      items: [
+        { id: 'security', label: t('account.sections.security'), icon: Shield },
+        { id: 'preferences', label: t('account.sections.preferences'), icon: Sliders },
+      ],
+    },
+    {
+      category: t('account.categories.support'),
+      items: [
+        { id: 'help', label: t('account.sections.help'), icon: HelpCircle },
+        { id: 'danger', label: t('account.sections.danger'), icon: Trash2 },
+      ],
+    },
+  ];
+
+  const allNavItems = navigationGroups.flatMap((g) => g.items);
+
+  async function runAction(
+    key: string,
+    fn: () => Promise<void>,
+    successText?: string
+  ) {
+    if (busyAction) return;
+    setBusyAction(key);
+    setStatusBanner(null);
+    try {
+      await fn();
+      if (successText) {
+        setStatusBanner({ tone: 'success', text: successText });
+      }
+    } catch (err) {
+      setStatusBanner({
+        tone: 'error',
+        text: err instanceof Error ? err.message : t('common.errorGeneric'),
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  const locale = getLocaleForLanguage(userLanguage);
+  const currencyDisplayNames = useMemo(() => {
+    try {
+      return new Intl.DisplayNames([locale], { type: 'currency' });
+    } catch {
+      return null;
+    }
+  }, [locale]);
+
+  const passwordValidation = evaluateNewPassword(newPassword);
+  const transferableMembers = teamMembers.filter(
+    (m) => m.userId !== authUser?.id && m.role !== 'owner'
+  );
+  const selectedTransferMember = transferableMembers.find(
+    (m) => m.userId === transferTargetId
+  );
+
+  const faqsRaw = t('account.helpSection.faqs', { returnObjects: true });
+  const faqs = Array.isArray(faqsRaw)
+    ? (faqsRaw as Array<{ q: string; a: string }>)
+    : [];
+
+  const requiredKeyword = t('account.dangerSection.modalKeyword');
+  const cardCls =
+    'rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6 space-y-5';
+  const inputCls =
+    'mt-1.5 w-full min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 py-2 text-[14px] text-[#17191C] placeholder:text-[#7B8494] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15 disabled:bg-[#F7F8FA] disabled:text-[#667085] read-only:bg-[#F7F8FA]';
+  const primaryBtnCls =
+    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+  const secondaryBtnCls =
+    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2 text-[13px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+
+  function handleSaveProfile(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = fullNameInput.trim();
+    if (!trimmed) {
+      setStatusBanner({
+        tone: 'error',
+        text: t('account.profileSection.missingNameError'),
+      });
+      return;
+    }
+    void runAction(
+      'save-profile',
+      async () => {
+        await updateUserProfile({ displayName: trimmed });
+      },
+      t('account.profileSection.savedSuccess')
+    );
+  }
+
+  function handleRequestEmailChange() {
+    const trimmed = emailInput.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes('@')) {
+      setStatusBanner({
+        tone: 'error',
+        text: t('account.profileSection.invalidEmailError'),
+      });
+      return;
+    }
+    void runAction(
+      'change-email',
+      async () => {
+        await updateUserEmail(trimmed);
+      },
+      t('account.profileSection.emailConfirmationSent', { email: trimmed })
+    );
+  }
+
+  function handleSaveBusiness(e: FormEvent) {
+    e.preventDefault();
+    if (!owner) return;
+    if (taxEnabled && (!taxName.trim() || !taxRate.trim() || !Number.isFinite(Number(taxRate)) || Number(taxRate)<0 || Number(taxRate)>100)) { setStatusBanner({tone:'error',text:t('financial.invalidTax')}); return; }
+    if (!bizName.trim()) {
+      setStatusBanner({
+        tone: 'error',
+        text: t('account.businessSection.missingBusinessName'),
+      });
+      return;
+    }
+    void runAction(
+      'save-business',
+      async () => {
+        await updateCurrentBusinessDetails({
+          name: bizName.trim(),
+          businessType: bizType,
+          country: bizCountry.trim(),
+          currency: bizCurrency,
+          timezone: bizTimezone,
+          taxEnabled, taxName: taxName.trim() || 'ITBIS', taxRate: taxEnabled ? Number(taxRate) : (currentBusiness?.taxRate ?? 18), taxInclusive, discountsEnabled,
+        });
+      },
+      t('account.businessSection.savedSuccess')
+    );
+  }
+
+  function handleInviteMember(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = inviteEmail.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes('@')) {
+      setStatusBanner({
+        tone: 'error',
+        text: t('errors.invalidInvitationEmail'),
+      });
+      return;
+    }
+    const targetRole: 'admin' | 'employee' = owner ? inviteRole : 'employee';
+    void runAction(
+      'invite-member',
+      async () => {
+        await inviteTeamMember(trimmed, targetRole);
+        setInviteEmail('');
+      },
+      t('account.teamSection.inviteSentSuccess', { email: trimmed })
+    );
+  }
+
+  function handleChangePassword(e: FormEvent) {
+    e.preventDefault();
+    if (!passwordValidation.valid && passwordValidation.firstError) {
+      setStatusBanner({ tone: 'error', text: passwordValidation.firstError });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setStatusBanner({
+        tone: 'error',
+        text: t('auth.errors.passwordMismatch'),
+      });
+      return;
+    }
+    void runAction(
+      'change-password',
+      async () => {
+        await updateUserPassword(newPassword);
+        setNewPassword('');
+        setConfirmPassword('');
+      },
+      t('account.securitySection.passwordUpdatedSuccess')
+    );
+  }
+
+  function handleSaveOwnerPin(e: FormEvent) {
+    e.preventDefault();
+    if (!owner) return;
+    const cleanNew = newPinInput.trim();
+    const cleanConfirm = confirmPinInput.trim();
+    const cleanCurrent = currentPinInput.trim();
+    if (!/^\d{4,6}$/.test(cleanNew)) {
+      setStatusBanner({
+        tone: 'error',
+        text: t('inventory.deleteProduct.errors.invalidPinFormat'),
+      });
+      return;
+    }
+    if (cleanNew !== cleanConfirm) {
+      setStatusBanner({
+        tone: 'error',
+        text: t('inventory.deleteProduct.errors.pinMismatch'),
+      });
+      return;
+    }
+    if (ownerPinStatus?.hasPin && !/^\d{4,6}$/.test(cleanCurrent)) {
+      setStatusBanner({
+        tone: 'error',
+        text: t('inventory.deleteProduct.errors.invalidPinFormat'),
+      });
+      return;
+    }
+
+    void runAction('save-owner-pin', async () => {
+      const res = await setOwnerSecurityPin(
+        cleanNew,
+        ownerPinStatus?.hasPin ? cleanCurrent : undefined
+      );
+      if (!res.ok) {
+        if (res.code === 'PIN_LOCKED') {
+          const minutes = Math.max(1, Math.ceil((res.retryAfterSeconds ?? 60) / 60));
+          throw new Error(
+            t('inventory.deleteProduct.errors.pinLockedWait', { minutes })
+          );
+        }
+        if (res.code === 'INVALID_PIN') {
+          if (typeof res.remainingAttempts === 'number') {
+            throw new Error(
+              t('inventory.deleteProduct.errors.invalidPinRemaining', {
+                count: res.remainingAttempts,
+              })
+            );
+          }
+          throw new Error(t('inventory.deleteProduct.errors.invalidPinGeneric'));
+        }
+        throw new Error(t('inventory.deleteProduct.errors.invalidPinFormat'));
+      }
+      setCurrentPinInput('');
+      setNewPinInput('');
+      setConfirmPinInput('');
+      setOwnerPinStatus({
+        hasPin: true,
+        isLocked: false,
+        retryAfterSeconds: 0,
+        updatedAt: res.updatedAt ?? new Date().toISOString(),
+      });
+    });
+  }
+
+  function handleSavePreferences(e: FormEvent) {
+    e.preventDefault();
+    void runAction(
+      'save-preferences',
+      async () => {
+        await updateUserPreferences({
+          language: prefLanguage,
+          notificationPreference: prefNotifications,
+          displayPreferences: {
+            compactMode: prefCompact,
+            showCurrencyCode: prefCurrencyCode,
+          },
+        });
+      },
+      t('account.preferencesSection.savedSuccess')
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-[1160px] px-5 py-6 md:px-8 md:py-8 space-y-6">
+      {/* Breadcrumb + Header */}
+      <header className="space-y-1.5">
+        <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#667085]">
+          <Settings className="h-3.5 w-3.5 text-[#2F80ED]" aria-hidden="true" />
+          <span className="text-[#2F80ED]">{t('account.breadcrumbSettings')}</span>
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="text-[#17191C]">{t('account.breadcrumbAccount')}</span>
+        </div>
+        <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-[-0.025em] text-[#17191C]">
+          {t('account.breadcrumbAccount')}
+        </h1>
+        <p className="text-[14px] text-[#667085]">{t('account.headerSubtitle')}</p>
+      </header>
+
+      {/* Top Identity Strip */}
+      <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-5">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="relative h-16 w-16 shrink-0">
+              {profile.avatarUrl ? (
+                <img
+                  src={profile.avatarUrl}
+                  alt={profile.fullName || authUser?.email || ''}
+                  className="h-16 w-16 rounded-full border border-[#E7E9ED] object-cover"
+                />
+              ) : (
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#2F80ED] text-[20px] font-semibold text-white">
+                  {(profile.fullName || authUser?.email || 'U')
+                    .trim()
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </div>
+              )}
+
+              <label
+                aria-label={t('account.profileSection.uploadPhoto')}
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[#E7E9ED] bg-white text-[#17191C] shadow-xs hover:bg-[#F7F8FA]"
+              >
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={Boolean(busyAction)}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) {
+                      void runAction('upload-avatar', () =>
+                        updateUserProfile({ avatarFile: file })
+                      );
+                    }
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="min-w-0">
+              <h2 className="truncate text-[18px] font-semibold text-[#17191C]">
+                {profile.fullName || authUser?.email}
+              </h2>
+              <p className="truncate text-[13px] text-[#667085]">{authUser?.email}</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#526075]">
+                <span className="font-medium text-[#17191C]">
+                  {currentBusiness?.name || t('account.noBusinessAssigned')}
+                </span>
+                <span>·</span>
+                <span className="font-semibold text-[#2F80ED]">{roleLabel}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-[12px] font-medium">
+            <span
+              className={`inline-flex items-center gap-1.5 ${
+                authUser?.emailConfirmed !== false
+                  ? 'text-[#16A36A]'
+                  : 'text-[#B45309]'
+              }`}
+            >
+              {authUser?.emailConfirmed !== false ? (
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Clock className="h-4 w-4" aria-hidden="true" />
+              )}
+              {authUser?.emailConfirmed !== false
+                ? t('account.statusVerified')
+                : t('account.statusUnverified')}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[#526075]">
+              <Shield className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
+              {t('account.statusActiveMember')}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile Secondary Navigation */}
+      <nav
+        aria-label={t('account.breadcrumbAccount')}
+        className="flex gap-1.5 overflow-x-auto border-b border-[#E7E9ED] pb-2 md:hidden"
+      >
+        {allNavItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeSection === item.id;
+          const isDanger = item.id === 'danger';
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setActiveSection(item.id);
+                setStatusBanner(null);
+              }}
+              className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-3 py-2 text-[13px] font-medium transition-colors cursor-pointer ${
+                active
+                  ? isDanger
+                    ? 'bg-[#FEF2F2] text-[#B42328]'
+                    : 'bg-[#EAF3FF] text-[#1D64D8]'
+                  : isDanger
+                    ? 'text-[#B42328] hover:bg-[#FEF2F2]/60'
+                    : 'text-[#526075] hover:bg-white'
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Desktop Categorized Sidebar + Main Content */}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[248px_minmax(0,1fr)] md:items-start">
+        {/* Desktop Sidebar */}
+        <aside className="hidden md:block rounded-[16px] border border-[#E7E9ED] bg-white p-3 space-y-5">
+          {navigationGroups.map((group) => (
+            <div key={group.category} className="space-y-1">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
+                {group.category}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeSection === item.id;
+                  const isDanger = item.id === 'danger';
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveSection(item.id);
+                        setStatusBanner(null);
+                      }}
+                      className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                        active
+                          ? isDanger
+                            ? 'bg-[#FEF2F2] text-[#B42328] font-semibold'
+                            : 'bg-[#EAF3FF] text-[#1D64D8] font-semibold'
+                          : isDanger
+                            ? 'text-[#B42328] hover:bg-[#FEF2F2]/70'
+                            : 'text-[#526075] hover:bg-[#F7F8FA] hover:text-[#17191C]'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </aside>
+
+        {/* Active Section Column */}
+        <div className="min-w-0 space-y-5">
+          {statusBanner && (
+            <div
+              role={statusBanner.tone === 'error' ? 'alert' : 'status'}
+              className={`flex items-start justify-between gap-3 rounded-[12px] border px-4 py-3 text-[13px] ${
+                statusBanner.tone === 'error'
+                  ? 'border-[#E5484D]/25 bg-[#FEF2F2] text-[#B42328]'
+                  : 'border-[#16A36A]/25 bg-[#ECFDF3] text-[#117A50]'
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                {statusBanner.tone === 'error' ? (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>{statusBanner.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStatusBanner(null)}
+                aria-label={t('common.close')}
+                className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* 1. MI PERFIL */}
+          {activeSection === 'profile' && (
+            <form onSubmit={handleSaveProfile} className={cardCls}>
+              <div>
+                <h2 className="text-[17px] font-semibold text-[#17191C]">
+                  {t('account.profileSection.title')}
+                </h2>
+                <p className="mt-0.5 text-[13px] text-[#667085]">
+                  {t('account.profileSection.subtitle')}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 border-t border-[#F0F2F5] pt-4">
+                {profile.avatarUrl ? (
+                  <img
+                    src={profile.avatarUrl}
+                    alt={profile.fullName || ''}
+                    className="h-14 w-14 rounded-full border border-[#E7E9ED] object-cover"
+                  />
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF3FF] text-[16px] font-semibold text-[#2F80ED]">
+                    {(profile.fullName || authUser?.email || 'U')
+                      .trim()
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <p className="text-[13px] font-medium text-[#17191C]">
+                    {t('account.profileSection.photoLabel')}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className={secondaryBtnCls}>
+                      <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{t('account.profileSection.uploadPhoto')}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        disabled={Boolean(busyAction)}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (file) {
+                            void runAction('upload-avatar', () =>
+                              updateUserProfile({ avatarFile: file })
+                            );
+                          }
+                        }}
+                      />
+                    </label>
+                    {profile.avatarUrl && (
+                      <button
+                        type="button"
+                        disabled={Boolean(busyAction)}
+                        onClick={() =>
+                          void runAction('remove-avatar', () =>
+                            updateUserProfile({ removeAvatar: true })
+                          )
+                        }
+                        className={secondaryBtnCls}
+                      >
+                        {t('account.profileSection.removePhoto')}
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-[#667085]">
+                    {t('account.profileSection.photoHint')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 border-t border-[#F0F2F5] pt-4 sm:grid-cols-2">
+                <label className="block text-[13px] font-medium text-[#17191C] sm:col-span-2">
+                  {t('account.profileSection.fullNameLabel')}
+                  <input
+                    type="text"
+                    value={fullNameInput}
+                    onChange={(e) => setFullNameInput(e.target.value)}
+                    placeholder={t('account.profileSection.fullNamePlaceholder')}
+                    maxLength={100}
+                    className={inputCls}
+                  />
+                </label>
+
+                <div className="sm:col-span-2 space-y-2">
+                  <label className="block text-[13px] font-medium text-[#17191C]">
+                    {t('account.profileSection.emailLabel')}
+                    <div className="mt-1.5 flex flex-wrap gap-2.5">
+                      <input
+                        type="email"
+                        value={emailInput}
+                        onChange={(e) => setEmailInput(e.target.value)}
+                        className="min-w-0 flex-1 min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 py-2 text-[14px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                      />
+                      <button
+                        type="button"
+                        disabled={
+                          Boolean(busyAction) ||
+                          !emailInput.trim() ||
+                          emailInput.trim().toLowerCase() ===
+                            (authUser?.email || '').toLowerCase()
+                        }
+                        onClick={handleRequestEmailChange}
+                        className={secondaryBtnCls}
+                      >
+                        <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{t('common.saveChanges')}</span>
+                      </button>
+                    </div>
+                  </label>
+                  <p className="text-[12px] text-[#667085]">
+                    {t('account.profileSection.emailHint')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-end border-t border-[#F0F2F5] pt-4">
+                <button
+                  type="submit"
+                  disabled={Boolean(busyAction) || !fullNameInput.trim()}
+                  className={primaryBtnCls}
+                >
+                  {busyAction === 'save-profile' && (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>{t('account.profileSection.saveProfileBtn')}</span>
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* 2. MI NEGOCIO */}
+          {activeSection === 'business' && (
+            <form onSubmit={handleSaveBusiness} className={cardCls}>
+              <div>
+                <h2 className="text-[17px] font-semibold text-[#17191C]">
+                  {t('account.businessSection.title')}
+                </h2>
+                <p className="mt-0.5 text-[13px] text-[#667085]">
+                  {t('account.businessSection.subtitle')}
+                </p>
+              </div>
+
+              {!owner && (
+                <div className="rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] px-4 py-3 text-[13px] text-[#526075]">
+                  {t('account.businessSection.ownerOnlyNotice')}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-4 border-t border-[#F0F2F5] pt-4">
+                {currentBusiness?.logoUrl ? (
+                  <img
+                    src={currentBusiness.logoUrl}
+                    alt={currentBusiness.name}
+                    className="h-14 w-14 rounded-[12px] border border-[#E7E9ED] object-cover"
+                  />
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] text-[#667085]">
+                    <Building2 className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <p className="text-[13px] font-medium text-[#17191C]">
+                    {t('account.businessSection.logoLabel')}
+                  </p>
+                  {owner && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className={secondaryBtnCls}>
+                        <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{t('account.businessSection.uploadLogo')}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          disabled={Boolean(busyAction)}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (file) {
+                              void runAction('upload-logo', () =>
+                                updateCurrentBusinessDetails({ logoFile: file }).then(
+                                  () => undefined
+                                )
+                              );
+                            }
+                          }}
+                        />
+                      </label>
+                      {currentBusiness?.logoUrl && (
+                        <button
+                          type="button"
+                          disabled={Boolean(busyAction)}
+                          onClick={() =>
+                            void runAction('remove-logo', () =>
+                              updateCurrentBusinessDetails({ removeLogo: true }).then(
+                                () => undefined
+                              )
+                            )
+                          }
+                          className={secondaryBtnCls}
+                        >
+                          {t('account.businessSection.removeLogo')}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <p className="text-[12px] text-[#667085]">
+                    {t('account.businessSection.logoHint')}
+                  </p>
+                </div>
+              </div>
+
+              <fieldset
+                disabled={!owner || Boolean(busyAction)}
+                className="grid grid-cols-1 gap-4 border-t border-[#F0F2F5] pt-4 sm:grid-cols-2"
+              >
+                <label className="block text-[13px] font-medium text-[#17191C]">
+                  {t('account.businessSection.commercialNameLabel')}
+                  <input
+                    type="text"
+                    value={bizName}
+                    onChange={(e) => setBizName(e.target.value)}
+                    placeholder={t('account.businessSection.commercialNamePlaceholder')}
+                    maxLength={120}
+                    className={inputCls}
+                  />
+                </label>
+
+                <label className="block text-[13px] font-medium text-[#17191C]">
+                  {t('account.businessSection.businessTypeLabel')}
+                  <select
+                    value={bizType}
+                    onChange={(e) => setBizType(e.target.value)}
+                    className={inputCls}
+                  >
+                    {BUSINESS_TYPE_KEYS.map((key) => (
+                      <option key={key} value={key}>
+                        {t(`onboarding.businessTypes.${key}.label`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <section className="sm:col-span-2 rounded-xl border border-[#E7E9ED] p-4 space-y-4">
+                  <div><h3 className="font-semibold text-[#17191C]">{t('financial.title')}</h3><p className="text-sm text-[#667085]">{t('financial.manual')}</p></div>
+                  <label className="flex items-center justify-between gap-3"><span>{t('financial.enable')}</span><input type="checkbox" role="switch" checked={taxEnabled} onChange={e=>setTaxEnabled(e.target.checked)} className="h-5 w-5 accent-[#2F80ED]" /></label>
+                  {taxEnabled && <div className="grid gap-3 sm:grid-cols-2"><label>{t('financial.name')}<input className={inputCls} value={taxName} maxLength={40} onChange={e=>setTaxName(e.target.value)} required /></label><label>{t('financial.rate')}<input className={inputCls} type="number" min="0" max="100" step="0.01" value={taxRate} onChange={e=>setTaxRate(e.target.value)} required /></label><label className="sm:col-span-2 flex items-center gap-2"><input type="checkbox" checked={taxInclusive} onChange={e=>setTaxInclusive(e.target.checked)} /> Impuesto incluido en el precio</label></div>}
+                  <label className="flex items-center justify-between gap-3 border-t pt-4"><span>{t('financial.allow')}</span><input type="checkbox" role="switch" checked={discountsEnabled} onChange={e=>setDiscountsEnabled(e.target.checked)} className="h-5 w-5 accent-[#2F80ED]" /></label>
+                </section>
+                {/* Country with live search */}
+                <div className="space-y-2">
+                  <label className="block text-[13px] font-medium text-[#17191C]">
+                    {t('account.businessSection.countryLabel')}
+                    <input
+                      type="search"
+                      value={countrySearch}
+                      onChange={(e) => setCountrySearch(e.target.value)}
+                      placeholder={t('account.businessSection.searchCountryPlaceholder')}
+                      className={inputCls}
+                    />
+                  </label>
+                  <select
+                    aria-label={t('account.businessSection.countryLabel')}
+                    value={bizCountry}
+                    onChange={(e) => setBizCountry(e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">
+                      {bizCountry
+                        ? localizedCountryName(bizCountry, userLanguage)
+                        : '—'}
+                    </option>
+                    {filteredCountries.map((c) => (
+                      <option key={c.code} value={c.value}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Primary currency */}
+                <div className="space-y-1.5">
+                  <label className="block text-[13px] font-medium text-[#17191C]">
+                    {t('account.businessSection.currencyLabel')}
+                    <select
+                      value={bizCurrency}
+                      onChange={(e) => setBizCurrency(e.target.value)}
+                      className={inputCls}
+                    >
+                      {[...new Set([bizCurrency, ...currencies])].map((code) => (
+                        <option key={code} value={code}>
+                          {code} — {currencyDisplayNames?.of(code) || code}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="text-[12px] text-[#667085]">
+                    {t('account.businessSection.currencyHint')}
+                  </p>
+                </div>
+
+                {/* Timezone with live search */}
+                <div className="sm:col-span-2 space-y-2">
+                  <label className="block text-[13px] font-medium text-[#17191C]">
+                    {t('account.businessSection.timezoneLabel')}
+                    <input
+                      type="search"
+                      value={zoneSearch}
+                      onChange={(e) => setZoneSearch(e.target.value)}
+                      placeholder={t('account.businessSection.searchTimezonePlaceholder')}
+                      className={inputCls}
+                    />
+                  </label>
+                  <select
+                    aria-label={t('account.businessSection.timezoneLabel')}
+                    value={bizTimezone}
+                    onChange={(e) => setBizTimezone(e.target.value)}
+                    className={inputCls}
+                  >
+                    {filteredZones.map((zone) => (
+                      <option key={zone} value={zone}>
+                        {timezoneLabel(zone, userLanguage)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </fieldset>
+
+              {owner && (
+                <div className="flex flex-wrap justify-end gap-2.5 border-t border-[#F0F2F5] pt-4">
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => {
+                      setBizName(currentBusiness?.name || '');
+                      setBizType(currentBusiness?.businessType || 'otro');
+                      setBizCountry(currentBusiness?.country || '');
+                      setBizCurrency(currentBusiness?.currency || 'DOP');
+                      setBizTimezone(currentBusiness?.timezone || deviceTimezone());
+                      setCountrySearch('');
+                      setZoneSearch('');
+                    }}
+                    className={secondaryBtnCls}
+                  >
+                    {t('common.discardChanges')}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={Boolean(busyAction) || !bizName.trim()}
+                    className={primaryBtnCls}
+                  >
+                    {busyAction === 'save-business' && (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                    )}
+                    <span>{t('account.businessSection.saveBusinessBtn')}</span>
+                  </button>
+                </div>
+              )}
+            </form>
+          )}
+
+          {/* 3. EQUIPO Y PERMISOS */}
+          {activeSection === 'team' && (
+            <div className="space-y-5">
+              {manager ? (
+                <form onSubmit={handleInviteMember} className={cardCls}>
+                  <div>
+                    <h2 className="text-[17px] font-semibold text-[#17191C]">
+                      {t('account.teamSection.inviteTitle')}
+                    </h2>
+                    <p className="mt-0.5 text-[13px] text-[#667085]">
+                      {t('account.teamSection.inviteSubtitle', {
+                        business: currentBusiness?.name || '',
+                      })}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end">
+                    <label className="block text-[13px] font-medium text-[#17191C]">
+                      {t('account.teamSection.inviteEmailLabel')}
+                      <input
+                        type="email"
+                        value={inviteEmail}
+                        onChange={(e) => setInviteEmail(e.target.value)}
+                        placeholder={t('account.teamSection.inviteEmailPlaceholder')}
+                        className={inputCls}
+                      />
+                    </label>
+
+                    <label className="block text-[13px] font-medium text-[#17191C]">
+                      {t('account.teamSection.inviteRoleLabel')}
+                      <select
+                        value={owner ? inviteRole : 'employee'}
+                        onChange={(e) =>
+                          setInviteRole(e.target.value as 'admin' | 'employee')
+                        }
+                        disabled={!owner}
+                        className={inputCls}
+                      >
+                        <option value="employee">{t('roles.employee')}</option>
+                        {owner && <option value="admin">{t('roles.admin')}</option>}
+                      </select>
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={Boolean(busyAction) || !inviteEmail.trim()}
+                      className={primaryBtnCls}
+                    >
+                      {busyAction === 'invite-member' ? (
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{t('account.teamSection.sendInviteBtn')}</span>
+                    </button>
+                  </div>
+
+                  {!owner && (
+                    <p className="text-[12px] text-[#667085]">
+                      {t('account.teamSection.adminOnlyEmployeeHint')}
+                    </p>
+                  )}
+                </form>
+              ) : (
+                <section className={cardCls}>
+                  <p className="text-[14px] text-[#526075]">
+                    {t('account.teamSection.employeeRestrictedNotice', {
+                      role: roleLabel,
+                    })}
+                  </p>
+                </section>
+              )}
+
+              {/* Pending Invitations (Managers only) */}
+              {manager && (
+                <section className={cardCls}>
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-[15px] font-semibold text-[#17191C]">
+                      {t('account.teamSection.pendingInvitesTitle')}
+                    </h3>
+                    <button
+                      type="button"
+                      disabled={isTeamLoading}
+                      onClick={() => void refreshTeamData()}
+                      className={secondaryBtnCls}
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 shrink-0 ${isTeamLoading ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+
+                  {businessInvitations.length === 0 ? (
+                    <p className="text-[13px] text-[#667085]">
+                      {t('account.teamSection.pendingInvitesEmpty')}
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#F0F2F5]">
+                      {businessInvitations.map((inv) => {
+                        const formattedExp = new Intl.DateTimeFormat(locale, {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        }).format(new Date(inv.expiresAt));
+                        const canManageInvite = owner || inv.role === 'employee';
+                        return (
+                          <div
+                            key={inv.id}
+                            className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-[14px] font-medium text-[#17191C]">
+                                {inv.email}
+                              </p>
+                              <p className="mt-0.5 text-[12px] text-[#667085]">
+                                {t(`roles.${inv.role}`)} ·{' '}
+                                {inv.status === 'expired'
+                                  ? t('common.expired')
+                                  : t('account.teamSection.expiresAt', {
+                                      date: formattedExp,
+                                    })}
+                              </p>
+                            </div>
+
+                            {canManageInvite && (
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={Boolean(busyAction)}
+                                  onClick={() =>
+                                    void runAction(`resend-${inv.id}`, () =>
+                                      resendInvitation(inv.id).then(() => undefined)
+                                    )
+                                  }
+                                  className={secondaryBtnCls}
+                                >
+                                  {t('account.teamSection.resendBtn')}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={Boolean(busyAction)}
+                                  onClick={() =>
+                                    void runAction(`cancel-${inv.id}`, () =>
+                                      cancelInvitation(inv.id)
+                                    )
+                                  }
+                                  className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap shrink-0 rounded-[10px] border border-[#E5484D]/30 bg-white px-3.5 text-[13px] font-semibold text-[#B42328] hover:bg-[#FEF2F2] cursor-pointer disabled:opacity-50"
+                                >
+                                  {t('account.teamSection.cancelInviteBtn')}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Team Directory */}
+              <section className={cardCls}>
+                <h3 className="text-[15px] font-semibold text-[#17191C]">
+                  {t('account.teamSection.directoryTitle')}
+                </h3>
+
+                {isTeamLoading && teamMembers.length === 0 ? (
+                  <div className="flex items-center gap-2 py-4 text-[13px] text-[#667085]">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>{t('common.loading')}</span>
+                  </div>
+                ) : teamMembers.length === 0 ? (
+                  <p className="text-[13px] text-[#667085]">
+                    {t('account.teamSection.directoryEmpty')}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#F0F2F5]">
+                    {teamMembers.map((member) => {
+                      const isSelf = member.userId === authUser?.id;
+                      const canRemove =
+                        !isSelf &&
+                        member.role !== 'owner' &&
+                        (owner || (manager && member.role === 'employee'));
+                      const labelName = member.displayName || member.email || member.userId;
+
+                      return (
+                        <div
+                          key={member.id}
+                          className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            {member.avatarUrl ? (
+                              <img
+                                src={member.avatarUrl}
+                                alt={labelName}
+                                className="h-10 w-10 shrink-0 rounded-full border border-[#E7E9ED] object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EAF3FF] text-[13px] font-semibold text-[#2F80ED]">
+                                {labelName.trim().slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+
+                            <div className="min-w-0">
+                              <p className="truncate text-[14px] font-medium text-[#17191C]">
+                                {labelName}{' '}
+                                {isSelf && (
+                                  <span className="ml-1 text-[12px] font-semibold text-[#2F80ED]">
+                                    ({t('account.teamSection.youBadge')})
+                                  </span>
+                                )}
+                              </p>
+                              {member.email && (
+                                <p className="truncate text-[12px] text-[#667085]">
+                                  {member.email}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            {owner && !isSelf && member.role !== 'owner' ? (
+                              <select
+                                aria-label={t(`roles.${member.role}`)}
+                                value={member.role}
+                                disabled={Boolean(busyAction)}
+                                onChange={(e) => {
+                                  const nextRole = e.target.value as 'admin' | 'employee';
+                                  void runAction(`role-${member.id}`, () =>
+                                    updateTeamMemberRole(member.id, nextRole)
+                                  );
+                                }}
+                                className="min-h-[36px] rounded-[9px] border border-[#E7E9ED] bg-white px-2.5 text-[13px] font-medium text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                              >
+                                <option value="employee">{t('roles.employee')}</option>
+                                <option value="admin">{t('roles.admin')}</option>
+                              </select>
+                            ) : (
+                              <span className="text-[13px] font-semibold text-[#2F80ED]">
+                                {t(`roles.${member.role}`)}
+                              </span>
+                            )}
+
+                            {canRemove && (
+                              <button
+                                type="button"
+                                disabled={Boolean(busyAction)}
+                                onClick={() => setMemberToRemove(member)}
+                                className="inline-flex min-h-[36px] items-center justify-center whitespace-nowrap shrink-0 rounded-[9px] border border-[#E5484D]/30 bg-white px-3 text-[12px] font-semibold text-[#B42328] hover:bg-[#FEF2F2] cursor-pointer disabled:opacity-50"
+                              >
+                                {t('account.teamSection.removeMemberBtn')}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* Ownership Transfer (Owner only, when another member exists) */}
+              {owner && transferableMembers.length > 0 && (
+                <section className={cardCls}>
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-[#17191C]">
+                      {t('account.teamSection.transferTitle')}
+                    </h3>
+                    <p className="mt-0.5 text-[13px] text-[#667085]">
+                      {t('account.teamSection.transferDesc')}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <select
+                      value={transferTargetId}
+                      onChange={(e) => setTransferTargetId(e.target.value)}
+                      className="min-w-[220px] flex-1 min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 text-[14px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                    >
+                      <option value="">—</option>
+                      {transferableMembers.map((m) => (
+                        <option key={m.userId} value={m.userId}>
+                          {m.displayName || m.email} ({t(`roles.${m.role}`)})
+                        </option>
+                      ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      disabled={!selectedTransferMember || Boolean(busyAction)}
+                      onClick={() => setTransferModalOpen(true)}
+                      className={secondaryBtnCls}
+                    >
+                      <ArrowRightLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{t('account.teamSection.transferBtn')}</span>
+                    </button>
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
+          {/* 4. SUSCRIPCIÓN Y FACTURACIÓN (Honest State Only) */}
+          {activeSection === 'billing' && (
+            <section className={cardCls}>
+              <div>
+                <h2 className="text-[17px] font-semibold text-[#17191C]">
+                  {t('account.billingSection.title')}
+                </h2>
+                <p className="mt-0.5 text-[13px] text-[#667085]">
+                  {t('account.billingSection.subtitle')}
+                </p>
+              </div>
+
+              <div className="rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[#667085]">
+                    {t('account.billingSection.statusLabel')}
+                  </span>
+                  <span className="text-[12px] font-semibold text-[#2F80ED]">
+                    {t('account.billingSection.statusBadge')}
+                  </span>
+                </div>
+                <p className="text-[15px] font-semibold text-[#17191C]">
+                  {t('account.billingSection.headline')}
+                </p>
+                <p className="text-[13px] leading-relaxed text-[#526075]">
+                  {t('account.billingSection.description')}
+                </p>
+                <p className="pt-1 text-[12px] font-medium text-[#667085]">
+                  {t('account.billingSection.honestNote')}
+                </p>
+              </div>
+            </section>
+          )}
+
+          {/* 5. SEGURIDAD */}
+          {activeSection === 'security' && (
+            <div className="space-y-5">
+              <form onSubmit={handleChangePassword} className={cardCls}>
+                <div>
+                  <h2 className="text-[17px] font-semibold text-[#17191C]">
+                    {t('account.securitySection.changePasswordTitle')}
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-[#667085]">
+                    {t('account.securitySection.changePasswordDesc')}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <label className="block text-[13px] font-medium text-[#17191C]">
+                    {t('account.securitySection.newPasswordLabel')}
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      autoComplete="new-password"
+                      className={inputCls}
+                    />
+                  </label>
+                  <label className="block text-[13px] font-medium text-[#17191C]">
+                    {t('account.securitySection.confirmPasswordLabel')}
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      autoComplete="new-password"
+                      className={inputCls}
+                    />
+                  </label>
+                </div>
+
+                {newPassword.length > 0 && (
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 text-[12px]">
+                    <span
+                      className={
+                        passwordValidation.checks.minLength
+                          ? 'text-[#16A36A] font-medium'
+                          : 'text-[#667085]'
+                      }
+                    >
+                      • {t('passwordPolicy.minLength', { min: 8 })}
+                    </span>
+                    <span
+                      className={
+                        passwordValidation.checks.hasLowercase &&
+                        passwordValidation.checks.hasUppercase
+                          ? 'text-[#16A36A] font-medium'
+                          : 'text-[#667085]'
+                      }
+                    >
+                      • {t('passwordPolicy.upperLower')}
+                    </span>
+                    <span
+                      className={
+                        passwordValidation.checks.hasNumber
+                          ? 'text-[#16A36A] font-medium'
+                          : 'text-[#667085]'
+                      }
+                    >
+                      • {t('passwordPolicy.number')}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex justify-end border-t border-[#F0F2F5] pt-4">
+                  <button
+                    type="submit"
+                    disabled={
+                      Boolean(busyAction) ||
+                      !passwordValidation.valid ||
+                      newPassword !== confirmPassword
+                    }
+                    className={primaryBtnCls}
+                  >
+                    {busyAction === 'change-password' ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{t('account.securitySection.updatePasswordBtn')}</span>
+                  </button>
+                </div>
+              </form>
+
+              {owner && (
+                <form onSubmit={handleSaveOwnerPin} className={cardCls}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#17191C]">
+                        <Lock className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
+                        <span>{t('account.securitySection.pinTitle')}</span>
+                      </h3>
+                      <p className="mt-0.5 text-[13px] text-[#667085]">
+                        {t('account.securitySection.pinDesc')}
+                      </p>
+                    </div>
+                    {!isLoadingPinStatus && ownerPinStatus && (
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium ${
+                          ownerPinStatus.hasPin
+                            ? 'bg-[#EAF7F0] text-[#168052]'
+                            : 'bg-[#FEF3C7] text-[#B45309]'
+                        }`}
+                      >
+                        {ownerPinStatus.hasPin
+                          ? t('account.securitySection.pinConfiguredBadge')
+                          : t('account.securitySection.pinNotConfiguredBadge')}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {ownerPinStatus?.hasPin && (
+                      <label className="block text-[13px] font-medium text-[#17191C] sm:col-span-2 sm:max-w-[260px]">
+                        {t('account.securitySection.pinCurrentLabel')}
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={6}
+                          autoComplete="off"
+                          value={currentPinInput}
+                          onChange={(e) =>
+                            setCurrentPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))
+                          }
+                          placeholder={t('account.securitySection.pinPlaceholder')}
+                          className={inputCls}
+                          disabled={Boolean(busyAction) || isLoadingPinStatus}
+                        />
+                      </label>
+                    )}
+
+                    <label className="block text-[13px] font-medium text-[#17191C]">
+                      {t('account.securitySection.pinNewLabel')}
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        autoComplete="off"
+                        value={newPinInput}
+                        onChange={(e) =>
+                          setNewPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))
+                        }
+                        placeholder={t('account.securitySection.pinPlaceholder')}
+                        className={inputCls}
+                        disabled={Boolean(busyAction) || isLoadingPinStatus}
+                      />
+                    </label>
+
+                    <label className="block text-[13px] font-medium text-[#17191C]">
+                      {t('account.securitySection.pinConfirmLabel')}
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        autoComplete="off"
+                        value={confirmPinInput}
+                        onChange={(e) =>
+                          setConfirmPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))
+                        }
+                        placeholder={t('account.securitySection.pinPlaceholder')}
+                        className={inputCls}
+                        disabled={Boolean(busyAction) || isLoadingPinStatus}
+                      />
+                    </label>
+                  </div>
+
+                  <p className="text-[12px] text-[#667085]">
+                    {t('account.securitySection.pinFormatHint')}
+                  </p>
+
+                  <div className="flex justify-end border-t border-[#F0F2F5] pt-4">
+                    <button
+                      type="submit"
+                      disabled={
+                        Boolean(busyAction) ||
+                        isLoadingPinStatus ||
+                        newPinInput.length < 4 ||
+                        newPinInput !== confirmPinInput ||
+                        (Boolean(ownerPinStatus?.hasPin) && currentPinInput.length < 4)
+                      }
+                      className={primaryBtnCls}
+                    >
+                      {busyAction === 'save-owner-pin' ? (
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>
+                        {busyAction === 'save-owner-pin'
+                          ? t('account.securitySection.pinSaving')
+                          : ownerPinStatus?.hasPin
+                            ? t('account.securitySection.pinUpdateBtn')
+                            : t('account.securitySection.pinSaveBtn')}
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <section className={cardCls}>
+                <div>
+                  <h3 className="text-[15px] font-semibold text-[#17191C]">
+                    {t('account.securitySection.resetEmailTitle')}
+                  </h3>
+                  <p className="mt-0.5 text-[13px] text-[#667085]">
+                    {t('account.securitySection.resetEmailDesc', {
+                      email: authUser?.email || '',
+                    })}
+                  </p>
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction) || !authUser?.email}
+                    onClick={() =>
+                      void runAction(
+                        'send-reset',
+                        () => requestPasswordReset(authUser!.email),
+                        t('account.securitySection.resetEmailSent', {
+                          email: authUser?.email || '',
+                        })
+                      )
+                    }
+                    className={secondaryBtnCls}
+                  >
+                    <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('account.securitySection.sendResetBtn')}</span>
+                  </button>
+                </div>
+              </section>
+
+              <section className={cardCls}>
+                <div>
+                  <h3 className="text-[15px] font-semibold text-[#17191C]">
+                    {t('account.securitySection.sessionsTitle')}
+                  </h3>
+                  <p className="mt-0.5 text-[13px] text-[#667085]">
+                    {t('account.securitySection.sessionsDesc')}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() =>
+                      void runAction('revoke-others', revokeOtherSessions)
+                    }
+                    className={secondaryBtnCls}
+                  >
+                    <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('account.securitySection.revokeOthersBtn')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => void runAction('sign-out', signOut)}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] border border-[#E5484D]/30 bg-white px-4 py-2 text-[13px] font-semibold text-[#B42328] hover:bg-[#FEF2F2] cursor-pointer disabled:opacity-50"
+                  >
+                    <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('account.securitySection.signOutBtn')}</span>
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* 6. PREFERENCIAS */}
+          {activeSection === 'preferences' && (
+            <form onSubmit={handleSavePreferences} className={cardCls}>
+              <div>
+                <h2 className="text-[17px] font-semibold text-[#17191C]">
+                  {t('account.preferencesSection.title')}
+                </h2>
+                <p className="mt-0.5 text-[13px] text-[#667085]">
+                  {t('account.preferencesSection.subtitle')}
+                </p>
+              </div>
+
+              <div className="space-y-4 border-t border-[#F0F2F5] pt-4">
+                <label className="block text-[13px] font-medium text-[#17191C]">
+                  {t('account.preferencesSection.languageLabel')}
+                  <select
+                    value={prefLanguage}
+                    onChange={(e) => {
+                      const nextLang = e.target.value as AccountLanguage;
+                      setPrefLanguage(nextLang);
+                      void updateUserPreferences({ language: nextLang });
+                    }}
+                    className={inputCls}
+                  >
+                    {languages.map((lang) => (
+                      <option key={lang.code} value={lang.code}>
+                        {lang.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="mt-1.5 block text-[12px] font-normal text-[#667085]">
+                    {t('account.preferencesSection.languageHint')}
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={prefNotifications}
+                    onChange={(e) => setPrefNotifications(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[#2F80ED]"
+                  />
+                  <div className="min-w-0">
+                    <span className="flex items-center gap-1.5 text-[14px] font-medium text-[#17191C]">
+                      <Bell className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
+                      {t('account.preferencesSection.notificationsLabel')}
+                    </span>
+                    <span className="mt-0.5 block text-[12px] text-[#667085]">
+                      {t('account.preferencesSection.notificationsHint')}
+                    </span>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-3 rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={prefCompact}
+                    onChange={(e) => setPrefCompact(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[#2F80ED]"
+                  />
+                  <div className="min-w-0">
+                    <span className="block text-[14px] font-medium text-[#17191C]">
+                      {t('account.preferencesSection.compactModeLabel')}
+                    </span>
+                    <span className="mt-0.5 block text-[12px] text-[#667085]">
+                      {t('account.preferencesSection.compactModeHint')}
+                    </span>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-3 rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={prefCurrencyCode}
+                    onChange={(e) => setPrefCurrencyCode(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[#2F80ED]"
+                  />
+                  <div className="min-w-0">
+                    <span className="block text-[14px] font-medium text-[#17191C]">
+                      {t('account.preferencesSection.showCurrencyCodeLabel')}
+                    </span>
+                    <span className="mt-0.5 block text-[12px] text-[#667085]">
+                      {t('account.preferencesSection.showCurrencyCodeHint')}
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              <div className="flex justify-end border-t border-[#F0F2F5] pt-4">
+                <button
+                  type="submit"
+                  disabled={Boolean(busyAction)}
+                  className={primaryBtnCls}
+                >
+                  {busyAction === 'save-preferences' && (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>{t('account.preferencesSection.savePreferencesBtn')}</span>
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* 7. AYUDA Y LEGAL */}
+          {activeSection === 'help' && (
+            <div className="space-y-5">
+              {currentBusiness && <HelpChat businessId={currentBusiness.id} />}
+
+              <section className={cardCls}>
+                <h2 className="text-[16px] font-semibold text-[#17191C]">
+                  {t('account.helpSection.faqTitle')}
+                </h2>
+                <div className="divide-y divide-[#F0F2F5]">
+                  {faqs.map((faq) => (
+                    <details key={faq.q} className="py-3 first:pt-0 last:pb-0">
+                      <summary className="cursor-pointer text-[14px] font-medium text-[#17191C]">
+                        {faq.q}
+                      </summary>
+                      <p className="mt-2 text-[13px] leading-relaxed text-[#526075]">
+                        {faq.a}
+                      </p>
+                    </details>
+                  ))}
+                </div>
+              </section>
+
+              <section className={cardCls}>
+                <h3 className="text-[15px] font-semibold text-[#17191C]">
+                  {t('account.helpSection.supportTitle')}
+                </h3>
+                <p className="text-[13px] text-[#667085]">
+                  {t('account.helpSection.supportDesc')}
+                </p>
+                <a
+                  href="mailto:info@novacodetech.com"
+                  className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#2F80ED] hover:underline"
+                >
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  <span>info@novacodetech.com</span>
+                </a>
+
+                <div className="border-t border-[#F0F2F5] pt-4">
+                  <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-[#667085]">
+                    {t('account.helpSection.legalTitle')}
+                  </p>
+                  <div className="flex flex-wrap gap-5 text-[13px] font-semibold text-[#2F80ED]">
+                    <a href="#/terminos" className="hover:underline">
+                      {t('account.helpSection.termsBtn')}
+                    </a>
+                    <a href="#/privacidad" className="hover:underline">
+                      {t('account.helpSection.privacyBtn')}
+                    </a>
+                  </div>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* 8. ZONA DE PELIGRO */}
+          {activeSection === 'danger' && (
+            <section className="rounded-[16px] border border-[#E5484D]/35 bg-white p-5 sm:p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#FEF2F2] text-[#B42328]">
+                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="text-[17px] font-semibold text-[#B42328]">
+                    {t('account.dangerSection.title')}
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-[#667085]">
+                    {t('account.dangerSection.subtitle')}
+                  </p>
+                </div>
+              </div>
+
+              {isLoadingEligibility ? (
+                <div className="flex items-center gap-2 text-[13px] text-[#667085]">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>{t('common.loading')}</span>
+                </div>
+              ) : deletionEligibility && !deletionEligibility.canDelete ? (
+                <div className="rounded-[12px] border border-[#F59E0B]/30 bg-[#FFFBEB] p-4 space-y-3">
+                  <p className="text-[14px] font-semibold text-[#92400E]">
+                    {t('account.dangerSection.blockedTitle')}
+                  </p>
+                  <p className="text-[13px] text-[#78350F]">
+                    {t('account.dangerSection.blockedDesc')}
+                  </p>
+                  <ul className="list-disc pl-5 text-[13px] font-medium text-[#92400E]">
+                    {deletionEligibility.blockedBusinesses.map((b) => (
+                      <li key={b.businessId}>
+                        {b.businessName} ({b.otherMembersCount}{' '}
+                        {t('common.memberPlural')})
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('team')}
+                    className={secondaryBtnCls}
+                  >
+                    <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('account.sections.team')}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-[12px] border border-[#E5484D]/20 bg-[#FEF2F2]/50 p-4 space-y-3">
+                  <p className="text-[14px] font-semibold text-[#17191C]">
+                    {t('account.dangerSection.deleteTitle')}
+                  </p>
+                  <p className="text-[13px] leading-relaxed text-[#526075]">
+                    {t('account.dangerSection.deleteDesc')}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => {
+                      setDeleteKeywordInput('');
+                      setDeleteModalOpen(true);
+                    }}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('account.dangerSection.openDeleteModalBtn')}</span>
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+
+      {/* Modal: Confirm Remove Team Member (No window.confirm) */}
+      {memberToRemove && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="remove-member-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-[440px] rounded-[16px] border border-[#E7E9ED] bg-white p-6 space-y-4 shadow-xl">
+            <h3 id="remove-member-title" className="text-[17px] font-semibold text-[#17191C]">
+              {t('account.teamSection.confirmRemoveTitle')}
+            </h3>
+            <p className="text-[13px] leading-relaxed text-[#526075]">
+              {t('account.teamSection.confirmRemoveDesc', {
+                name: memberToRemove.displayName || memberToRemove.email,
+                email: memberToRemove.email,
+                business: currentBusiness?.name || '',
+              })}
+            </p>
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setMemberToRemove(null)}
+                className={secondaryBtnCls}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(busyAction)}
+                onClick={() => {
+                  const targetId = memberToRemove.id;
+                  setMemberToRemove(null);
+                  void runAction(`remove-${targetId}`, () =>
+                    removeTeamMember(targetId)
+                  );
+                }}
+                className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] cursor-pointer"
+              >
+                {t('account.teamSection.confirmRemoveAction')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Confirm Ownership Transfer */}
+      {transferModalOpen && selectedTransferMember && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="transfer-owner-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-6 space-y-4 shadow-xl">
+            <h3 id="transfer-owner-title" className="text-[17px] font-semibold text-[#17191C]">
+              {t('account.teamSection.transferModalTitle')}
+            </h3>
+            <p className="text-[13px] leading-relaxed text-[#526075]">
+              {t('account.teamSection.transferModalDesc', {
+                business: currentBusiness?.name || '',
+                name: selectedTransferMember.displayName || selectedTransferMember.email,
+                email: selectedTransferMember.email,
+              })}
+            </p>
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setTransferModalOpen(false)}
+                className={secondaryBtnCls}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(busyAction)}
+                onClick={() => {
+                  const targetUserId = selectedTransferMember.userId;
+                  setTransferModalOpen(false);
+                  setTransferTargetId('');
+                  void runAction('transfer-ownership', () =>
+                    transferOwnership(targetUserId)
+                  );
+                }}
+                className={primaryBtnCls}
+              >
+                {t('account.teamSection.transferConfirmAction')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Confirm Direct Permanent Account Deletion */}
+      {deleteModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/55 px-5 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-6 space-y-4 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h3
+                id="delete-account-modal-title"
+                className="text-[17px] font-semibold text-[#B42328]"
+              >
+                {t('account.dangerSection.modalTitle')}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(false)}
+                aria-label={t('common.close')}
+                className="text-[#667085] hover:text-[#17191C] cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="text-[13px] leading-relaxed text-[#526075]">
+              {t('account.dangerSection.modalWarning')}
+            </p>
+
+            <label className="block text-[13px] font-medium text-[#17191C]">
+              {t('account.dangerSection.modalConfirmInstruction', {
+                keyword: requiredKeyword,
+              })}
+              <input
+                type="text"
+                value={deleteKeywordInput}
+                onChange={(e) => setDeleteKeywordInput(e.target.value)}
+                placeholder={t('account.dangerSection.modalPlaceholder')}
+                className={inputCls}
+                autoFocus
+              />
+            </label>
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(false)}
+                className={secondaryBtnCls}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={
+                  Boolean(busyAction) ||
+                  deleteKeywordInput.trim() !== requiredKeyword
+                }
+                onClick={() => {
+                  setDeleteModalOpen(false);
+                  void runAction('delete-account', deleteOwnAccount);
+                }}
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                {busyAction === 'delete-account' && (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                )}
+                <span>{t('account.dangerSection.modalConfirmBtn')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

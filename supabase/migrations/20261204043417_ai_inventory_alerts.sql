@@ -1,0 +1,3 @@
+create or replace function public.ai_inventory_alerts(p_business uuid) returns table(id uuid,name text,stock integer,min_stock integer) language sql stable security invoker set search_path='' as $$ select p.id,p.name,p.stock,p.min_stock from public.products p where p.business_id=p_business and auth.uid() is not null and p.stock<=coalesce(p.min_stock,0) order by p.stock,p.id limit 50 $$;
+revoke all on function public.ai_inventory_alerts(uuid) from public,anon;
+grant execute on function public.ai_inventory_alerts(uuid) to authenticated;

@@ -1,0 +1,77 @@
+name: P0 isolated regression
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/checkout-retry.spec.mjs --workers=1
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.79.0
+      - name: Normalize legacy migration versions in disposable checkout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for p in sorted(Path('supabase/migrations').glob('*.sql')):
+              m=re.fullmatch(r'(\d{8})_(\d{4})_(.+\.sql)',p.name)
+              if m:
+                  target=p.with_name(m[1]+m[2]+'00_'+m[3])
+                  if target.exists(): raise RuntimeError(str(target))
+                  p.rename(target)
+          # Replay these dependencies in their actual production application order.
+          for old,new in [
+              ('20261205000000_ai_conversational_ux_and_security.sql','20261204030131_ai_conversational_ux_and_security.sql'),
+              ('20261206000000_sales_management_audit_and_ai_pricing.sql','20261204030135_sales_management_audit_and_ai_pricing.sql'),
+          ]:
+              source=Path('supabase/migrations')/old
+              target=source.with_name(new)
+              if target.exists(): raise RuntimeError(str(target))
+              source.rename(target)
+          # Restore missing private authorization helpers from the deployed schema.
+          helper=Path('supabase/migrations/20261204030130_ci_private_membership_helpers.sql')
+          if helper.exists(): raise RuntimeError(str(helper))
+          helper.write_text("""CREATE SCHEMA IF NOT EXISTS private;
+          CREATE OR REPLACE FUNCTION private.can_manage_business(target_business_id uuid)
+          RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+          SET search_path TO 'pg_catalog', 'public'
+          AS $function$ select exists(select 1 from public.business_members bm where bm.business_id=target_business_id and bm.user_id=(select auth.uid()) and bm.role in ('owner','admin')) $function$;
+          CREATE OR REPLACE FUNCTION private.is_business_member(target_business_id uuid)
+          RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+          SET search_path TO 'pg_catalog', 'public'
+          AS $function$ select exists(select 1 from public.business_members bm where bm.business_id=target_business_id and bm.user_id=(select auth.uid())) $function$;
+          REVOKE ALL ON FUNCTION private.can_manage_business(uuid), private.is_business_member(uuid) FROM PUBLIC, anon;
+          GRANT EXECUTE ON FUNCTION private.can_manage_business(uuid), private.is_business_member(uuid) TO authenticated;
+          """)
+          # The deployed product RPC returns a composite row; the legacy baseline returns JSON.
+          # Replace the obsolete signature without CASCADE, and restore explicit grants.
+          audit=Path('supabase/migrations/20261204044247_audit_product_and_pending_action_permissions.sql')
+          signature='public.create_product_with_initial_stock(uuid,text,numeric,integer,integer,text,text,text,text,text,numeric)'
+          audit.write_text('DROP FUNCTION '+signature+';\n'+audit.read_text()+'\nREVOKE ALL ON FUNCTION '+signature+' FROM PUBLIC, anon;\nGRANT EXECUTE ON FUNCTION '+signature+' TO authenticated, service_role;\n')
+          # Same historical JSON/composite incompatibility for inventory adjustment.
+          adjust=Path('supabase/migrations/20261204045010_p0_adjust_inventory_authorization.sql')
+          signature='public.adjust_inventory(uuid,uuid,text,integer,text)'
+          adjust.write_text('DROP FUNCTION '+signature+';\n'+adjust.read_text()+'\nREVOKE ALL ON FUNCTION '+signature+' FROM PUBLIC, anon;\nGRANT EXECUTE ON FUNCTION '+signature+' TO authenticated, service_role;\n')
+          PY
+      - run: supabase init
+      - run: supabase start
+      - run: supabase db reset --local
+      - run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/p0_04_legacy.sql
+      - run: python3 tests/concurrent-sales.py

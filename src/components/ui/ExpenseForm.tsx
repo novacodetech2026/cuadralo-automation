@@ -1,0 +1,556 @@
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  AlertCircle,
+  Camera,
+  Eye,
+  Image as ImageIcon,
+  Loader2,
+  RefreshCw,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { storageService } from '../../services/storageService';
+import { useCuadralo } from '../../store/CuadraloContext';
+import type { CreateExpenseInput, ExpenseCategory } from '../../types/cuadralo';
+import { getExpenseCategories, getTodayDateInputValue } from '../../utils/expenses';
+import { getCurrencyPrefix } from '../../utils/format';
+import { PrimaryButton } from './PrimaryButton';
+import { SecondaryButton } from './SecondaryButton';
+
+interface ExpenseFormProps {
+  entityId?: string;
+  initialValues?: {
+    amount?: number;
+    description?: string;
+    category?: ExpenseCategory;
+    date?: string;
+    note?: string;
+    receiptImageUrl?: string;
+    receiptStoragePath?: string;
+  };
+  submitLabel: string;
+  submittingLabel?: string;
+  onSubmit: (values: CreateExpenseInput) => Promise<void> | void;
+  onCancel: () => void;
+}
+
+interface FormErrors {
+  amount?: string;
+  description?: string;
+  category?: string;
+  date?: string;
+}
+
+export function ExpenseForm({
+  entityId,
+  initialValues,
+  submitLabel,
+  submittingLabel,
+  onSubmit,
+  onCancel,
+}: ExpenseFormProps) {
+  const { t, i18n } = useTranslation();
+  const { currentBusiness, displayPreferences } = useCuadralo();
+
+  const timezone = currentBusiness?.timezone;
+  const currencyPrefix = getCurrencyPrefix(
+    currentBusiness?.currency,
+    displayPreferences.showCurrencyCode
+  );
+  const categories = useMemo(() => getExpenseCategories(), [i18n.language]);
+
+  const [resolvedEntityId] = useState(() => entityId ?? crypto.randomUUID());
+  const [amountInput, setAmountInput] = useState(
+    initialValues?.amount !== undefined ? String(initialValues.amount) : ''
+  );
+  const [description, setDescription] = useState(initialValues?.description ?? '');
+  const [category, setCategory] = useState<ExpenseCategory>(
+    initialValues?.category ?? 'compras'
+  );
+  const [date, setDate] = useState(
+    initialValues?.date ?? getTodayDateInputValue(new Date(), timezone)
+  );
+  const [note, setNote] = useState(initialValues?.note ?? '');
+
+  const [receiptImageUrl, setReceiptImageUrl] = useState<string | undefined>(
+    initialValues?.receiptImageUrl
+  );
+  const [receiptStoragePath, setReceiptStoragePath] = useState<string | undefined>(
+    initialValues?.receiptStoragePath
+  );
+  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
+
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const submittingLockRef = useRef(false);
+
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isTodaySelected = date === getTodayDateInputValue(new Date(), timezone);
+
+  async function handleReceiptSelected(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setReceiptError(null);
+    setIsUploadingReceipt(true);
+
+    try {
+      if (
+        receiptStoragePath &&
+        receiptStoragePath !== initialValues?.receiptStoragePath
+      ) {
+        await storageService.deleteFile(receiptStoragePath);
+      }
+
+      const upload = await storageService.uploadExpenseReceipt(file, resolvedEntityId);
+      setReceiptImageUrl(upload.url);
+      setReceiptStoragePath(upload.storagePath);
+    } catch (error) {
+      setReceiptError(
+        error instanceof Error ? error.message : t('common.errorGeneric')
+      );
+    } finally {
+      setIsUploadingReceipt(false);
+    }
+  }
+
+  async function handleRemoveReceipt() {
+    if (
+      receiptStoragePath &&
+      receiptStoragePath !== initialValues?.receiptStoragePath
+    ) {
+      await storageService.deleteFile(receiptStoragePath);
+    }
+    setReceiptImageUrl(undefined);
+    setReceiptStoragePath(undefined);
+    setReceiptError(null);
+  }
+
+  function validateForm(): FormErrors {
+    const nextErrors: FormErrors = {};
+    const parsedAmount = Number(amountInput);
+
+    if (amountInput.trim() === '' || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+      nextErrors.amount = t('expenses.errors.invalidAmount');
+    }
+
+    if (!description.trim()) {
+      nextErrors.description = t('expenses.errors.missingDescription');
+    }
+
+    if (!category) {
+      nextErrors.category = t('expenses.categoryLabel');
+    }
+
+    if (!date) {
+      nextErrors.date = t('expenses.errors.missingDate');
+    }
+
+    return nextErrors;
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (submittingLockRef.current || isSaving || isUploadingReceipt) return;
+
+    const validationErrors = validateForm();
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) return;
+
+    submittingLockRef.current = true;
+    setSubmitError(null);
+    setIsSaving(true);
+
+    try {
+      await onSubmit({
+        id: resolvedEntityId,
+        amount: Number(Number(amountInput).toFixed(2)),
+        description: description.trim(),
+        category,
+        date,
+        note: note.trim() || undefined,
+        receiptImageUrl,
+        receiptStoragePath,
+      });
+
+      if (
+        initialValues?.receiptStoragePath &&
+        initialValues.receiptStoragePath !== receiptStoragePath
+      ) {
+        void storageService.deleteFile(initialValues.receiptStoragePath);
+      }
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : t('common.errorGeneric')
+      );
+    } finally {
+      submittingLockRef.current = false;
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-6">
+        {/* Dominant Amount Input */}
+        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6">
+          <label
+            htmlFor="expense-amount"
+            className="block text-[13px] font-medium text-[#667085]"
+          >
+            {t('expenses.amountLabel')}
+          </label>
+
+          <div
+            className={`mt-2 flex items-baseline gap-2.5 rounded-[12px] border bg-[#FAFBFD] px-4 py-3 transition-colors focus-within:bg-white focus-within:ring-2 ${
+              errors.amount
+                ? 'border-[#E5484D] focus-within:ring-[#E5484D]/20'
+                : 'border-[#E7E9ED] focus-within:border-[#2F80ED] focus-within:ring-[#2F80ED]/15'
+            }`}
+          >
+            <span className="text-[24px] sm:text-[28px] font-semibold text-[#667085] select-none shrink-0">
+              {currencyPrefix}
+            </span>
+            <input
+              id="expense-amount"
+              type="number"
+              inputMode="decimal"
+              min="0.01"
+              step="0.01"
+              value={amountInput}
+              onChange={(e) => {
+                setAmountInput(e.target.value);
+                if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
+              }}
+              placeholder="0.00"
+              className="min-w-0 flex-1 bg-transparent text-[32px] sm:text-[36px] font-bold leading-none tracking-[-0.025em] text-[#17191C] tabular-nums placeholder:text-[#98A2B3] focus:outline-none"
+            />
+          </div>
+          {errors.amount && (
+            <p className="mt-2 text-[13px] text-[#C63237]">{errors.amount}</p>
+          )}
+        </section>
+
+        {/* Core Details */}
+        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6 space-y-5">
+          <div>
+            <label
+              htmlFor="expense-description"
+              className="block text-[14px] font-medium text-[#17191C]"
+            >
+              {t('expenses.descriptionLabel')}
+            </label>
+            <input
+              id="expense-description"
+              type="text"
+              value={description}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                if (errors.description)
+                  setErrors((prev) => ({ ...prev, description: undefined }));
+              }}
+              placeholder={t('expenses.descriptionPlaceholder')}
+              className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-white px-3.5 text-[15px] text-[#17191C] placeholder:text-[#7B8494] transition-colors focus:outline-none focus:ring-2 ${
+                errors.description
+                  ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
+                  : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+              }`}
+            />
+            {errors.description && (
+              <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.description}</p>
+            )}
+          </div>
+
+          <div>
+            <p className="mb-2 text-[14px] font-medium text-[#17191C]">
+              {t('expenses.categoryLabel')}
+            </p>
+            <div
+              role="radiogroup"
+              aria-label={t('expenses.categoryLabel')}
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            >
+              {categories.map((item) => {
+                const Icon = item.icon;
+                const isSelected = category === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => {
+                      setCategory(item.id);
+                      if (errors.category)
+                        setErrors((prev) => ({ ...prev, category: undefined }));
+                    }}
+                    className={`flex min-h-[44px] items-center gap-2 rounded-[11px] border px-3 py-2 text-left text-[13px] transition-all duration-150 cursor-pointer ${
+                      isSelected
+                        ? 'border-[#2F80ED] bg-[#EAF3FF] font-semibold text-[#1D64D8]'
+                        : 'border-[#E7E9ED] bg-white font-medium text-[#17191C] hover:bg-[#F7F8FA]'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        isSelected ? 'text-[#2F80ED]' : 'text-[#667085]'
+                      }`}
+                      strokeWidth={1.85}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {errors.category && (
+              <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.category}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="expense-date"
+                  className="block text-[14px] font-medium text-[#17191C]"
+                >
+                  {t('expenses.dateLabel')}
+                </label>
+                {isTodaySelected && (
+                  <span className="text-[12px] font-medium text-[#2F80ED]">
+                    {t('common.today')}
+                  </span>
+                )}
+              </div>
+              <input
+                id="expense-date"
+                type="date"
+                value={date}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
+                }}
+                className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-white px-3.5 text-[15px] text-[#17191C] tabular-nums transition-colors focus:outline-none focus:ring-2 ${
+                  errors.date
+                    ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
+                    : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+                }`}
+              />
+              {errors.date && (
+                <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.date}</p>
+              )}
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="expense-note"
+                  className="block text-[14px] font-medium text-[#17191C]"
+                >
+                  {t('expenses.noteLabel')}
+                </label>
+                <span className="text-[12px] text-[#667085]">{t('common.optional')}</span>
+              </div>
+              <input
+                id="expense-note"
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder={t('expenses.notePlaceholder')}
+                className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[15px] text-[#17191C] placeholder:text-[#7B8494] transition-colors focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Receipt Upload */}
+        <section aria-labelledby="receipt-heading">
+          <div className="mb-2 flex items-center justify-between">
+            <span
+              id="receipt-heading"
+              className="text-[14px] font-semibold text-[#17191C]"
+            >
+              {t('expenses.receiptLabel')}
+            </span>
+            <span className="text-[12px] text-[#667085]">{t('common.optional')}</span>
+          </div>
+
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => void handleReceiptSelected(e)}
+            className="hidden"
+            aria-hidden="true"
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => void handleReceiptSelected(e)}
+            className="hidden"
+            aria-hidden="true"
+          />
+
+          {receiptImageUrl ? (
+            <div className="rounded-[14px] border border-[#E7E9ED] bg-white p-4">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <button
+                  type="button"
+                  onClick={() => setPreviewModalOpen(true)}
+                  aria-label={t('expenses.viewReceiptBtn')}
+                  className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] cursor-pointer"
+                >
+                  <img
+                    src={receiptImageUrl}
+                    alt={t('expenses.receiptLabel')}
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+
+                <div className="flex-1 space-y-2">
+                  <p className="text-[14px] font-medium text-[#17191C]">
+                    {t('expenses.receiptLabel')}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <SecondaryButton
+                      onClick={() => setPreviewModalOpen(true)}
+                      className="min-h-[38px] px-3 text-[13px]"
+                    >
+                      <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('expenses.viewReceiptBtn')}</span>
+                    </SecondaryButton>
+                    <SecondaryButton
+                      onClick={() => galleryInputRef.current?.click()}
+                      className="min-h-[38px] px-3 text-[13px]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('expenses.uploadReceiptBtn')}</span>
+                    </SecondaryButton>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemoveReceipt()}
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-3 text-[13px] font-medium text-[#C63237] whitespace-nowrap shrink-0 hover:bg-[#E5484D]/5 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('expenses.removeReceiptBtn')}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex min-h-[144px] flex-col items-center justify-center rounded-[14px] border border-dashed border-[#D0D5DD] bg-white px-5 py-5 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#EAF3FF] text-[#2F80ED]">
+                {isUploadingReceipt ? (
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Camera className="h-5 w-5" aria-hidden="true" />
+                )}
+              </div>
+              <p className="mt-2.5 text-[14px] font-semibold text-[#17191C]">
+                {t('expenses.uploadReceiptBtn')}
+              </p>
+              <p className="mt-0.5 text-[12px] text-[#667085]">JPG / PNG / WEBP</p>
+
+              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
+                <SecondaryButton
+                  disabled={isUploadingReceipt}
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="min-h-[38px] px-3.5 text-[13px]"
+                >
+                  <Camera className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+                  <span>{t('expenses.uploadReceiptBtn')}</span>
+                </SecondaryButton>
+                <SecondaryButton
+                  disabled={isUploadingReceipt}
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="min-h-[38px] px-3.5 text-[13px]"
+                >
+                  <ImageIcon className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+                  <span>JPG / PNG / WEBP</span>
+                </SecondaryButton>
+              </div>
+            </div>
+          )}
+
+          {receiptError && (
+            <p className="mt-2 text-[13px] font-medium text-[#C63237]">{receiptError}</p>
+          )}
+        </section>
+
+        {submitError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#E5484D]/10 px-4 py-3 text-[14px] text-[#B42328]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{submitError}</span>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+          <SecondaryButton
+            disabled={isSaving}
+            onClick={onCancel}
+            className="w-full sm:w-auto"
+          >
+            {t('common.cancel')}
+          </SecondaryButton>
+          <PrimaryButton
+            type="submit"
+            size="lg"
+            loading={isSaving || isUploadingReceipt}
+            className="w-full sm:w-auto sm:min-w-[200px]"
+          >
+            {isSaving ? (submittingLabel ?? t('common.saving')) : submitLabel}
+          </PrimaryButton>
+        </div>
+      </form>
+
+      {/* Receipt Preview Lightbox */}
+      {previewModalOpen && receiptImageUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('expenses.receiptLabel')}
+          onClick={() => setPreviewModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[85dvh] max-w-lg overflow-hidden rounded-[16px] bg-white p-2"
+          >
+            <div className="flex items-center justify-between gap-3 px-2 py-1.5">
+              <span className="text-[14px] font-medium text-[#17191C]">
+                {t('expenses.receiptLabel')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewModalOpen(false)}
+                aria-label={t('common.close')}
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={receiptImageUrl}
+              alt={t('expenses.receiptLabel')}
+              className="max-h-[72dvh] w-full rounded-[12px] object-contain"
+            />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

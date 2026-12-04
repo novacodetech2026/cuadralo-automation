@@ -1,0 +1,6 @@
+{
+  "name": "Cuadralo",
+  "description": "Plataforma POS y administración financiera simple para pequeños negocios.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

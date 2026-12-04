@@ -1,0 +1,3138 @@
+import { tAi } from './i18n.ts';
+
+export type AccountLanguage = 'es' | 'en' | 'pt' | 'fr' | 'it' | 'de' | 'nl' | 'ht';
+export type BusinessRole = 'owner' | 'admin' | 'employee';
+export type AIActionKind =
+  | 'sale'
+  | 'expense'
+  | 'stock'
+  | 'product'
+  | 'edit_product'
+  | 'archive_product'
+  | 'restore_product';
+export type AIActionCardStatus = 'pending' | 'confirmed' | 'cancelled' | 'expired';
+export type PaymentMethod = 'Efectivo' | 'Transferencia' | 'Tarjeta';
+export type ExpenseCategory =
+  | 'compras'
+  | 'servicios'
+  | 'transporte'
+  | 'alquiler'
+  | 'nomina'
+  | 'impuestos'
+  | 'marketing'
+  | 'otros';
+
+export interface CatalogProduct {
+  id: string;
+  name: string;
+  stock: number;
+  min_stock: number;
+  price: number;
+  cost_price?: number | null;
+  unit?: string | null;
+  category?: string | null;
+  barcode?: string | null;
+  sku?: string | null;
+  description?: string | null;
+  image_url?: string | null;
+  archived_at?: string | null;
+}
+
+export interface AISummaryRow {
+  label: string;
+  value: string;
+  emphasize?: boolean;
+  beforeValue?: string;
+  afterValue?: string;
+}
+
+export interface AISaleEditableItem {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  availableStock: number;
+  unit?: string;
+  imageUrl?: string;
+}
+
+export interface AIEditDiffField {
+  field: string;
+  label: string;
+  before: string;
+  after: string;
+}
+
+export type AIEditableActionData =
+  | {
+      kind: 'sale';
+      paymentMethod: PaymentMethod;
+      items: AISaleEditableItem[];
+    }
+  | {
+      kind: 'expense';
+      description: string;
+      amount: number;
+      category: ExpenseCategory;
+      date: string;
+    }
+  | {
+      kind: 'stock';
+      productId: string;
+      productName: string;
+      type: 'add' | 'remove';
+      quantity: number;
+      reason: string;
+      availableStock: number;
+      unit?: string;
+    }
+  | {
+      kind: 'product';
+      name: string;
+      price: number;
+      stock: number;
+      minStock: number;
+      unit: string;
+      category: string;
+      barcode?: string;
+      sku?: string;
+      description?: string;
+      costPrice?: number | null;
+    }
+  | {
+      kind: 'edit_product';
+      productId: string;
+      originalName: string;
+      name: string;
+      price: number;
+      minStock: number;
+      unit?: string;
+      category?: string;
+      barcode?: string;
+      sku?: string;
+      description?: string;
+      costPrice?: number | null;
+      imageUrl?: string;
+      changedFields?: AIEditDiffField[];
+    }
+  | {
+      kind: 'archive_product';
+      productId: string;
+      productName: string;
+      stock: number;
+      price: number;
+      unit?: string;
+      category?: string;
+      imageUrl?: string;
+      reason?: string;
+      requiresOwnerPin: true;
+    }
+  | {
+      kind: 'restore_product';
+      productId: string;
+      productName: string;
+      stock: number;
+      price: number;
+      unit?: string;
+      category?: string;
+      imageUrl?: string;
+      reason?: string;
+      requiresOwnerPin: true;
+    };
+
+export interface AIPendingActionCard {
+  actionId: string;
+  kind: AIActionKind;
+  status: AIActionCardStatus;
+  title: string;
+  subtitle?: string;
+  summaryRows: AISummaryRow[];
+  warnings?: string[];
+  editableData: AIEditableActionData;
+}
+
+export const SUPPORTED_LANGS = new Set<AccountLanguage>([
+  'es',
+  'en',
+  'pt',
+  'fr',
+  'it',
+  'de',
+  'nl',
+  'ht',
+]);
+
+export const PAYMENT_METHODS: PaymentMethod[] = ['Efectivo', 'Transferencia', 'Tarjeta'];
+
+export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'compras',
+  'servicios',
+  'transporte',
+  'alquiler',
+  'nomina',
+  'impuestos',
+  'marketing',
+  'otros',
+];
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_GLOBAL_REGEX =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && UUID_REGEX.test(value.trim());
+}
+
+export function normalizeLang(lang?: string | null): AccountLanguage {
+  if (lang && SUPPORTED_LANGS.has(lang as AccountLanguage)) {
+    return lang as AccountLanguage;
+  }
+  return 'es';
+}
+
+export function normalizeForSearch(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function singularizeToken(token: string): string {
+  if (token.length <= 3) return token;
+  if (token.endsWith('ies') && token.length > 4) return `${token.slice(0, -3)}y`;
+  if (token.endsWith('ces') && token.length > 4) return `${token.slice(0, -3)}z`;
+  if (token.endsWith('oes') && token.length > 4) return `${token.slice(0, -3)}ao`;
+  if (token.endsWith('es') && token.length > 4 && !token.endsWith('tes') && !token.endsWith('les')) {
+    return token.slice(0, -2);
+  }
+  if (token.endsWith('s') && !token.endsWith('ss') && !token.endsWith('us')) {
+    return token.slice(0, -1);
+  }
+  return token;
+}
+
+// Optimal String Alignment (Damerau-Levenshtein) handles adjacent transpositions (e.g. "martlio" -> "martillo")
+export function editDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  const m = a.length;
+  const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return dp[m][n];
+}
+
+export interface CatalogMatchResult {
+  exactMatch: CatalogProduct | null;
+  candidates: CatalogProduct[];
+  ambiguous: boolean;
+}
+
+export function findCatalogMatches(
+  query: string,
+  products: CatalogProduct[]
+): CatalogMatchResult {
+  const trimmed = query.trim();
+  if (!trimmed || products.length === 0) {
+    return { exactMatch: null, candidates: [], ambiguous: false };
+  }
+
+  const lowerTrimmed = trimmed.toLowerCase();
+
+  // Exact UUID, Barcode, or SKU match (case-insensitive for SKU/barcode)
+  const byExactCode = products.filter(
+    (p) =>
+      p.id === trimmed ||
+      (p.barcode && p.barcode.trim().toLowerCase() === lowerTrimmed) ||
+      (p.sku && p.sku.trim().toLowerCase() === lowerTrimmed)
+  );
+  if (byExactCode.length === 1) {
+    return { exactMatch: byExactCode[0], candidates: [byExactCode[0]], ambiguous: false };
+  }
+  if (byExactCode.length > 1) {
+    return { exactMatch: null, candidates: byExactCode.slice(0, 5), ambiguous: true };
+  }
+
+  const normQuery = normalizeForSearch(trimmed);
+  if (!normQuery) {
+    return { exactMatch: null, candidates: [], ambiguous: false };
+  }
+
+  const queryTokens = normQuery.split(' ').filter(Boolean);
+  const singQuery = queryTokens.map(singularizeToken).join(' ');
+
+  // Exact normalized or singularized name
+  const exactNameMatches = products.filter((p) => {
+    const normName = normalizeForSearch(p.name);
+    const singName = normName.split(' ').map(singularizeToken).join(' ');
+    return normName === normQuery || singName === singQuery;
+  });
+  if (exactNameMatches.length === 1) {
+    return { exactMatch: exactNameMatches[0], candidates: exactNameMatches, ambiguous: false };
+  }
+  if (exactNameMatches.length > 1) {
+    return { exactMatch: null, candidates: exactNameMatches.slice(0, 5), ambiguous: true };
+  }
+
+  // Score fuzzy/token/SKU/barcode matches
+  const scored: Array<{ product: CatalogProduct; score: number }> = [];
+  for (const product of products) {
+    const normName = normalizeForSearch(product.name);
+    const nameTokens = normName.split(' ').filter(Boolean);
+    const singNameTokens = nameTokens.map(singularizeToken);
+    const singQueryTokens = queryTokens.map(singularizeToken);
+    const normSku = product.sku ? normalizeForSearch(product.sku) : '';
+    const normBarcode = product.barcode ? normalizeForSearch(product.barcode) : '';
+
+    let score = 0;
+
+    if (normSku && (normSku === normQuery || normSku.includes(normQuery))) {
+      score += normSku === normQuery ? 92 : 55;
+    }
+    if (normBarcode && (normBarcode === normQuery || normBarcode.includes(normQuery))) {
+      score += normBarcode === normQuery ? 92 : 55;
+    }
+
+    if (normName.includes(normQuery)) {
+      score += 75;
+    } else if (normQuery.includes(normName) && normName.length >= 3) {
+      score += 68;
+    }
+
+    let tokenHits = 0;
+    for (const qt of singQueryTokens) {
+      let bestTokenScore = 0;
+      for (const nt of singNameTokens) {
+        if (qt === nt) {
+          bestTokenScore = Math.max(bestTokenScore, 40);
+        } else if (nt.startsWith(qt) || qt.startsWith(nt)) {
+          if (Math.min(qt.length, nt.length) >= 3) {
+            bestTokenScore = Math.max(bestTokenScore, 30);
+          }
+        } else if (qt.length >= 4 && nt.length >= 4) {
+          const dist = editDistance(qt, nt);
+          const maxAllowed = Math.max(qt.length, nt.length) >= 6 ? 2 : 1;
+          if (dist <= maxAllowed) {
+            bestTokenScore = Math.max(bestTokenScore, 30 - dist * 6);
+          }
+        }
+      }
+      if (bestTokenScore > 0) {
+        tokenHits++;
+        score += bestTokenScore;
+      }
+    }
+
+    // Whole-string fuzzy similarity for typos like "martilo" -> "martillo", "cmento" -> "cemento"
+    if (
+      queryTokens.length === 1 &&
+      normQuery.length >= 4 &&
+      Math.abs(normName.length - normQuery.length) <= 3
+    ) {
+      const fullDist = editDistance(singQuery, singNameTokens.join(' '));
+      if (fullDist <= 2) {
+        score = Math.max(score, 68 - fullDist * 10);
+      }
+    }
+
+    if (tokenHits > 0 || score >= 45) {
+      if (tokenHits === singQueryTokens.length) {
+        score += 20;
+      }
+      score -= Math.max(0, nameTokens.length - queryTokens.length) * 4;
+      scored.push({ product, score });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  if (scored.length === 0 || scored[0].score < 30) {
+    return { exactMatch: null, candidates: [], ambiguous: false };
+  }
+
+  const top = scored[0];
+  const closePeers = scored.filter(
+    (item, idx) => idx > 0 && top.score - item.score <= 10 && item.score >= 30
+  );
+
+  if (closePeers.length > 0) {
+    return {
+      exactMatch: null,
+      candidates: [top.product, ...closePeers.map((c) => c.product)].slice(0, 5),
+      ambiguous: true,
+    };
+  }
+
+  return {
+    exactMatch: top.product,
+    candidates: [top.product],
+    ambiguous: false,
+  };
+}
+
+// H8 — Natural confirmation/cancellation detection across all 8 languages while strictly guarding against parameter edits
+export function detectPendingShortcut(text: string): 'confirm' | 'cancel' | 'none' {
+  const rawTrimmed = String(text || '').trim();
+  if (!rawTrimmed || /[?¿]/.test(rawTrimmed)) return 'none';
+
+  const norm = normalizeForSearch(rawTrimmed);
+  if (!norm) return 'none';
+
+  // Reject overly long sentences that may contain nuanced instructions or ambiguity
+  const words = norm.split(/\s+/).filter(Boolean);
+  if (words.length > 8) return 'none';
+
+  // Strict guard: any digit or modification/adversative/payment/field cue across all 8 languages
+  // MUST be handled as a modification or clarification, NEVER as a confirmation of old params
+  if (
+    /\d/.test(norm) ||
+    /\b(pero|mejor|otro|otra|otros|otras|cambia|cambiar|cambiale|en vez|pon|ponlo|ponle|ponme|actualiza|edita|cantidad|precio|metodo|descuento|efectivo|tarjeta|transferencia|actually|instead|change|another|different|make it|set|price|quantity|discount|cash|card|transfer|but|muda|mudar|troca|outro|outra|preco|quantidade|dinheiro|cartao|mais|autre|modifie|modifier|prix|quantite|especes|carte|virement|ma|altro|altra|invece|cambia|prezzo|quantita|contanti|carta|bonifico|aber|stattdessen|andere|anderer|anderes|preis|menge|bargeld|karte|uberweisung|maar|wijzig|prijs|aantal|contant|kaart|overboeking|men|chanje|lot|pri|kantite|lajan|kat|transfe)\b/.test(
+      norm
+    )
+  ) {
+    return 'none';
+  }
+
+  const stripped = norm
+    .replace(
+      /\b(por favor|porfa|please|gracias|thank you|thanks|merci|obrigado|obrigada|grazie|danke|bitte|bedankt|alsjeblieft|mesi|tanpri|pues|entonces)\b/g,
+      ''
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const candidates = stripped && stripped !== norm ? [norm, stripped] : [norm];
+
+  // Explicit cancel phrases (checked before confirm so "no, olvídalo" or "no cancela" cancels cleanly)
+  const cancelPhrases = new Set([
+    // ES
+    'no',
+    'no cancel',
+    'no cancelar',
+    'no cancela',
+    'no stop',
+    'no gracias',
+    'no olvidalo',
+    'no dejalo',
+    'no dejalo asi',
+    'no descartar',
+    'no anula',
+    'no anular',
+    'cancelar',
+    'cancela',
+    'cancela eso',
+    'cancela esto',
+    'cancelalo',
+    'cancelar eso',
+    'cancelar esto',
+    'anular',
+    'anula',
+    'anula eso',
+    'anulalo',
+    'olvidalo',
+    'dejalo',
+    'dejalo asi',
+    'no lo hagas',
+    'no quiero',
+    'descartar',
+    'descarta',
+    'descarta eso',
+    // EN
+    'cancel',
+    'cancel it',
+    'cancel that',
+    'cancel this',
+    'stop',
+    'abort',
+    'discard',
+    'discard it',
+    'never mind',
+    'nevermind',
+    'forget it',
+    'no thanks',
+    'no cancel it',
+    'no forget it',
+    'dont do it',
+    'do not do it',
+    // PT
+    'nao',
+    'nao cancela',
+    'nao cancelar',
+    'cancela isso',
+    'cancelar isso',
+    'esquece',
+    'nao esquece',
+    'deixa pra la',
+    'nao faz',
+    // FR
+    'non',
+    'non annule',
+    'non annuler',
+    'annuler',
+    'annule',
+    'annule ca',
+    'laisse tomber',
+    'oublie',
+    'oublie ca',
+    // IT
+    'annulla',
+    'annulla tutto',
+    'no annulla',
+    'lascia perdere',
+    'non farlo',
+    // DE
+    'nein',
+    'nein abbrechen',
+    'abbrechen',
+    'abbruch',
+    'vergiss es',
+    'lass es',
+    // NL
+    'nee',
+    'nee annuleer',
+    'nee annuleren',
+    'annuleren',
+    'annuleer',
+    'annuleer dit',
+    'laat maar',
+    // HT
+    'non anile',
+    'anile',
+    'anile sa',
+    'kite sa',
+    'pa fe l',
+  ]);
+
+  // Explicit single-phrase confirmations across all 8 languages
+  const confirmPhrases = new Set([
+    // ES
+    'si',
+    'si claro',
+    'si dale',
+    'si confirma',
+    'si confirmo',
+    'si confirmar',
+    'si hazlo',
+    'si adelante',
+    'si registralo',
+    'si registra',
+    'si registra la venta',
+    'si registra eso',
+    'si registrar la venta',
+    'si registra el gasto',
+    'si guarda',
+    'si guardalo',
+    'si perfecto',
+    'si correcto',
+    'claro que si',
+    'claro dale',
+    'perfecto hazlo',
+    'perfecto confirma',
+    'perfecto dale',
+    'perfecto registralo',
+    'perfecto registra la venta',
+    'listo hazlo',
+    'listo confirma',
+    'listo dale',
+    'ok dale',
+    'ok confirmo',
+    'ok confirma',
+    'ok hazlo',
+    'ok perfecto',
+    'ok registra la venta',
+    'dale',
+    'confirmo',
+    'confirma',
+    'confirma eso',
+    'confirmalo',
+    'confirmar',
+    'adelante',
+    'hazlo',
+    'registralo',
+    'registra',
+    'registra la venta',
+    'registrar la venta',
+    'registra eso',
+    'guardalo',
+    'correcto',
+    'exacto',
+    'vale',
+    'bueno',
+    'hecho',
+    'ok',
+    'oka',
+    'okay',
+    'claro',
+    'listo',
+    'perfecto',
+    'de acuerdo',
+    'va',
+    'asi esta bien',
+    'esta bien',
+    'todo bien',
+    // EN
+    'yes',
+    'yes go ahead',
+    'yes do it',
+    'yes confirm',
+    'yes confirm it',
+    'yes confirm that',
+    'yes record it',
+    'yes record the sale',
+    'yes save it',
+    'yes please',
+    'yes correct',
+    'yes perfect',
+    'ok go ahead',
+    'ok confirm',
+    'ok confirm it',
+    'ok do it',
+    'perfect do it',
+    'perfect confirm',
+    'yep',
+    'yeah',
+    'yup',
+    'confirm',
+    'confirm it',
+    'confirm that',
+    'confirmed',
+    'go ahead',
+    'do it',
+    'record it',
+    'record the sale',
+    'save it',
+    'sure',
+    'correct',
+    'right',
+    'perfect',
+    'sounds good',
+    'looks good',
+    'all good',
+    'agreed',
+    'proceed',
+    // PT
+    'sim',
+    'sim claro',
+    'sim confirma',
+    'sim confirme',
+    'sim confirmar',
+    'sim pode confirmar',
+    'sim pode fazer',
+    'pode confirmar',
+    'pode registrar',
+    'pode fazer',
+    'perfeito',
+    'perfeito confirma',
+    'perfeito pode confirmar',
+    'tudo certo',
+    'certo',
+    'beleza',
+    'confirme',
+    'combinado',
+    // FR
+    'oui',
+    'oui merci',
+    'oui confirme',
+    'oui confirmer',
+    'oui vas y',
+    'oui fais le',
+    'oui parfait',
+    'd accord',
+    'daccord',
+    'parfait',
+    'parfait confirme',
+    'c est bon',
+    'confirmer',
+    'confirme',
+    'vas y',
+    'fais le',
+    'exact',
+    // IT
+    'si conferma',
+    'si confermo',
+    'si procedi',
+    'si perfetto',
+    'confermo',
+    'conferma',
+    'perfetto',
+    'perfetto conferma',
+    'va bene',
+    'va bene conferma',
+    'd accordo',
+    'giusto',
+    'procedi',
+    'esatto',
+    // DE
+    'ja',
+    'ja bitte',
+    'ja genau',
+    'ja bestatigen',
+    'ja bestatige',
+    'ja mach es',
+    'ja perfekt',
+    'einverstanden',
+    'perfekt',
+    'bestatigen',
+    'bestatige',
+    'mach es',
+    'alles klar',
+    'stimmt',
+    'richtig',
+    // NL
+    'ja bevestigen',
+    'ja bevestig',
+    'ja doe maar',
+    'ja akkoord',
+    'ja prima',
+    'akkoord',
+    'bevestig',
+    'bevestigen',
+    'prima',
+    'klopt',
+    'doe maar',
+    'helemaal goed',
+    // HT
+    'wi',
+    'wi konfime',
+    'wi dako',
+    'wi fe l',
+    'dako',
+    'dako konfime',
+    'konfime',
+    'konfime sa',
+    'fe l',
+    'li bon',
+    'tout bon',
+    'egzak',
+  ]);
+
+  // Also check clean compound confirm pattern: optional affirmative filler + explicit confirm action
+  const compoundConfirmRe =
+    /^(?:(?:si|ok|okay|claro|dale|perfecto|listo|vale|bueno|yes|yep|yeah|sure|perfect|sim|perfeito|oui|parfait|perfetto|va bene|ja|perfekt|prima|wi|dako)\s+)?(?:confirma|confirmo|confirmar|confirmalo|confirma eso|registra|registralo|registra la venta|registrar la venta|registra el gasto|registra esto|registra eso|hazlo|adelante|dale|confirm|confirm it|confirm that|go ahead|do it|proceed|record the sale|record it|pode confirmar|pode fazer|pode registrar|confirme|confirmer|vas y|fais le|conferma|confermo|procedi|bestatigen|bestatige|mach es|bevestigen|bevestig|doe maar|konfime|konfime sa|fe l)$/;
+
+  const isCancel = candidates.some((c) => cancelPhrases.has(c));
+  const isConfirm = candidates.some((c) => confirmPhrases.has(c) || compoundConfirmRe.test(c));
+
+  // Ambiguous (contradictory signals) -> never auto-execute
+  if (isCancel && isConfirm) return 'none';
+  if (isCancel) return 'cancel';
+  if (isConfirm) return 'confirm';
+
+  return 'none';
+}
+
+export function normalizePaymentMethod(raw?: string | null): PaymentMethod | null {
+  if (!raw) return null;
+  const norm = normalizeForSearch(raw);
+  if (!norm) return null;
+  if (/(efectivo|cash|contado|dinheiro|especes|contanti|bargeld|contant|lajan kach)/.test(norm)) {
+    return 'Efectivo';
+  }
+  if (/(transfer|transf|banco|zelle|ach|sinpe|spei|bizum|pix|virement|bonifico|overboeking)/.test(norm)) {
+    return 'Transferencia';
+  }
+  if (/(tarjeta|card|credit|debit|debito|credito|cartao|carte|carta|karte|kaart|kat)/.test(norm)) {
+    return 'Tarjeta';
+  }
+  return null;
+}
+
+export function inferExpenseCategory(text?: string | null): ExpenseCategory {
+  const norm = normalizeForSearch(text || '');
+  if (!norm) return 'otros';
+  if (/(transporte|transport|uber|taxi|combustible|gasolina|gasoil|pasaje|flete|envio|delivery|peaje|moto|carro)/.test(norm)) {
+    return 'transporte';
+  }
+  if (/(luz|electric|agua|internet|wifi|telefon|celular|cable|energia|gas\b|servicio)/.test(norm)) {
+    return 'servicios';
+  }
+  if (/(alquiler|renta|local|arriendo|rent|lease)/.test(norm)) {
+    return 'alquiler';
+  }
+  if (/(nomina|sueldo|salario|empleado|pago personal|quincena|payroll)/.test(norm)) {
+    return 'nomina';
+  }
+  if (/(impuesto|itbis|dgii|iva|isr|tax|tributo|aduana)/.test(norm)) {
+    return 'impuestos';
+  }
+  if (/(marketing|publicidad|anuncio|ads|instagram|facebook|tiktok|volante|promo)/.test(norm)) {
+    return 'marketing';
+  }
+  if (/(compra|mercancia|proveedor|suplidor|inventario|insumo|material|reposicion|reponer)/.test(norm)) {
+    return 'compras';
+  }
+  return 'otros';
+}
+
+export function sanitizeAssistantProse(text: string): string {
+  if (!text) return '';
+  let clean = text
+    .replace(/\n?\[action:[0-9a-f-]{36}\]/gi, '')
+    .replace(/Operación pendiente de confirmación:[\s\S]*/gi, '')
+    .replace(/\b(CONFIRMAR|CANCELAR)\s+[0-9a-f-]{8,}\b/gi, '')
+    .replace(UUID_GLOBAL_REGEX, '')
+    .trim();
+
+  // Strip raw JSON code blocks or lone JSON payload objects leaked into prose
+  clean = clean.replace(/```json[\s\S]*?```/gi, '').trim();
+  if (clean.startsWith('{') && clean.endsWith('}')) {
+    return '';
+  }
+  return clean.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export function getCurrencyPrefix(currency = 'DOP'): string {
+  const upper = (currency || 'DOP').toUpperCase();
+  const map: Record<string, string> = {
+    DOP: 'RD$',
+    USD: '$',
+    EUR: '€',
+    MXN: 'MX$',
+    COP: 'COP$',
+    BRL: 'R$',
+    GBP: '£',
+    HTG: 'G',
+  };
+  return map[upper] ?? `${upper} `;
+}
+
+export function formatMoney(amount: number, currency = 'DOP', lang: AccountLanguage = 'es'): string {
+  const localeMap: Record<AccountLanguage, string> = {
+    es: 'es-DO',
+    en: 'en-US',
+    pt: 'pt-BR',
+    fr: 'fr-FR',
+    it: 'it-IT',
+    de: 'de-DE',
+    nl: 'nl-NL',
+    ht: 'fr-HT',
+  };
+  const formatted = new Intl.NumberFormat(localeMap[lang] || 'es-DO', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(amount) ? amount : 0);
+  return `${getCurrencyPrefix(currency)}${formatted}`;
+}
+
+export interface UILabels {
+  actionTitles: Partial<Record<AIActionKind, string>>;
+  cardSubtitles: Record<AIActionCardStatus, string>;
+  fields: {
+    product: string;
+    items: string;
+    quantity: string;
+    unitPrice: string;
+    total: string;
+    paymentMethod: string;
+    stockChange: string;
+    description: string;
+    amount: string;
+    category: string;
+    date: string;
+    reason: string;
+    name: string;
+    price: string;
+    stock: string;
+    minStock: string;
+  };
+  paymentLabels: Record<PaymentMethod, string>;
+  categoryLabels: Record<ExpenseCategory, string>;
+  stockModes: { add: string; remove: string };
+  unitsWord: string;
+  proposedIntro: string;
+  updatedIntro: string;
+  cancelledReply: string;
+  alreadyResolvedReply: string;
+  lowStockWarning: (name: string, remaining: number) => string;
+  outOfStockWarning: (name: string) => string;
+}
+
+const LABELS: Record<AccountLanguage, UILabels> = {
+  es: {
+    actionTitles: {
+      sale: 'Registrar venta',
+      expense: 'Registrar gasto',
+      stock: 'Ajustar inventario',
+      product: 'Agregar producto',
+      edit_product: 'Editar producto',
+    },
+    cardSubtitles: {
+      pending: 'Pendiente de tu confirmación',
+      confirmed: 'Confirmada y registrada',
+      cancelled: 'Cancelada',
+      expired: 'Expirada (vuelve a solicitarla si aún la necesitas)',
+    },
+    fields: {
+      product: 'Producto',
+      items: 'Artículos',
+      quantity: 'Cantidad',
+      unitPrice: 'Precio unitario',
+      total: 'Total',
+      paymentMethod: 'Método de pago',
+      stockChange: 'Disponibilidad',
+      description: 'Descripción',
+      amount: 'Monto',
+      category: 'Categoría',
+      date: 'Fecha',
+      reason: 'Motivo',
+      name: 'Nombre',
+      price: 'Precio',
+      stock: 'Stock inicial',
+      minStock: 'Stock mínimo',
+    },
+    paymentLabels: {
+      Efectivo: 'Efectivo',
+      Transferencia: 'Transferencia',
+      Tarjeta: 'Tarjeta',
+    },
+    categoryLabels: {
+      compras: 'Compras',
+      servicios: 'Servicios',
+      transporte: 'Transporte',
+      alquiler: 'Alquiler',
+      nomina: 'Nómina',
+      impuestos: 'Impuestos',
+      marketing: 'Marketing',
+      otros: 'Otros',
+    },
+    stockModes: { add: 'Entrada', remove: 'Salida' },
+    unitsWord: 'unidades',
+    proposedIntro: 'Aquí tienes el resumen listo. ¿Confirmamos esta operación?',
+    updatedIntro: 'Actualicé los datos. Revisa el resumen y confirma cuando quieras:',
+    cancelledReply: 'Entendido, cancelé esa operación. Avísame si necesitas hacer otro registro.',
+    alreadyResolvedReply: 'Esa operación ya fue procesada o expiró.',
+    lowStockWarning: (name, remaining) =>
+      `${name} quedará con stock bajo (${remaining} unidades).`,
+    outOfStockWarning: (name) => `${name} quedará agotado después de esta operación.`,
+  },
+  en: {
+    actionTitles: {
+      sale: 'Record sale',
+      expense: 'Record expense',
+      stock: 'Adjust inventory',
+      product: 'Add product',
+      edit_product: 'Update product',
+    },
+    cardSubtitles: {
+      pending: 'Waiting for your confirmation',
+      confirmed: 'Confirmed and recorded',
+      cancelled: 'Cancelled',
+      expired: 'Expired (ask again if you still need it)',
+    },
+    fields: {
+      product: 'Product',
+      items: 'Items',
+      quantity: 'Quantity',
+      unitPrice: 'Unit price',
+      total: 'Total',
+      paymentMethod: 'Payment method',
+      stockChange: 'Stock impact',
+      description: 'Description',
+      amount: 'Amount',
+      category: 'Category',
+      date: 'Date',
+      reason: 'Reason',
+      name: 'Name',
+      price: 'Price',
+      stock: 'Initial stock',
+      minStock: 'Min stock',
+    },
+    paymentLabels: {
+      Efectivo: 'Cash',
+      Transferencia: 'Transfer',
+      Tarjeta: 'Card',
+    },
+    categoryLabels: {
+      compras: 'Purchases',
+      servicios: 'Utilities & Services',
+      transporte: 'Transport',
+      alquiler: 'Rent',
+      nomina: 'Payroll',
+      impuestos: 'Taxes',
+      marketing: 'Marketing',
+      otros: 'Other',
+    },
+    stockModes: { add: 'Add stock', remove: 'Remove stock' },
+    unitsWord: 'units',
+    proposedIntro: 'Here is the summary. Ready to confirm this action?',
+    updatedIntro: 'Updated! Check the summary and confirm whenever you are ready:',
+    cancelledReply: 'Got it, I cancelled that action. Let me know if you need anything else.',
+    alreadyResolvedReply: 'That action has already been processed or expired.',
+    lowStockWarning: (name, remaining) =>
+      `${name} will reach low stock (${remaining} units left).`,
+    outOfStockWarning: (name) => `${name} will be out of stock after this action.`,
+  },
+  pt: {
+    actionTitles: {
+      sale: 'Registrar venda',
+      expense: 'Registrar despesa',
+      stock: 'Ajustar estoque',
+      product: 'Adicionar produto',
+      edit_product: 'Editar produto',
+    },
+    cardSubtitles: {
+      pending: 'Aguardando sua confirmação',
+      confirmed: 'Confirmada e registrada',
+      cancelled: 'Cancelada',
+      expired: 'Expirada',
+    },
+    fields: {
+      product: 'Produto',
+      items: 'Itens',
+      quantity: 'Quantidade',
+      unitPrice: 'Preço unitário',
+      total: 'Total',
+      paymentMethod: 'Forma de pagamento',
+      stockChange: 'Estoque',
+      description: 'Descrição',
+      amount: 'Valor',
+      category: 'Categoria',
+      date: 'Data',
+      reason: 'Motivo',
+      name: 'Nome',
+      price: 'Preço',
+      stock: 'Estoque inicial',
+      minStock: 'Estoque mínimo',
+    },
+    paymentLabels: {
+      Efectivo: 'Dinheiro',
+      Transferencia: 'Transferência',
+      Tarjeta: 'Cartão',
+    },
+    categoryLabels: {
+      compras: 'Compras',
+      servicios: 'Serviços',
+      transporte: 'Transporte',
+      alquiler: 'Aluguel',
+      nomina: 'Folha',
+      impuestos: 'Impostos',
+      marketing: 'Marketing',
+      otros: 'Outros',
+    },
+    stockModes: { add: 'Entrada', remove: 'Saída' },
+    unitsWord: 'unidades',
+    proposedIntro: 'Aqui está o resumo pronto. Podemos confirmar?',
+    updatedIntro: 'Dados atualizados. Confira e confirme quando quiser:',
+    cancelledReply: 'Tudo certo, cancelei essa operação. Me avise se precisar de algo.',
+    alreadyResolvedReply: 'Essa operação já foi processada ou expirou.',
+    lowStockWarning: (name, remaining) =>
+      `${name} ficará com estoque baixo (${remaining} unidades).`,
+    outOfStockWarning: (name) => `${name} ficará esgotado após esta operação.`,
+  },
+  fr: {
+    actionTitles: {
+      sale: 'Enregistrer une vente',
+      expense: 'Enregistrer une dépense',
+      stock: 'Ajuster le stock',
+      product: 'Ajouter un produit',
+      edit_product: 'Modifier le produit',
+    },
+    cardSubtitles: {
+      pending: 'En attente de votre confirmation',
+      confirmed: 'Confirmée et enregistrée',
+      cancelled: 'Annulée',
+      expired: 'Expirée',
+    },
+    fields: {
+      product: 'Produit',
+      items: 'Articles',
+      quantity: 'Quantité',
+      unitPrice: 'Prix unitaire',
+      total: 'Total',
+      paymentMethod: 'Mode de paiement',
+      stockChange: 'Stock',
+      description: 'Description',
+      amount: 'Montant',
+      category: 'Catégorie',
+      date: 'Date',
+      reason: 'Motif',
+      name: 'Nom',
+      price: 'Prix',
+      stock: 'Stock initial',
+      minStock: 'Stock minimum',
+    },
+    paymentLabels: {
+      Efectivo: 'Espèces',
+      Transferencia: 'Virement',
+      Tarjeta: 'Carte',
+    },
+    categoryLabels: {
+      compras: 'Achats',
+      servicios: 'Services',
+      transporte: 'Transport',
+      alquiler: 'Loyer',
+      nomina: 'Salaires',
+      impuestos: 'Impôts',
+      marketing: 'Marketing',
+      otros: 'Autres',
+    },
+    stockModes: { add: 'Entrée', remove: 'Sortie' },
+    unitsWord: 'unités',
+    proposedIntro: 'Voici le récapitulatif. Souhaitez-vous confirmer ?',
+    updatedIntro: 'C’est mis à jour. Vérifiez et confirmez quand vous êtes prêt :',
+    cancelledReply: 'Compris, j’ai annulé cette opération.',
+    alreadyResolvedReply: 'Cette opération a déjà été traitée ou a expiré.',
+    lowStockWarning: (name, remaining) =>
+      `${name} passera en stock faible (${remaining} unités).`,
+    outOfStockWarning: (name) => `${name} sera en rupture de stock.`,
+  },
+  it: {
+    actionTitles: {
+      sale: 'Registra vendita',
+      expense: 'Registra spesa',
+      stock: 'Regola inventario',
+      product: 'Aggiungi prodotto',
+      edit_product: 'Modifica prodotto',
+    },
+    cardSubtitles: {
+      pending: 'In attesa di conferma',
+      confirmed: 'Confermata e registrata',
+      cancelled: 'Annullata',
+      expired: 'Scaduta',
+    },
+    fields: {
+      product: 'Prodotto',
+      items: 'Articoli',
+      quantity: 'Quantità',
+      unitPrice: 'Prezzo unitario',
+      total: 'Totale',
+      paymentMethod: 'Metodo di pagamento',
+      stockChange: 'Giacenza',
+      description: 'Descrizione',
+      amount: 'Importo',
+      category: 'Categoria',
+      date: 'Data',
+      reason: 'Motivo',
+      name: 'Nome',
+      price: 'Prezzo',
+      stock: 'Giacenza iniziale',
+      minStock: 'Scorta minima',
+    },
+    paymentLabels: {
+      Efectivo: 'Contanti',
+      Transferencia: 'Bonifico',
+      Tarjeta: 'Carta',
+    },
+    categoryLabels: {
+      compras: 'Acquisti',
+      servicios: 'Servizi',
+      transporte: 'Trasporto',
+      alquiler: 'Affitto',
+      nomina: 'Stipendi',
+      impuestos: 'Tasse',
+      marketing: 'Marketing',
+      otros: 'Altro',
+    },
+    stockModes: { add: 'Carico', remove: 'Scarico' },
+    unitsWord: 'unità',
+    proposedIntro: 'Ecco il riepilogo pronto. Confermiamo?',
+    updatedIntro: 'Dettagli aggiornati. Controlla e conferma quando vuoi:',
+    cancelledReply: 'Capito, ho annullato l’operazione.',
+    alreadyResolvedReply: 'Questa operazione è già stata elaborata o è scaduta.',
+    lowStockWarning: (name, remaining) =>
+      `${name} avrà scorte basse (${remaining} unità).`,
+    outOfStockWarning: (name) => `${name} risulterà esaurito.`,
+  },
+  de: {
+    actionTitles: {
+      sale: 'Verkauf erfassen',
+      expense: 'Ausgabe erfassen',
+      stock: 'Bestand anpassen',
+      product: 'Produkt hinzufügen',
+      edit_product: 'Produkt bearbeiten',
+    },
+    cardSubtitles: {
+      pending: 'Wartet auf Bestätigung',
+      confirmed: 'Bestätigt und gespeichert',
+      cancelled: 'Abgebrochen',
+      expired: 'Abgelaufen',
+    },
+    fields: {
+      product: 'Produkt',
+      items: 'Artikel',
+      quantity: 'Menge',
+      unitPrice: 'Stückpreis',
+      total: 'Gesamt',
+      paymentMethod: 'Zahlungsart',
+      stockChange: 'Bestand',
+      description: 'Beschreibung',
+      amount: 'Betrag',
+      category: 'Kategorie',
+      date: 'Datum',
+      reason: 'Grund',
+      name: 'Name',
+      price: 'Preis',
+      stock: 'Anfangsbestand',
+      minStock: 'Mindestbestand',
+    },
+    paymentLabels: {
+      Efectivo: 'Bar',
+      Transferencia: 'Überweisung',
+      Tarjeta: 'Karte',
+    },
+    categoryLabels: {
+      compras: 'Einkauf',
+      servicios: 'Dienste',
+      transporte: 'Transport',
+      alquiler: 'Miete',
+      nomina: 'Löhne',
+      impuestos: 'Steuern',
+      marketing: 'Marketing',
+      otros: 'Sonstiges',
+    },
+    stockModes: { add: 'Zugang', remove: 'Abgang' },
+    unitsWord: 'Einheiten',
+    proposedIntro: 'Hier ist die Zusammenfassung. Möchtest du bestätigen?',
+    updatedIntro: 'Aktualisiert. Prüfe die Angaben und bestätige bei Bedarf:',
+    cancelledReply: 'Verstanden, der Vorgang wurde abgebrochen.',
+    alreadyResolvedReply: 'Dieser Vorgang wurde bereits verarbeitet oder ist abgelaufen.',
+    lowStockWarning: (name, remaining) =>
+      `${name} erreicht einen niedrigen Bestand (${remaining} Einheiten).`,
+    outOfStockWarning: (name) => `${name} wird danach ausverkauft sein.`,
+  },
+  nl: {
+    actionTitles: {
+      sale: 'Verkoop registreren',
+      expense: 'Uitgave registreren',
+      stock: 'Voorraad aanpassen',
+      product: 'Product toevoegen',
+      edit_product: 'Product bewerken',
+    },
+    cardSubtitles: {
+      pending: 'Wacht op jouw bevestiging',
+      confirmed: 'Bevestigd en opgeslagen',
+      cancelled: 'Geannuleerd',
+      expired: 'Verlopen',
+    },
+    fields: {
+      product: 'Product',
+      items: 'Artikelen',
+      quantity: 'Aantal',
+      unitPrice: 'Stukprijs',
+      total: 'Totaal',
+      paymentMethod: 'Betaalmethode',
+      stockChange: 'Voorraad',
+      description: 'Beschrijving',
+      amount: 'Bedrag',
+      category: 'Categorie',
+      date: 'Datum',
+      reason: 'Reden',
+      name: 'Naam',
+      price: 'Prijs',
+      stock: 'Beginvoorraad',
+      minStock: 'Minimumvoorraad',
+    },
+    paymentLabels: {
+      Efectivo: 'Contant',
+      Transferencia: 'Overboeking',
+      Tarjeta: 'Kaart',
+    },
+    categoryLabels: {
+      compras: 'Inkoop',
+      servicios: 'Diensten',
+      transporte: 'Vervoer',
+      alquiler: 'Huur',
+      nomina: 'Lonen',
+      impuestos: 'Belastingen',
+      marketing: 'Marketing',
+      otros: 'Overig',
+    },
+    stockModes: { add: 'Toevoegen', remove: 'Verwijderen' },
+    unitsWord: 'stuks',
+    proposedIntro: 'Hier is het overzicht. Zullen we dit bevestigen?',
+    updatedIntro: 'Bijgewerkt. Controleer de gegevens en bevestig wanneer je wilt:',
+    cancelledReply: 'Begrepen, ik heb die actie geannuleerd.',
+    alreadyResolvedReply: 'Deze actie is al verwerkt of verlopen.',
+    lowStockWarning: (name, remaining) =>
+      `${name} krijgt een lage voorraad (${remaining} stuks).`,
+    outOfStockWarning: (name) => `${name} is hierna uitverkocht.`,
+  },
+  ht: {
+    actionTitles: {
+      sale: 'Anrejistre vant',
+      expense: 'Anrejistre depans',
+      stock: 'Ajiste envantè',
+      product: 'Ajoute pwodwi',
+      edit_product: 'Modifye pwodwi',
+    },
+    cardSubtitles: {
+      pending: 'Ap tann konfimasyon ou',
+      confirmed: 'Konfime epi anrejistre',
+      cancelled: 'Anile',
+      expired: 'Ekspire',
+    },
+    fields: {
+      product: 'Pwodwi',
+      items: 'Atik yo',
+      quantity: 'Kantite',
+      unitPrice: 'Pri inite',
+      total: 'Total',
+      paymentMethod: 'Mòd peman',
+      stockChange: 'Disponiblite',
+      description: 'Deskripsyon',
+      amount: 'Montan',
+      category: 'Kategori',
+      date: 'Dat',
+      reason: 'Rezon',
+      name: 'Non',
+      price: 'Pri',
+      stock: 'Stòk inisyal',
+      minStock: 'Stòk minimòm',
+    },
+    paymentLabels: {
+      Efectivo: 'Lajan kach',
+      Transferencia: 'Transfè',
+      Tarjeta: 'Kat',
+    },
+    categoryLabels: {
+      compras: 'Acha',
+      servicios: 'Sèvis',
+      transporte: 'Transpò',
+      alquiler: 'Lwaye',
+      nomina: 'Salè',
+      impuestos: 'Taks',
+      marketing: 'Maketing',
+      otros: 'Lòt',
+    },
+    stockModes: { add: 'Antre', remove: 'Sòti' },
+    unitsWord: 'inite',
+    proposedIntro: 'Men rezime operasyon an. Èske nou konfime li?',
+    updatedIntro: 'Mwen mete detay yo ajou. Verifye epi konfime lè ou pare:',
+    cancelledReply: 'Oke, mwen anile operasyon sa a.',
+    alreadyResolvedReply: 'Operasyon sa a deja fèt oswa li ekspire.',
+    lowStockWarning: (name, remaining) =>
+      `${name} ap rete ak ti stòk (${remaining} inite).`,
+    outOfStockWarning: (name) => `${name} ap fini nèt apre operasyon sa a.`,
+  },
+};
+
+export function getLabels(lang: AccountLanguage): UILabels {
+  return LABELS[lang] ?? LABELS.es;
+}
+
+export interface HydratedProposalSuccess {
+  ok: true;
+  kind: AIActionKind;
+  dbPayload: Record<string, unknown>;
+  editableData: AIEditableActionData;
+}
+
+export interface HydratedProposalFailure {
+  ok: false;
+  clarifyMessage: string;
+  needsPaymentMethod?: boolean;
+  ambiguousProducts?: CatalogProduct[];
+  pendingSaleDraft?: Array<{
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitPrice?: number;
+  }>;
+}
+
+export type HydratedProposalResult = HydratedProposalSuccess | HydratedProposalFailure;
+
+function resolveProductFromInputs(
+  rawId: unknown,
+  rawName: unknown,
+  products: CatalogProduct[],
+  lang: AccountLanguage,
+  isArchivedLookup = false
+): { product?: CatalogProduct; error?: string; ambiguousProducts?: CatalogProduct[] } {
+  if (isUuid(rawId)) {
+    const byId = products.find((p) => p.id === rawId);
+    if (byId) return { product: byId };
+  }
+  const searchName =
+    typeof rawName === 'string' && rawName.trim()
+      ? rawName.trim()
+      : typeof rawId === 'string' && !isUuid(rawId)
+        ? rawId.trim()
+        : '';
+
+  if (searchName) {
+    const match = findCatalogMatches(searchName, products);
+    if (match.exactMatch) return { product: match.exactMatch };
+    if (match.ambiguous && match.candidates.length > 0) {
+      const opts = match.candidates.map((c) => `**${c.name}**`).join(', ');
+      return {
+        error: tAi(lang, 'prompt.ambiguousProduct', { query: searchName, options: opts }),
+        ambiguousProducts: match.candidates,
+      };
+    }
+    return {
+      error: tAi(
+        lang,
+        isArchivedLookup ? 'prompt.archivedProductNotFound' : 'prompt.productNotFound',
+        { query: searchName }
+      ),
+    };
+  }
+
+  return {
+    error: tAi(
+      lang,
+      isArchivedLookup ? 'prompt.needRestoreTarget' : 'prompt.needSaleDetails'
+    ),
+  };
+}
+
+export function buildPaymentMethodPrompt(
+  items: Array<{ quantity: number; productName: string }>,
+  language: AccountLanguage
+): string {
+  const summary = items.map((i) => `${i.quantity} × ${i.productName}`).join(', ');
+  if (language === 'es') {
+    return `Venta de ${summary}. ¿Cómo recibiste el pago: efectivo, tarjeta o transferencia?`;
+  }
+  if (language === 'en') {
+    return `Sale of ${summary}. How was the payment received: cash, card, or bank transfer?`;
+  }
+  if (language === 'pt') {
+    return `Venda de ${summary}. Como o pagamento foi recebido: dinheiro, cartão ou transferência?`;
+  }
+  if (language === 'fr') {
+    return `Vente de ${summary}. Comment le paiement a-t-il été reçu : espèces, carte ou virement ?`;
+  }
+  if (language === 'it') {
+    return `Vendita di ${summary}. Come è stato ricevuto il pagamento: contanti, carta o bonifico?`;
+  }
+  if (language === 'de') {
+    return `Verkauf von ${summary}. Wie wurde bezahlt: Bargeld, Karte oder Überweisung?`;
+  }
+  if (language === 'nl') {
+    return `Verkoop van ${summary}. Hoe is er betaald: contant, kaart of overboeking?`;
+  }
+  return `Lavant ${summary}. Kijan kliyan an peye: lajan kach, kat oswa transfè?`;
+}
+
+export function extractPaymentMethodFromText(text: string): PaymentMethod | null {
+  const norm = normalizeForSearch(text);
+  if (!norm) return null;
+  if (/\b(efectivo|cash|contado|dinheiro|especes|contanti|bargeld|contant|lajan kach)\b/.test(norm)) {
+    return 'Efectivo';
+  }
+  if (/\b(transferencia|transferencias|transfer|transf|virement|bonifico|overboeking|uberweisung|zelle|ach|sinpe|spei|pix|transfe)\b/.test(norm)) {
+    return 'Transferencia';
+  }
+  if (/\b(tarjeta|tarjetas|card|credit|debit|debito|credito|cartao|carte|carta|karte|kaart|kat)\b/.test(norm)) {
+    return 'Tarjeta';
+  }
+  return null;
+}
+
+export interface ExplicitSaleMatch {
+  matched: true;
+  quantity: number;
+  product: CatalogProduct;
+  unitPrice?: number;
+  paymentMethod: PaymentMethod | null;
+  stockError?: string;
+  paymentPrompt?: string;
+}
+
+export function parseExplicitSaleRequest(
+  text: string,
+  products: CatalogProduct[],
+  language: AccountLanguage
+): ExplicitSaleMatch | null {
+  const trimmed = text.trim();
+  const match = trimmed.match(
+    /^(?:vend[ií]|vende|vender|dende|sold|sell|vendi|vendu|venduto|verkauft|verkocht|mwen\s+vann|vann)\s+(\d+)\s+(.+)$/i
+  );
+  if (!match) return null;
+
+  const quantity = Number(match[1]);
+  const paymentMethod = extractPaymentMethodFromText(trimmed);
+
+  // Strip trailing payment method phrase across all 8 languages
+  let rawRemainder = match[2]
+    .replace(
+      /\s*(?:,?\s*(?:con|en|por|pagado\s+con|pagado\s+en|via|with|in|by|using|em|no|com|par|en|con|per|mit|met|ak)\s+)?(?:efectivo|tarjeta|transferencia|cash|card|bank\s+transfer|transfer|dinheiro|cart[aã]o|transfer[eê]ncia|esp[eè]ces|carte|virement|contanti|carta|bonifico|bargeld|karte|[uü]berweisung|contant|kaart|overboeking|lajan\s+kach|kat|transf[eè])[.!?]*$/i,
+      ''
+    )
+    .replace(/[.!?]+$/, '')
+    .trim();
+
+  // Extract optional custom unit price ("a 250", "a RD$250 c/u", "at $120 each", "@ 50")
+  let unitPrice: number | undefined;
+  const priceMatch = rawRemainder.match(
+    /\s+(?:a|at|@|por|pour|f[uü]r|voor|pou)\s*(?:RD\$|US\$|MX\$|COP\$|R\$|\$|€|£)?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:(?:cada\s+uno|cada\s+una|c\/u|each|per\s+unit|por\s+unidad)\b)?$/i
+  );
+  if (priceMatch) {
+    const parsedPrice = Number(priceMatch[1].replace(',', '.'));
+    if (Number.isFinite(parsedPrice) && parsedPrice >= 0) {
+      unitPrice = Math.round(parsedPrice * 100) / 100;
+      rawRemainder = rawRemainder.slice(0, priceMatch.index).trim();
+    }
+  }
+
+  if (!rawRemainder) return null;
+  const catalogMatch = findCatalogMatches(rawRemainder, products);
+  if (!catalogMatch.exactMatch) return null;
+
+  const product = catalogMatch.exactMatch;
+  if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > product.stock) {
+    const stockError =
+      product.stock <= 0
+        ? tAi(language, 'prompt.outOfStock', { name: product.name })
+        : tAi(language, 'prompt.insufficientStock', {
+            stock: product.stock,
+            name: product.name,
+            qty: quantity,
+          });
+    return { matched: true, quantity, product, unitPrice, paymentMethod, stockError };
+  }
+
+  if (!paymentMethod) {
+    return {
+      matched: true,
+      quantity,
+      product,
+      unitPrice,
+      paymentMethod: null,
+      paymentPrompt: buildPaymentMethodPrompt(
+        [{ quantity, productName: product.name }],
+        language
+      ),
+    };
+  }
+
+  return { matched: true, quantity, product, unitPrice, paymentMethod };
+}
+
+export function resolveSaleFromPaymentReply(
+  previousMessages: Array<{
+    role: string;
+    content: string;
+    metadata?: {
+      pendingSaleDraft?: Array<{
+        productId: string;
+        productName?: string;
+        quantity: number;
+        unitPrice?: number;
+      }>;
+    } | null;
+  }>,
+  currentText: string,
+  products: CatalogProduct[]
+): {
+  items: Array<{ productId: string; quantity: number; unitPrice?: number }>;
+  paymentMethod: PaymentMethod;
+} | null {
+  const paymentMethod = extractPaymentMethodFromText(currentText);
+  if (!paymentMethod) return null;
+  if (/\d/.test(currentText)) return null;
+
+  const lastAssistantMsg = [...previousMessages]
+    .reverse()
+    .find((m) => m.role === 'assistant');
+  if (!lastAssistantMsg) return null;
+
+  const draft = lastAssistantMsg.metadata?.pendingSaleDraft;
+  if (Array.isArray(draft) && draft.length > 0) {
+    const validItems = draft
+      .filter(
+        (d) =>
+          typeof d.productId === 'string' &&
+          Number.isSafeInteger(Number(d.quantity)) &&
+          Number(d.quantity) > 0
+      )
+      .map((d) => ({
+        productId: d.productId,
+        quantity: Number(d.quantity),
+        ...(d.unitPrice !== undefined && Number.isFinite(Number(d.unitPrice)) && Number(d.unitPrice) >= 0
+          ? { unitPrice: Number(d.unitPrice) }
+          : {}),
+      }));
+    if (validItems.length > 0) {
+      return { items: validItems, paymentMethod };
+    }
+  }
+
+  const lastAssistant = lastAssistantMsg.content;
+  const promptMatch = lastAssistant.match(
+    /(?:Venta de|Sale of|Venda de|Vente de|Vendita di|Verkauf von|Verkoop van|Lavant)\s+(.+?)\.\s*(?:¿Cómo recibiste|How was the payment|Como o pagamento|Comment le paiement|Come è stato ricevuto|Wie wurde bezahlt|Hoe is er betaald|Kijan kliyan an peye)/i
+  );
+  if (!promptMatch) return null;
+
+  const parts = promptMatch[1].split(',').map((p) => p.trim());
+  const items: Array<{ productId: string; quantity: number; unitPrice?: number }> = [];
+  for (const part of parts) {
+    const itemMatch = part.match(/^(\d+)\s*[×x]\s*(.+)$/i);
+    if (!itemMatch) return null;
+    const quantity = Number(itemMatch[1]);
+    const matched = findCatalogMatches(itemMatch[2].trim(), products);
+    if (!matched.exactMatch || !Number.isSafeInteger(quantity) || quantity <= 0) return null;
+    items.push({ productId: matched.exactMatch.id, quantity });
+  }
+  return items.length > 0 ? { items, paymentMethod } : null;
+}
+
+export function validateAndHydrateProposal(params: {
+  kind: unknown;
+  rawPayload: unknown;
+  products: CatalogProduct[];
+  today: string;
+  language: AccountLanguage;
+  isFinancialManager: boolean;
+  callerRole?: BusinessRole;
+  currency?: string;
+  defaultPaymentMethod?: PaymentMethod;
+  requireExplicitPayment?: boolean;
+  allowNoOpEdit?: boolean;
+}): HydratedProposalResult {
+  const { kind, rawPayload, products, today, language, isFinancialManager } = params;
+  const role: BusinessRole = params.callerRole ?? (isFinancialManager ? 'admin' : 'employee');
+  const canManage = role === 'owner' || role === 'admin' || isFinancialManager;
+  const isOwner = role === 'owner';
+  const currency = params.currency || 'DOP';
+  const payload =
+    rawPayload && typeof rawPayload === 'object' ? (rawPayload as Record<string, unknown>) : {};
+
+  if (
+    ![
+      'sale',
+      'expense',
+      'stock',
+      'product',
+      'edit_product',
+      'archive_product',
+      'restore_product',
+    ].includes(String(kind))
+  ) {
+    return {
+      ok: false,
+      clarifyMessage: tAi(language, 'error.generic'),
+    };
+  }
+
+  const typedKind = kind as AIActionKind;
+
+  // H9 — Strict RBAC enforcement BEFORE staging any proposal
+  if (['archive_product', 'restore_product'].includes(typedKind) && !isOwner) {
+    return {
+      ok: false,
+      clarifyMessage: tAi(language, 'error.forbiddenOwner'),
+    };
+  }
+
+  if (['expense', 'stock', 'product', 'edit_product'].includes(typedKind) && !canManage) {
+    return {
+      ok: false,
+      clarifyMessage: tAi(language, 'error.forbiddenManager'),
+    };
+  }
+
+  if (typedKind === 'sale') {
+    const rawItems = Array.isArray(payload.items) ? payload.items : [];
+    if (rawItems.length === 0) {
+      return {
+        ok: false,
+        clarifyMessage: tAi(language, 'prompt.needSaleDetails'),
+      };
+    }
+
+    const mergedByProduct = new Map<
+      string,
+      { product: CatalogProduct; quantity: number; customUnitPrice?: number }
+    >();
+
+    for (const rawItem of rawItems) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const itemObj = rawItem as Record<string, unknown>;
+      const qtyNum = Number(itemObj.quantity ?? itemObj.qty);
+      if (!Number.isFinite(qtyNum) || qtyNum <= 0 || !Number.isInteger(qtyNum)) {
+        return {
+          ok: false,
+          clarifyMessage: tAi(language, 'prompt.invalidQuantity', {
+            name: String(itemObj.productName ?? itemObj.name ?? ''),
+          }),
+        };
+      }
+
+      const resolved = resolveProductFromInputs(
+        itemObj.productId ?? itemObj.product_id,
+        itemObj.productName ?? itemObj.name ?? itemObj.product_name,
+        products,
+        language
+      );
+      if (!resolved.product) {
+        return {
+          ok: false,
+          clarifyMessage: resolved.error!,
+          ambiguousProducts: resolved.ambiguousProducts,
+        };
+      }
+
+      const rawCustomPrice = itemObj.unitPrice ?? itemObj.unit_price ?? itemObj.price;
+      let customUnitPrice: number | undefined;
+      if (rawCustomPrice !== undefined && rawCustomPrice !== null && rawCustomPrice !== '') {
+        const parsedPrice = Number(rawCustomPrice);
+        if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+          return {
+            ok: false,
+            clarifyMessage: tAi(language, 'prompt.invalidPrice', { name: resolved.product.name }),
+          };
+        }
+        customUnitPrice = Math.round(parsedPrice * 100) / 100;
+        const catalogPrice = Number(resolved.product.price);
+        // H9: Employees cannot override catalog unit prices in AI sales
+        if (!canManage && Math.abs(customUnitPrice - catalogPrice) > 0.0001) {
+          return {
+            ok: false,
+            clarifyMessage: tAi(language, 'error.forbiddenPriceOverride', {
+              price: formatMoney(catalogPrice, currency, language),
+            }),
+          };
+        }
+      }
+
+      const existing = mergedByProduct.get(resolved.product.id);
+      const nextQty = (existing?.quantity ?? 0) + qtyNum;
+      mergedByProduct.set(resolved.product.id, {
+        product: resolved.product,
+        quantity: nextQty,
+        customUnitPrice: customUnitPrice ?? existing?.customUnitPrice,
+      });
+    }
+
+    if (mergedByProduct.size === 0) {
+      return {
+        ok: false,
+        clarifyMessage: tAi(language, 'prompt.needSaleDetails'),
+      };
+    }
+
+    for (const { product, quantity } of mergedByProduct.values()) {
+      if (product.stock <= 0) {
+        return {
+          ok: false,
+          clarifyMessage: tAi(language, 'prompt.outOfStock', { name: product.name }),
+        };
+      }
+      if (product.stock < quantity) {
+        return {
+          ok: false,
+          clarifyMessage: tAi(language, 'prompt.insufficientStock', {
+            stock: product.stock,
+            name: product.name,
+            qty: quantity,
+          }),
+        };
+      }
+    }
+
+    const explicitPayment =
+      normalizePaymentMethod(
+        typeof payload.payment_method === 'string'
+          ? payload.payment_method
+          : typeof payload.paymentMethod === 'string'
+            ? payload.paymentMethod
+            : null
+      ) || params.defaultPaymentMethod;
+
+    const itemsList: AISaleEditableItem[] = Array.from(mergedByProduct.values()).map(
+      ({ product, quantity, customUnitPrice }) => ({
+        productId: product.id,
+        productName: product.name,
+        quantity,
+        unitPrice: customUnitPrice !== undefined ? customUnitPrice : Number(product.price),
+        availableStock: Number(product.stock),
+        unit: product.unit ?? undefined,
+        imageUrl: product.image_url ?? undefined,
+      })
+    );
+
+    if (!explicitPayment && params.requireExplicitPayment) {
+      return {
+        ok: false,
+        needsPaymentMethod: true,
+        pendingSaleDraft: itemsList.map((i) => ({
+          productId: i.productId,
+          productName: i.productName,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+        })),
+        clarifyMessage: buildPaymentMethodPrompt(itemsList, language),
+      };
+    }
+
+    const paymentMethod: PaymentMethod = explicitPayment || 'Efectivo';
+
+    return {
+      ok: true,
+      kind: 'sale',
+      dbPayload: {
+        payment_method: paymentMethod,
+        items: Array.from(mergedByProduct.values()).map(({ product, quantity, customUnitPrice }) => {
+          const catalogPrice = Number(product.price);
+          const hasOverride =
+            customUnitPrice !== undefined &&
+            Math.abs(customUnitPrice - catalogPrice) > 0.0001;
+          return hasOverride
+            ? {
+                productId: product.id,
+                quantity,
+                unitPrice: customUnitPrice,
+              }
+            : {
+                productId: product.id,
+                quantity,
+              };
+        }),
+      },
+      editableData: {
+        kind: 'sale',
+        paymentMethod,
+        items: itemsList,
+      },
+    };
+  }
+
+  if (typedKind === 'expense') {
+    const amount = Number(payload.amount);
+    const description =
+      typeof payload.description === 'string' ? payload.description.trim() : '';
+    const dateRaw = typeof payload.date === 'string' ? payload.date.trim() : today;
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : today;
+    const rawCategory =
+      typeof payload.category === 'string' ? payload.category.trim().toLowerCase() : '';
+    const category: ExpenseCategory = EXPENSE_CATEGORIES.includes(rawCategory as ExpenseCategory)
+      ? (rawCategory as ExpenseCategory)
+      : inferExpenseCategory(description);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return {
+        ok: false,
+        clarifyMessage: tAi(language, 'prompt.invalidExpenseAmount'),
+      };
+    }
+
+    const finalDescription = description || getLabels(language).categoryLabels[category];
+
+    return {
+      ok: true,
+      kind: 'expense',
+      dbPayload: {
+        description: finalDescription,
+        amount,
+        date,
+        category,
+      },
+      editableData: {
+        kind: 'expense',
+        description: finalDescription,
+        amount,
+        category,
+        date,
+      },
+    };
+  }
+
+  if (typedKind === 'stock') {
+    const resolved = resolveProductFromInputs(
+      payload.product_id ?? payload.productId,
+      payload.productName ?? payload.name ?? payload.product_name,
+      products,
+      language
+    );
+    if (!resolved.product) {
+      return {
+        ok: false,
+        clarifyMessage: resolved.error!,
+        ambiguousProducts: resolved.ambiguousProducts,
+      };
+    }
+
+    const typeRaw = String(payload.type || '').toLowerCase();
+    const type: 'add' | 'remove' =
+      typeRaw === 'remove' || typeRaw === 'subtract' || typeRaw === 'out' ? 'remove' : 'add';
+    const quantity = Number(payload.quantity);
+    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isInteger(quantity)) {
+      return {
+        ok: false,
+        clarifyMessage: tAi(language, 'prompt.invalidQuantity', { name: resolved.product.name }),
+      };
+    }
+
+    if (type === 'remove' && resolved.product.stock < quantity) {
+      return {
+        ok: false,
+        clarifyMessage: tAi(language, 'prompt.excessRemoval', {
+          stock: resolved.product.stock,
+          name: resolved.product.name,
+          qty: quantity,
+        }),
+      };
+    }
+
+    const rawReason = typeof payload.reason === 'string' ? payload.reason.trim() : '';
+    const reason =
+      rawReason || (type === 'add' ? 'Compra / Reposición' : 'Ajuste de inventario');
+
+    return {
+      ok: true,
+      kind: 'stock',
+      dbPayload: {
+        product_id: resolved.product.id,
+        type,
+        quantity,
+        reason,
+      },
+      editableData: {
+        kind: 'stock',
+        productId: resolved.product.id,
+        productName: resolved.product.name,
+        type,
+        quantity,
+        reason,
+        availableStock: Number(resolved.product.stock),
+        unit: resolved.product.unit ?? undefined,
+      },
+    };
+  }
+
+  if (typedKind === 'product') {
+    const name = typeof payload.name === 'string' ? payload.name.trim() : '';
+    const price = Number(payload.price);
+    const stock = payload.stock !== undefined && payload.stock !== null ? Number(payload.stock) : 0;
+    const minStock =
+      payload.min_stock !== undefined && payload.min_stock !== null
+        ? Number(payload.min_stock)
+        : payload.minStock !== undefined && payload.minStock !== null
+          ? Number(payload.minStock)
+          : 5;
+    const unit =
+      typeof payload.unit === 'string' && payload.unit.trim() ? payload.unit.trim() : 'unidad';
+    const category =
+      typeof payload.category === 'string' && payload.category.trim()
+        ? payload.category.trim()
+        : 'General';
+    const barcode =
+      typeof payload.barcode === 'string' && payload.barcode.trim()
+        ? payload.barcode.trim()
+        : undefined;
+    const sku =
+      typeof payload.sku === 'string' && payload.sku.trim() ? payload.sku.trim() : undefined;
+    const description =
+      typeof payload.description === 'string' && payload.description.trim()
+        ? payload.description.trim()
+        : undefined;
+    const costPrice =
+      payload.cost_price !== undefined && payload.cost_price !== null && payload.cost_price !== ''
+        ? Number(payload.cost_price)
+        : null;
+
+    if (!name || !Number.isFinite(price) || price < 0) {
+      return {
+        ok: false,
+        clarifyMessage: tAi(language, 'prompt.needProductDetails'),
+      };
+    }
+
+    const duplicate = products.find(
+      (p) =>
+        !p.archived_at &&
+        (normalizeForSearch(p.name) === normalizeForSearch(name) ||
+          (barcode && p.barcode && p.barcode.trim().toLowerCase() === barcode.toLowerCase()) ||
+          (sku && p.sku && p.sku.trim().toLowerCase() === sku.toLowerCase()))
+    );
+    if (duplicate) {
+      return {
+        ok: false,
+        clarifyMessage:
+          barcode && duplicate.barcode?.trim().toLowerCase() === barcode.toLowerCase()
+            ? tAi(language, 'prompt.duplicateBarcode', { code: barcode })
+            : tAi(language, 'prompt.duplicateProduct', { name: duplicate.name }),
+      };
+    }
+
+    const safeStock = Number.isFinite(stock) && stock >= 0 ? Math.trunc(stock) : 0;
+    const safeMinStock = Number.isFinite(minStock) && minStock >= 0 ? Math.trunc(minStock) : 5;
+    const safeCost =
+      costPrice !== null && Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : null;
+
+    return {
+      ok: true,
+      kind: 'product',
+      dbPayload: {
+        name,
+        price,
+        stock: safeStock,
+        min_stock: safeMinStock,
+        unit,
+        category,
+        barcode: barcode ?? null,
+        sku: sku ?? null,
+        description: description ?? null,
+        cost_price: safeCost,
+      },
+      editableData: {
+        kind: 'product',
+        name,
+        price,
+        stock: safeStock,
+        minStock: safeMinStock,
+        unit,
+        category,
+        barcode,
+        sku,
+        description,
+        costPrice: safeCost,
+      },
+    };
+  }
+
+  if (typedKind === 'archive_product' || typedKind === 'restore_product') {
+    const isRestore = typedKind === 'restore_product';
+    const resolved = resolveProductFromInputs(
+      payload.product_id ?? payload.productId,
+      payload.productName ?? payload.targetName ?? payload.name,
+      products,
+      language,
+      isRestore
+    );
+    if (!resolved.product) {
+      return {
+        ok: false,
+        clarifyMessage: resolved.error!,
+        ambiguousProducts: resolved.ambiguousProducts,
+      };
+    }
+
+    const p = resolved.product;
+    const reason =
+      typeof payload.reason === 'string' && payload.reason.trim()
+        ? payload.reason.trim()
+        : undefined;
+
+    return {
+      ok: true,
+      kind: typedKind,
+      dbPayload: {
+        product_id: p.id,
+        ...(reason ? { reason } : {}),
+      },
+      editableData: {
+        kind: typedKind,
+        productId: p.id,
+        productName: p.name,
+        stock: Number(p.stock),
+        price: Number(p.price),
+        unit: p.unit ?? undefined,
+        category: p.category ?? undefined,
+        imageUrl: p.image_url ?? undefined,
+        reason,
+        requiresOwnerPin: true,
+      },
+    };
+  }
+
+  // H6 — Truly partial edit_product: only send & update provided fields, preserve untouched fields, compute before -> after diff!
+  const resolved = resolveProductFromInputs(
+    payload.product_id ?? payload.productId,
+    payload.targetName ?? payload.originalName ?? payload.name,
+    products,
+    language
+  );
+  if (!resolved.product) {
+    return {
+      ok: false,
+      clarifyMessage: resolved.error!,
+      ambiguousProducts: resolved.ambiguousProducts,
+    };
+  }
+
+  const existing = resolved.product;
+  const hasKey = (k: string) =>
+    Object.prototype.hasOwnProperty.call(payload, k) &&
+    payload[k] !== undefined &&
+    payload[k] !== null &&
+    !(typeof payload[k] === 'string' && payload[k] === '');
+
+  const partialDbPayload: Record<string, unknown> = { product_id: existing.id };
+  const changedFields: AIEditDiffField[] = [];
+
+  let nextName = existing.name;
+  if (hasKey('name') && typeof payload.name === 'string') {
+    const candidate = payload.name.trim();
+    if (candidate && candidate !== existing.name) {
+      nextName = candidate;
+      partialDbPayload.name = candidate;
+      changedFields.push({
+        field: 'name',
+        label: tAi(language, 'card.product.label.name'),
+        before: existing.name,
+        after: candidate,
+      });
+    }
+  }
+
+  let nextPrice = Number(existing.price);
+  if (hasKey('price')) {
+    const parsed = Number(payload.price);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      return {
+        ok: false,
+        clarifyMessage: tAi(language, 'prompt.invalidPrice', { name: existing.name }),
+      };
+    }
+    const rounded = Math.round(parsed * 100) / 100;
+    if (Math.abs(rounded - Number(existing.price)) > 0.0001) {
+      nextPrice = rounded;
+      partialDbPayload.price = rounded;
+      changedFields.push({
+        field: 'price',
+        label: tAi(language, 'card.product.label.price'),
+        before: formatMoney(Number(existing.price), currency, language),
+        after: formatMoney(rounded, currency, language),
+      });
+    }
+  }
+
+  let nextMinStock = Number(existing.min_stock);
+  const minStockKey = hasKey('min_stock') ? 'min_stock' : hasKey('minStock') ? 'minStock' : null;
+  if (minStockKey) {
+    const parsed = Math.trunc(Number(payload[minStockKey]));
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      return {
+        ok: false,
+        clarifyMessage: tAi(language, 'prompt.invalidQuantity', { name: existing.name }),
+      };
+    }
+    if (parsed !== Number(existing.min_stock)) {
+      nextMinStock = parsed;
+      partialDbPayload.min_stock = parsed;
+      changedFields.push({
+        field: 'min_stock',
+        label: tAi(language, 'card.product.label.minStock'),
+        before: String(existing.min_stock),
+        after: String(parsed),
+      });
+    }
+  }
+
+  let nextUnit = existing.unit ?? undefined;
+  if (hasKey('unit') && typeof payload.unit === 'string') {
+    const candidate = payload.unit.trim();
+    if (candidate && candidate !== (existing.unit ?? '')) {
+      nextUnit = candidate;
+      partialDbPayload.unit = candidate;
+      changedFields.push({
+        field: 'unit',
+        label: tAi(language, 'card.product.label.unit'),
+        before: existing.unit || '—',
+        after: candidate,
+      });
+    }
+  }
+
+  let nextCategory = existing.category ?? undefined;
+  if (hasKey('category') && typeof payload.category === 'string') {
+    const candidate = payload.category.trim();
+    if (candidate && candidate !== (existing.category ?? '')) {
+      nextCategory = candidate;
+      partialDbPayload.category = candidate;
+      changedFields.push({
+        field: 'category',
+        label: tAi(language, 'card.product.label.category'),
+        before: existing.category || '—',
+        after: candidate,
+      });
+    }
+  }
+
+  let nextBarcode = existing.barcode ?? undefined;
+  if (hasKey('barcode') && typeof payload.barcode === 'string') {
+    const candidate = payload.barcode.trim();
+    if (candidate !== (existing.barcode ?? '')) {
+      nextBarcode = candidate || undefined;
+      partialDbPayload.barcode = candidate || null;
+      changedFields.push({
+        field: 'barcode',
+        label: tAi(language, 'card.product.label.barcode'),
+        before: existing.barcode || '—',
+        after: candidate || '—',
+      });
+    }
+  }
+
+  let nextSku = existing.sku ?? undefined;
+  if (hasKey('sku') && typeof payload.sku === 'string') {
+    const candidate = payload.sku.trim();
+    if (candidate !== (existing.sku ?? '')) {
+      nextSku = candidate || undefined;
+      partialDbPayload.sku = candidate || null;
+      changedFields.push({
+        field: 'sku',
+        label: tAi(language, 'card.product.label.sku'),
+        before: existing.sku || '—',
+        after: candidate || '—',
+      });
+    }
+  }
+
+  let nextDescription = existing.description ?? undefined;
+  if (hasKey('description') && typeof payload.description === 'string') {
+    const candidate = payload.description.trim();
+    if (candidate !== (existing.description ?? '')) {
+      nextDescription = candidate || undefined;
+      partialDbPayload.description = candidate || null;
+      changedFields.push({
+        field: 'description',
+        label: tAi(language, 'card.product.label.description'),
+        before: existing.description || '—',
+        after: candidate || '—',
+      });
+    }
+  }
+
+  let nextCostPrice = existing.cost_price ?? null;
+  const costKey = hasKey('cost_price') ? 'cost_price' : hasKey('costPrice') ? 'costPrice' : null;
+  if (costKey) {
+    const parsed = Number(payload[costKey]);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      return {
+        ok: false,
+        clarifyMessage: tAi(language, 'prompt.invalidPrice', { name: existing.name }),
+      };
+    }
+    const rounded = Math.round(parsed * 100) / 100;
+    if (existing.cost_price === null || existing.cost_price === undefined || Math.abs(rounded - Number(existing.cost_price)) > 0.0001) {
+      nextCostPrice = rounded;
+      partialDbPayload.cost_price = rounded;
+      changedFields.push({
+        field: 'cost_price',
+        label: tAi(language, 'card.product.label.cost'),
+        before:
+          existing.cost_price !== null && existing.cost_price !== undefined
+            ? formatMoney(Number(existing.cost_price), currency, language)
+            : '—',
+        after: formatMoney(rounded, currency, language),
+      });
+    }
+  }
+
+  if (changedFields.length === 0 && !params.allowNoOpEdit) {
+    return {
+      ok: false,
+      clarifyMessage: tAi(language, 'prompt.noEditChanges', { name: existing.name }),
+    };
+  }
+
+  return {
+    ok: true,
+    kind: 'edit_product',
+    dbPayload: partialDbPayload,
+    editableData: {
+      kind: 'edit_product',
+      productId: existing.id,
+      originalName: existing.name,
+      name: nextName,
+      price: nextPrice,
+      minStock: nextMinStock,
+      unit: nextUnit,
+      category: nextCategory,
+      barcode: nextBarcode,
+      sku: nextSku,
+      description: nextDescription,
+      costPrice: nextCostPrice,
+      imageUrl: existing.image_url ?? undefined,
+      changedFields,
+    },
+  };
+}
+
+export function buildActionCard(params: {
+  actionId: string;
+  editableData: AIEditableActionData;
+  products: CatalogProduct[];
+  currency: string;
+  language: AccountLanguage;
+  status?: AIActionCardStatus;
+}): AIPendingActionCard {
+  const { actionId, editableData, products, currency, language, status = 'pending' } = params;
+  const labels = getLabels(language);
+  const summaryRows: AISummaryRow[] = [];
+  const warnings: string[] = [];
+
+  let hydratedEditableData: AIEditableActionData = editableData;
+
+  if (editableData.kind === 'sale') {
+    const items = editableData.items.map((item) => {
+      const currentProduct = products.find((p) => p.id === item.productId);
+      return {
+        ...item,
+        imageUrl: item.imageUrl ?? currentProduct?.image_url ?? undefined,
+      };
+    });
+    hydratedEditableData = {
+      ...editableData,
+      items,
+    };
+    const total = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+
+    if (items.length === 1) {
+      const item = items[0];
+      const currentProduct = products.find((p) => p.id === item.productId);
+      const currentStock = currentProduct ? Number(currentProduct.stock) : item.availableStock;
+      const nextStock = Math.max(0, currentStock - item.quantity);
+      summaryRows.push(
+        { label: labels.fields.product, value: item.productName },
+        { label: labels.fields.quantity, value: `${item.quantity} ${labels.unitsWord}` },
+        { label: labels.fields.unitPrice, value: formatMoney(item.unitPrice, currency, language) },
+        { label: labels.fields.paymentMethod, value: labels.paymentLabels[editableData.paymentMethod] },
+        { label: labels.fields.stockChange, value: `${currentStock} → ${nextStock}` },
+        { label: labels.fields.total, value: formatMoney(total, currency, language), emphasize: true }
+      );
+      if (nextStock === 0) {
+        warnings.push(labels.outOfStockWarning(item.productName));
+      } else if (currentProduct && nextStock <= currentProduct.min_stock) {
+        warnings.push(labels.lowStockWarning(item.productName, nextStock));
+      }
+    } else {
+      for (const item of items) {
+        const currentProduct = products.find((p) => p.id === item.productId);
+        const currentStock = currentProduct ? Number(currentProduct.stock) : item.availableStock;
+        const nextStock = Math.max(0, currentStock - item.quantity);
+        summaryRows.push({
+          label: `${item.quantity} × ${item.productName}`,
+          value: formatMoney(item.quantity * item.unitPrice, currency, language),
+        });
+        if (nextStock === 0) {
+          warnings.push(labels.outOfStockWarning(item.productName));
+        } else if (currentProduct && nextStock <= currentProduct.min_stock) {
+          warnings.push(labels.lowStockWarning(item.productName, nextStock));
+        }
+      }
+      summaryRows.push(
+        { label: labels.fields.paymentMethod, value: labels.paymentLabels[editableData.paymentMethod] },
+        { label: labels.fields.total, value: formatMoney(total, currency, language), emphasize: true }
+      );
+    }
+  } else if (editableData.kind === 'expense') {
+    summaryRows.push(
+      { label: labels.fields.description, value: editableData.description },
+      { label: labels.fields.category, value: labels.categoryLabels[editableData.category] },
+      { label: labels.fields.date, value: editableData.date },
+      {
+        label: labels.fields.amount,
+        value: formatMoney(editableData.amount, currency, language),
+        emphasize: true,
+      }
+    );
+  } else if (editableData.kind === 'stock') {
+    const currentProduct = products.find((p) => p.id === editableData.productId);
+    const currentStock = currentProduct ? Number(currentProduct.stock) : editableData.availableStock;
+    const nextStock =
+      editableData.type === 'add'
+        ? currentStock + editableData.quantity
+        : Math.max(0, currentStock - editableData.quantity);
+
+    summaryRows.push(
+      { label: labels.fields.product, value: editableData.productName },
+      {
+        label: labels.fields.quantity,
+        value: `${editableData.type === 'add' ? '+' : '-'}${editableData.quantity} ${labels.unitsWord} (${labels.stockModes[editableData.type]})`,
+      },
+      { label: labels.fields.stockChange, value: `${currentStock} → ${nextStock}` },
+      { label: labels.fields.reason, value: editableData.reason }
+    );
+    if (nextStock === 0) {
+      warnings.push(labels.outOfStockWarning(editableData.productName));
+    } else if (currentProduct && nextStock <= currentProduct.min_stock && editableData.type === 'remove') {
+      warnings.push(labels.lowStockWarning(editableData.productName, nextStock));
+    }
+  } else if (editableData.kind === 'product') {
+    summaryRows.push(
+      { label: labels.fields.name, value: editableData.name },
+      {
+        label: labels.fields.price,
+        value: formatMoney(editableData.price, currency, language),
+        emphasize: true,
+      },
+      { label: labels.fields.stock, value: `${editableData.stock} ${labels.unitsWord}` },
+      { label: labels.fields.category, value: editableData.category }
+    );
+    if (editableData.sku) {
+      summaryRows.push({ label: tAi(language, 'card.product.label.sku'), value: editableData.sku });
+    }
+    if (editableData.barcode) {
+      summaryRows.push({
+        label: tAi(language, 'card.product.label.barcode'),
+        value: editableData.barcode,
+      });
+    }
+  } else if (editableData.kind === 'edit_product') {
+    const currentProduct = products.find((p) => p.id === editableData.productId);
+    hydratedEditableData = {
+      ...editableData,
+      imageUrl: editableData.imageUrl ?? currentProduct?.image_url ?? undefined,
+    };
+    summaryRows.push({ label: labels.fields.product, value: editableData.originalName });
+
+    if (editableData.changedFields && editableData.changedFields.length > 0) {
+      for (const diff of editableData.changedFields) {
+        summaryRows.push({
+          label: diff.label,
+          value: `${diff.before} → ${diff.after}`,
+          beforeValue: diff.before,
+          afterValue: diff.after,
+          emphasize: diff.field === 'price',
+        });
+      }
+    } else {
+      summaryRows.push(
+        { label: labels.fields.name, value: editableData.name },
+        {
+          label: labels.fields.price,
+          value: formatMoney(editableData.price, currency, language),
+          emphasize: true,
+        },
+        { label: labels.fields.minStock, value: `${editableData.minStock} ${labels.unitsWord}` }
+      );
+    }
+  } else if (editableData.kind === 'archive_product') {
+    summaryRows.push(
+      { label: labels.fields.product, value: editableData.productName },
+      {
+        label: labels.fields.price,
+        value: formatMoney(editableData.price, currency, language),
+      },
+      {
+        label: labels.fields.stock,
+        value: `${editableData.stock} ${editableData.unit || labels.unitsWord}`,
+      }
+    );
+    warnings.push(tAi(language, 'card.archive.warning'));
+  } else if (editableData.kind === 'restore_product') {
+    summaryRows.push(
+      { label: labels.fields.product, value: editableData.productName },
+      {
+        label: labels.fields.price,
+        value: formatMoney(editableData.price, currency, language),
+      },
+      {
+        label: labels.fields.stock,
+        value: `${editableData.stock} ${editableData.unit || labels.unitsWord}`,
+      }
+    );
+    warnings.push(tAi(language, 'card.restore.warning'));
+  }
+
+  const title =
+    editableData.kind === 'archive_product'
+      ? tAi(language, 'card.archive.title')
+      : editableData.kind === 'restore_product'
+        ? tAi(language, 'card.restore.title')
+        : labels.actionTitles[editableData.kind] ?? tAi(language, 'card.editProduct.title');
+
+  const subtitle =
+    status === 'pending' && editableData.kind === 'archive_product'
+      ? tAi(language, 'card.archive.subtitle')
+      : status === 'pending' && editableData.kind === 'restore_product'
+        ? tAi(language, 'card.restore.subtitle')
+        : status === 'pending' && editableData.kind === 'edit_product'
+          ? tAi(language, 'card.editProduct.subtitle')
+          : labels.cardSubtitles[status];
+
+  return {
+    actionId,
+    kind: editableData.kind,
+    status,
+    title,
+    subtitle,
+    summaryRows,
+    warnings: warnings.length > 0 ? warnings : undefined,
+    editableData: hydratedEditableData,
+  };
+}
+
+export function buildExecutedMessage(params: {
+  kind: AIActionKind;
+  dbPayload: Record<string, unknown>;
+  editableData?: AIEditableActionData;
+  rpcResult: Record<string, unknown> | null;
+  currency: string;
+  language: AccountLanguage;
+}): string {
+  const { kind, dbPayload, editableData, rpcResult, currency, language } = params;
+  const labels = getLabels(language);
+
+  if (kind === 'sale') {
+    const totalVal = Number(rpcResult?.total ?? 0);
+    const paymentRaw = String(
+      rpcResult?.paymentMethod ?? rpcResult?.payment_method ?? dbPayload.payment_method ?? 'Efectivo'
+    ) as PaymentMethod;
+    const paymentText = (labels.paymentLabels[paymentRaw] ?? paymentRaw).toLowerCase();
+    const updatedStocks = Array.isArray(rpcResult?.updatedStocks)
+      ? (rpcResult!.updatedStocks as Array<{ productName?: string; remainingStock?: number }>)
+      : [];
+
+    const saleItems = Array.isArray(rpcResult?.items)
+      ? (rpcResult!.items as Array<{ productName?: string; quantity?: number }>)
+      : editableData?.kind === 'sale'
+        ? editableData.items
+        : [];
+
+    const computedTotal =
+      totalVal > 0
+        ? totalVal
+        : editableData?.kind === 'sale'
+          ? editableData.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0)
+          : 0;
+    const totalFormatted = formatMoney(computedTotal, currency, language);
+
+    if (saleItems.length === 1) {
+      const qty = Number(saleItems[0].quantity ?? 1);
+      const name = String(saleItems[0].productName ?? '');
+      const remaining =
+        updatedStocks.length > 0 && updatedStocks[0].remainingStock !== undefined
+          ? Number(updatedStocks[0].remainingStock)
+          : undefined;
+      const stockNote =
+        remaining !== undefined
+          ? tAi(language, 'executed.sale.stockSingle', { remaining })
+          : '';
+      return tAi(language, 'executed.sale.single', {
+        qty,
+        name,
+        total: totalFormatted,
+        payment: paymentText,
+        stockNote,
+      });
+    }
+
+    const summary = saleItems
+      .map((i) => `${Number(i.quantity ?? 1)} × ${String(i.productName ?? '')}`)
+      .join(', ');
+    return tAi(language, 'executed.sale.multi', {
+      summary,
+      total: totalFormatted,
+      payment: paymentText,
+    });
+  }
+
+  if (kind === 'expense') {
+    const desc = String(rpcResult?.description ?? dbPayload.description ?? '');
+    const amount = formatMoney(
+      Number(rpcResult?.amount ?? dbPayload.amount ?? 0),
+      currency,
+      language
+    );
+    const cat = String(rpcResult?.category ?? dbPayload.category ?? 'otros') as ExpenseCategory;
+    const catLabel = labels.categoryLabels[cat] ?? cat;
+    const date = String(rpcResult?.date ?? dbPayload.date ?? '');
+    return tAi(language, 'executed.expense', {
+      description: desc,
+      amount,
+      category: catLabel,
+      date,
+    });
+  }
+
+  if (kind === 'stock') {
+    const prodObj = (rpcResult?.product as Record<string, unknown> | undefined) ?? undefined;
+    const name = String(
+      prodObj?.name ?? (editableData?.kind === 'stock' ? editableData.productName : '')
+    );
+    const newStock =
+      prodObj?.stock !== undefined ? Number(prodObj.stock) : Number(dbPayload.quantity ?? 0);
+    const type = String(dbPayload.type ?? 'add');
+    const qty = Number(dbPayload.quantity ?? 0);
+
+    return tAi(language, type === 'add' ? 'executed.stock.add' : 'executed.stock.remove', {
+      qty,
+      name,
+      newStock,
+    });
+  }
+
+  if (kind === 'product') {
+    const prodObj = (rpcResult?.product as Record<string, unknown> | undefined) ?? rpcResult ?? {};
+    const name = String(prodObj.name ?? dbPayload.name ?? '');
+    const price = formatMoney(Number(prodObj.price ?? dbPayload.price ?? 0), currency, language);
+    const stock = Number(prodObj.stock ?? dbPayload.stock ?? 0);
+    return tAi(language, 'executed.product', { name, price, stock });
+  }
+
+  if (kind === 'archive_product') {
+    const name = String(
+      rpcResult?.productName ??
+        (editableData?.kind === 'archive_product' ? editableData.productName : '')
+    );
+    return tAi(language, 'executed.archive', { name });
+  }
+
+  if (kind === 'restore_product') {
+    const name = String(
+      rpcResult?.productName ??
+        (editableData?.kind === 'restore_product' ? editableData.productName : '')
+    );
+    const stock = Number(
+      rpcResult?.stock ?? (editableData?.kind === 'restore_product' ? editableData.stock : 0)
+    );
+    return tAi(language, 'executed.restore', { name, stock });
+  }
+
+  // edit_product
+  const name = String(
+    rpcResult?.name ??
+      dbPayload.name ??
+      (editableData?.kind === 'edit_product' ? editableData.name : '')
+  );
+  return tAi(language, 'executed.editProduct', { name });
+}
+
+export function translateActionError(errorMsg: string, language: AccountLanguage): string {
+  const msg = errorMsg || '';
+  if (msg.includes('INSUFFICIENT_STOCK')) {
+    const parts = msg.split(':');
+    return tAi(language, 'prompt.insufficientStock', {
+      name: parts[1] ?? '',
+      stock: parts[2] ?? '0',
+      qty: parts[3] ?? '',
+    });
+  }
+  if (msg.includes('OUT_OF_STOCK')) {
+    const name = msg.split(':')[1] ?? '';
+    return tAi(language, 'prompt.outOfStock', { name });
+  }
+  if (msg.includes('NEGATIVE_STOCK_NOT_ALLOWED')) {
+    const parts = msg.split(':');
+    return tAi(language, 'prompt.excessRemoval', {
+      stock: parts[1] ?? '0',
+      qty: parts[2] ?? '',
+      name: '',
+    });
+  }
+  if (msg.includes('DUPLICATE_EXPENSE')) {
+    return tAi(language, 'error.duplicateExpense');
+  }
+  if (msg.includes('DUPLICATE_PRODUCT') || msg.includes('DUPLICATE_ACTIVE_PRODUCT')) {
+    return tAi(language, 'prompt.duplicateProduct', { name: '' });
+  }
+  if (msg.includes('EXPIRED')) {
+    return tAi(language, 'error.expired');
+  }
+  if (msg.includes('FORBIDDEN_OWNER_ONLY')) {
+    return tAi(language, 'error.forbiddenOwner');
+  }
+  if (msg.includes('FORBIDDEN_PRICE_OVERRIDE')) {
+    return tAi(language, 'error.forbiddenPriceOverride', { price: '' });
+  }
+  if (msg.includes('FORBIDDEN_BUSINESS') || msg.includes('NOT_AUTHORIZED')) {
+    return tAi(language, 'error.forbiddenManager');
+  }
+  if (msg.includes('ACTION_NOT_PENDING')) {
+    return tAi(language, 'error.notPending');
+  }
+  return tAi(language, 'error.generic');
+}
+
+export function getMutatedDomainsForKind(kind: AIActionKind): Array<
+  'products' | 'sales' | 'expenses' | 'inventoryMovements' | 'notifications'
+> {
+  switch (kind) {
+    case 'sale':
+      return ['products', 'sales', 'inventoryMovements', 'notifications'];
+    case 'expense':
+      return ['expenses'];
+    case 'stock':
+      return ['products', 'inventoryMovements', 'notifications'];
+    case 'product':
+      return ['products', 'inventoryMovements', 'notifications'];
+    case 'edit_product':
+    case 'archive_product':
+    case 'restore_product':
+      return ['products', 'notifications'];
+  }
+}
+
+export function mergePendingEditableData(
+  current: AIEditableActionData,
+  updates: Record<string, unknown>,
+  products: CatalogProduct[],
+  today: string,
+  language: AccountLanguage,
+  isFinancialManager: boolean,
+  callerRole?: BusinessRole,
+  currency = 'DOP'
+): HydratedProposalResult {
+  if (current.kind === 'archive_product' || current.kind === 'restore_product') {
+    return validateAndHydrateProposal({
+      kind: current.kind,
+      rawPayload: {
+        product_id: current.productId,
+        reason: updates.reason !== undefined ? String(updates.reason) : current.reason,
+      },
+      products,
+      today,
+      language,
+      isFinancialManager,
+      callerRole,
+      currency,
+    });
+  }
+
+  if (current.kind === 'sale') {
+    const rawPayment = updates.paymentMethod ?? updates.payment_method;
+    const nextPayment =
+      rawPayment !== undefined && rawPayment !== null && String(rawPayment).trim() !== ''
+        ? normalizePaymentMethod(String(rawPayment)) ?? current.paymentMethod
+        : current.paymentMethod;
+
+    const existingById = new Map(current.items.map((it) => [it.productId, it]));
+    const catalogById = new Map(products.map((p) => [p.id, p]));
+
+    let mergedItems: Array<{
+      productId: string;
+      quantity: number;
+      unitPrice?: number;
+    }>;
+
+    if (Array.isArray(updates.items)) {
+      mergedItems = updates.items.map((raw) => {
+        const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+        const rawId = String(obj.productId ?? obj.product_id ?? '').trim();
+        const existing =
+          existingById.get(rawId) ??
+          (!rawId && updates.items && (updates.items as unknown[]).length === 1 && current.items.length === 1
+            ? current.items[0]
+            : undefined);
+        const resolvedProductId = rawId || existing?.productId || '';
+        const catalogProduct = catalogById.get(resolvedProductId);
+
+        // Quantity: use explicit value when provided, otherwise preserve existing quantity
+        const hasExplicitQty =
+          obj.quantity !== undefined && obj.quantity !== null && obj.quantity !== '';
+        const resolvedQuantity = hasExplicitQty
+          ? Number(obj.quantity)
+          : existing
+            ? existing.quantity
+            : 0;
+
+        // FIX 01: Strictly distinguish omitted unitPrice from explicit unitPrice.
+        // Never coerce omitted unitPrice to 0!
+        const explicitPriceKeyProvided =
+          Object.prototype.hasOwnProperty.call(obj, 'unitPrice') ||
+          Object.prototype.hasOwnProperty.call(obj, 'unit_price') ||
+          Object.prototype.hasOwnProperty.call(obj, 'price');
+        const rawUnitPrice = obj.unitPrice ?? obj.unit_price ?? obj.price;
+
+        let resolvedUnitPrice: number | undefined;
+        if (explicitPriceKeyProvided && rawUnitPrice !== undefined && rawUnitPrice !== null && rawUnitPrice !== '') {
+          // Explicit price override provided -> pass through so validateAndHydrateProposal enforces RBAC & bounds
+          resolvedUnitPrice = Number(rawUnitPrice);
+        } else if (existing) {
+          // Omitted on an existing line item -> preserve previously authorized unitPrice
+          resolvedUnitPrice = existing.unitPrice;
+        } else if (catalogProduct) {
+          // Omitted on a newly added product -> resolve authorized catalog price (never 0)
+          resolvedUnitPrice = Number(catalogProduct.price);
+        } else {
+          // Leave undefined so validateAndHydrateProposal resolves from catalog or rejects unknown product
+          resolvedUnitPrice = undefined;
+        }
+
+        return {
+          productId: resolvedProductId,
+          quantity: resolvedQuantity,
+          ...(resolvedUnitPrice !== undefined ? { unitPrice: resolvedUnitPrice } : {}),
+        };
+      });
+    } else {
+      mergedItems = current.items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+      }));
+      if (
+        updates.quantity !== undefined &&
+        updates.quantity !== null &&
+        updates.quantity !== '' &&
+        mergedItems.length === 1
+      ) {
+        mergedItems[0].quantity = Number(updates.quantity);
+      }
+      const singleUnitPrice = updates.unitPrice ?? updates.unit_price ?? updates.price;
+      if (
+        singleUnitPrice !== undefined &&
+        singleUnitPrice !== null &&
+        singleUnitPrice !== '' &&
+        mergedItems.length === 1
+      ) {
+        mergedItems[0].unitPrice = Number(singleUnitPrice);
+      }
+    }
+
+    return validateAndHydrateProposal({
+      kind: 'sale',
+      rawPayload: {
+        payment_method: nextPayment,
+        items: mergedItems,
+      },
+      products,
+      today,
+      language,
+      isFinancialManager,
+      callerRole,
+      currency,
+    });
+  }
+
+  if (current.kind === 'expense') {
+    return validateAndHydrateProposal({
+      kind: 'expense',
+      rawPayload: {
+        description:
+          updates.description !== undefined ? String(updates.description) : current.description,
+        amount: updates.amount !== undefined ? Number(updates.amount) : current.amount,
+        category: updates.category !== undefined ? String(updates.category) : current.category,
+        date: updates.date !== undefined ? String(updates.date) : current.date,
+      },
+      products,
+      today,
+      language,
+      isFinancialManager,
+      callerRole,
+      currency,
+    });
+  }
+
+  if (current.kind === 'stock') {
+    return validateAndHydrateProposal({
+      kind: 'stock',
+      rawPayload: {
+        product_id: current.productId,
+        type: updates.type !== undefined ? String(updates.type) : current.type,
+        quantity: updates.quantity !== undefined ? Number(updates.quantity) : current.quantity,
+        reason: updates.reason !== undefined ? String(updates.reason) : current.reason,
+      },
+      products,
+      today,
+      language,
+      isFinancialManager,
+      callerRole,
+      currency,
+    });
+  }
+
+  if (current.kind === 'product') {
+    return validateAndHydrateProposal({
+      kind: 'product',
+      rawPayload: {
+        name: updates.name !== undefined ? String(updates.name) : current.name,
+        price: updates.price !== undefined ? Number(updates.price) : current.price,
+        stock: updates.stock !== undefined ? Number(updates.stock) : current.stock,
+        min_stock: updates.minStock !== undefined ? Number(updates.minStock) : current.minStock,
+        unit: updates.unit !== undefined ? String(updates.unit) : current.unit,
+        category: updates.category !== undefined ? String(updates.category) : current.category,
+        barcode: updates.barcode !== undefined ? String(updates.barcode) : current.barcode,
+        sku: updates.sku !== undefined ? String(updates.sku) : current.sku,
+        description:
+          updates.description !== undefined ? String(updates.description) : current.description,
+        cost_price: updates.costPrice !== undefined ? updates.costPrice : current.costPrice,
+      },
+      products,
+      today,
+      language,
+      isFinancialManager,
+      callerRole,
+      currency,
+    });
+  }
+
+  // edit_product: pass merged values so partial diff is recomputed against live catalog product
+  return validateAndHydrateProposal({
+    kind: 'edit_product',
+    rawPayload: {
+      product_id: current.productId,
+      name: updates.name !== undefined ? String(updates.name) : current.name,
+      price: updates.price !== undefined ? Number(updates.price) : current.price,
+      min_stock: updates.minStock !== undefined ? Number(updates.minStock) : current.minStock,
+      unit: updates.unit !== undefined ? String(updates.unit) : current.unit,
+      category: updates.category !== undefined ? String(updates.category) : current.category,
+      barcode: updates.barcode !== undefined ? String(updates.barcode) : current.barcode,
+      sku: updates.sku !== undefined ? String(updates.sku) : current.sku,
+      description:
+        updates.description !== undefined ? String(updates.description) : current.description,
+      cost_price: updates.costPrice !== undefined ? updates.costPrice : current.costPrice,
+    },
+    products,
+    today,
+    language,
+    isFinancialManager,
+    callerRole,
+    currency,
+    allowNoOpEdit: true,
+  });
+}
+
+// ─── FIX 07: Monetary normalization for CSV/XLSX/document imports ─────────────
+
+export interface NormalizedImportMoneyResult {
+  ok: boolean;
+  /** Clean SQL-safe decimal string (e.g. "1250.50") when ok=true, or original raw string when ok=false so stage_inventory_import flags INVALID_PRICE */
+  normalized: string;
+  reason?: 'empty' | 'foreign_currency' | 'ambiguous' | 'invalid';
+  detectedCurrency?: string;
+}
+
+const DOLLAR_SIGN_COMPATIBLE_CURRENCIES = new Set([
+  'DOP',
+  'USD',
+  'MXN',
+  'COP',
+  'ARS',
+  'CLP',
+  'CAD',
+  'UYU',
+  'AUD',
+  'NZD',
+  'SGD',
+  'HKD',
+  'TTD',
+  'JMD',
+  'BSD',
+  'BBD',
+  'XCD',
+]);
+
+const COMMA_DECIMAL_CURRENCIES = new Set([
+  'EUR',
+  'BRL',
+  'ARS',
+  'CLP',
+  'COP',
+  'UYU',
+  'VES',
+  'PYG',
+  'BOB',
+  'CRC',
+]);
+
+const EXPLICIT_CURRENCY_TOKENS: Array<{ pattern: RegExp; code: string }> = [
+  { pattern: /^RD\$\s*/i, code: 'DOP' },
+  { pattern: /\s*RD\$$/i, code: 'DOP' },
+  { pattern: /^DOP\s+/i, code: 'DOP' },
+  { pattern: /^DOP(?=\d)/i, code: 'DOP' },
+  { pattern: /\s+DOP$/i, code: 'DOP' },
+  { pattern: /^US\$\s*/i, code: 'USD' },
+  { pattern: /\s*US\$$/i, code: 'USD' },
+  { pattern: /^USD\s+/i, code: 'USD' },
+  { pattern: /^USD(?=\d)/i, code: 'USD' },
+  { pattern: /\s+USD$/i, code: 'USD' },
+  { pattern: /^MX\$\s*/i, code: 'MXN' },
+  { pattern: /^MXN\s*/i, code: 'MXN' },
+  { pattern: /\s+MXN$/i, code: 'MXN' },
+  { pattern: /^R\$\s*/i, code: 'BRL' },
+  { pattern: /^BRL\s*/i, code: 'BRL' },
+  { pattern: /\s+BRL$/i, code: 'BRL' },
+  { pattern: /^COP\$\s*/i, code: 'COP' },
+  { pattern: /^COP\s+/i, code: 'COP' },
+  { pattern: /\s+COP$/i, code: 'COP' },
+  { pattern: /^CA\$\s*/i, code: 'CAD' },
+  { pattern: /^CAD\s*/i, code: 'CAD' },
+  { pattern: /\s+CAD$/i, code: 'CAD' },
+  { pattern: /^€\s*/, code: 'EUR' },
+  { pattern: /\s*€$/, code: 'EUR' },
+  { pattern: /^EUR\s*/i, code: 'EUR' },
+  { pattern: /\s+EUR$/i, code: 'EUR' },
+  { pattern: /^£\s*/, code: 'GBP' },
+  { pattern: /\s*£$/, code: 'GBP' },
+  { pattern: /^GBP\s*/i, code: 'GBP' },
+  { pattern: /\s+GBP$/i, code: 'GBP' },
+  { pattern: /^HTG\s*/i, code: 'HTG' },
+  { pattern: /\s+HTG$/i, code: 'HTG' },
+  { pattern: /^G\s*(?=\d)/, code: 'HTG' },
+  { pattern: /\s*G$/, code: 'HTG' },
+];
+
+/**
+ * Normalizes formatted monetary values from CSV/XLSX/document imports into strict
+ * PostgreSQL-safe decimal strings (`^[0-9]{1,12}(\.[0-9]{1,4})?$`) before staging.
+ *
+ * Rules:
+ * - Accepts matching business currency symbols/codes (`RD$180`, `$1,250.00`, `RD$2,500.50`, `€1.250,50`).
+ * - NEVER silently converts foreign currencies (e.g. `€100` in a `DOP` business is returned un-normalized with `reason: 'foreign_currency'`).
+ * - NEVER silently guesses ambiguous separator formats (e.g. `1.250` in `DOP` or `1,250` in `EUR` is flagged `reason: 'ambiguous'`).
+ */
+export function normalizeImportMonetaryValue(
+  rawValue: string | number | null | undefined,
+  businessCurrency = 'DOP'
+): NormalizedImportMoneyResult {
+  if (rawValue === null || rawValue === undefined) {
+    return { ok: true, normalized: '', reason: 'empty' };
+  }
+  const raw = String(rawValue)
+    .replace(/\u00A0|\u202F/g, ' ')
+    .trim();
+  if (!raw) {
+    return { ok: true, normalized: '', reason: 'empty' };
+  }
+
+  const bizCur = String(businessCurrency || 'DOP')
+    .trim()
+    .toUpperCase();
+
+  let working = raw;
+  let detectedCurrency: string | undefined;
+
+  for (const tok of EXPLICIT_CURRENCY_TOKENS) {
+    if (tok.pattern.test(working)) {
+      detectedCurrency = tok.code;
+      working = working.replace(tok.pattern, '').trim();
+      break;
+    }
+  }
+
+  if (detectedCurrency && detectedCurrency !== bizCur) {
+    return {
+      ok: false,
+      normalized: raw,
+      reason: 'foreign_currency',
+      detectedCurrency,
+    };
+  }
+
+  // Generic "$" symbol: allowed only when the business currency uses "$"
+  if (!detectedCurrency && (/^\$\s*/.test(working) || /\s*\$$/.test(working))) {
+    if (!DOLLAR_SIGN_COMPATIBLE_CURRENCIES.has(bizCur)) {
+      return {
+        ok: false,
+        normalized: raw,
+        reason: 'foreign_currency',
+        detectedCurrency: 'USD',
+      };
+    }
+    working = working.replace(/^\$\s*/, '').replace(/\s*\$$/, '').trim();
+  }
+
+  // Strip internal grouping spaces ONLY when valid 3-digit groups (e.g. "1 250,50" or "1 250.50")
+  if (/^\d{1,3}(?: \d{3})+(?:[.,]\d{1,4})?$/.test(working)) {
+    working = working.replace(/ /g, '');
+  }
+
+  // Reject anything containing letters, minus sign, or unexpected characters
+  if (!/^[0-9.,]+$/.test(working)) {
+    return { ok: false, normalized: raw, reason: 'invalid' };
+  }
+
+  const dotCount = (working.match(/\./g) || []).length;
+  const commaCount = (working.match(/,/g) || []).length;
+
+  let normalizedNumber: string | null = null;
+
+  if (dotCount === 0 && commaCount === 0) {
+    // Plain integer: "180"
+    normalizedNumber = working;
+  } else if (dotCount > 0 && commaCount > 0) {
+    // Both "." and "," present — the rightmost separator MUST be the decimal separator
+    const lastDot = working.lastIndexOf('.');
+    const lastComma = working.lastIndexOf(',');
+    if (lastDot > lastComma) {
+      // US/RD style: "1,250.00" or "2,500.50"
+      if (dotCount !== 1) return { ok: false, normalized: raw, reason: 'invalid' };
+      const [intPart, decPart] = working.split('.');
+      if (!/^\d{1,3}(?:,\d{3})+$/.test(intPart) || !/^\d{1,4}$/.test(decPart)) {
+        return { ok: false, normalized: raw, reason: 'invalid' };
+      }
+      normalizedNumber = `${intPart.replace(/,/g, '')}.${decPart}`;
+    } else {
+      // European style: "1.250,50"
+      if (commaCount !== 1) return { ok: false, normalized: raw, reason: 'invalid' };
+      const [intPart, decPart] = working.split(',');
+      if (!/^\d{1,3}(?:\.\d{3})+$/.test(intPart) || !/^\d{1,4}$/.test(decPart)) {
+        return { ok: false, normalized: raw, reason: 'invalid' };
+      }
+      normalizedNumber = `${intPart.replace(/\./g, '')}.${decPart}`;
+    }
+  } else if (commaCount > 1) {
+    // Multiple commas only: "1,250,000" -> thousands separator
+    if (!/^\d{1,3}(?:,\d{3})+$/.test(working)) {
+      return { ok: false, normalized: raw, reason: 'invalid' };
+    }
+    normalizedNumber = working.replace(/,/g, '');
+  } else if (dotCount > 1) {
+    // Multiple dots only: "1.250.000" -> thousands separator
+    if (!/^\d{1,3}(?:\.\d{3})+$/.test(working)) {
+      return { ok: false, normalized: raw, reason: 'invalid' };
+    }
+    normalizedNumber = working.replace(/\./g, '');
+  } else if (commaCount === 1) {
+    // Single comma, no dot
+    const [intPart, fracPart] = working.split(',');
+    if (!intPart || !fracPart) return { ok: false, normalized: raw, reason: 'invalid' };
+    if (fracPart.length === 1 || fracPart.length === 2) {
+      // Unambiguous decimal comma: "180,50" or "12,5"
+      normalizedNumber = `${intPart}.${fracPart}`;
+    } else if (fracPart.length === 3) {
+      // 3 digits after comma: e.g. "1,250" vs "0,250"
+      if (intPart === '0') {
+        normalizedNumber = `0.${fracPart}`;
+      } else if (!COMMA_DECIMAL_CURRENCIES.has(bizCur) && /^\d{1,3}$/.test(intPart)) {
+        // Dot-decimal currency (DOP, USD, MXN, etc.): "1,250" is standard thousands
+        normalizedNumber = `${intPart}${fracPart}`;
+      } else {
+        // Comma-decimal currency (EUR, BRL, etc.): "1,250" could be 1.25 or US 1250 -> ambiguous!
+        return { ok: false, normalized: raw, reason: 'ambiguous' };
+      }
+    } else if (fracPart.length === 4 && COMMA_DECIMAL_CURRENCIES.has(bizCur)) {
+      normalizedNumber = `${intPart}.${fracPart}`;
+    } else {
+      return { ok: false, normalized: raw, reason: 'invalid' };
+    }
+  } else if (dotCount === 1) {
+    // Single dot, no comma
+    const [intPart, fracPart] = working.split('.');
+    if (!intPart || !fracPart) return { ok: false, normalized: raw, reason: 'invalid' };
+    if (fracPart.length === 1 || fracPart.length === 2) {
+      // Unambiguous decimal dot: "180.50" or "12.5"
+      normalizedNumber = `${intPart}.${fracPart}`;
+    } else if (fracPart.length === 3) {
+      // 3 digits after dot: e.g. "1.250" vs "0.250"
+      if (intPart === '0') {
+        normalizedNumber = `0.${fracPart}`;
+      } else if (COMMA_DECIMAL_CURRENCIES.has(bizCur) && /^\d{1,3}$/.test(intPart)) {
+        // Comma-decimal currency (EUR, BRL, COP, etc.): "1.250" is standard thousands
+        normalizedNumber = `${intPart}${fracPart}`;
+      } else {
+        // Dot-decimal currency (DOP, USD): "1.250" could be 1.250 or European 1250 -> ambiguous!
+        return { ok: false, normalized: raw, reason: 'ambiguous' };
+      }
+    } else if (fracPart.length === 4 && !COMMA_DECIMAL_CURRENCIES.has(bizCur)) {
+      normalizedNumber = `${intPart}.${fracPart}`;
+    } else {
+      return { ok: false, normalized: raw, reason: 'invalid' };
+    }
+  }
+
+  if (!normalizedNumber || !/^[0-9]{1,12}(\.[0-9]{1,4})?$/.test(normalizedNumber)) {
+    return { ok: false, normalized: raw, reason: 'invalid' };
+  }
+
+  return {
+    ok: true,
+    normalized: normalizedNumber,
+    detectedCurrency: detectedCurrency ?? bizCur,
+  };
+}
+

@@ -1,0 +1,54 @@
+import { Lock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { AppHeader, PrimaryButton } from '../components/ui';
+import { ExpenseForm } from '../components/ui/ExpenseForm';
+import { useCuadralo } from '../store/CuadraloContext';
+
+export function AddExpenseScreen() {
+  const { t } = useTranslation();
+  const { canViewFinancials, addExpense, expenseReturnRoute, navigateTo } = useCuadralo();
+
+  if (!canViewFinancials) {
+    return (
+      <div className="mx-auto w-full max-w-[760px] px-5 pt-10 md:px-8">
+        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-6 text-center space-y-3">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h1 className="text-[18px] font-semibold text-[#17191C]">
+            {t('expenses.restrictedTitle')}
+          </h1>
+          <p className="mx-auto max-w-md text-[14px] text-[#667085]">
+            {t('expenses.restrictedDesc')}
+          </p>
+          <div className="pt-2">
+            <PrimaryButton onClick={() => navigateTo('inicio')}>
+              {t('pos.backHomeBtn')}
+            </PrimaryButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-[720px] px-5 md:px-8">
+      <AppHeader
+        title={t('expenses.addTitle')}
+        subtitle={t('expenses.subtitle')}
+        onBack={() => navigateTo(expenseReturnRoute)}
+        backLabel={t('common.back')}
+      />
+
+      <ExpenseForm
+        submitLabel={t('expenses.saveExpenseBtn')}
+        submittingLabel={t('common.saving')}
+        onCancel={() => navigateTo(expenseReturnRoute)}
+        onSubmit={async (values) => {
+          await addExpense(values);
+          navigateTo(expenseReturnRoute);
+        }}
+      />
+    </div>
+  );
+}
