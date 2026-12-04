@@ -542,6 +542,7 @@ export interface AIAttachment {
   duration?: number;
   storagePath?: string;
   isPersisted?: boolean;
+  blob?: Blob;
 }
 
 export type AIMessageStatus = 'sending' | 'sent' | 'unconnected' | 'error';

@@ -6,10 +6,14 @@ import {
   findCatalogMatches,
   getLabels,
   getMutatedDomainsForKind,
+  isAudioAttachmentMeta,
   mergePendingEditableData,
+  mergeTranscribedInstruction,
   normalizeImportMonetaryValue,
   normalizeLang,
   parseExplicitSaleRequest,
+  parseSpokenQuantityToken,
+  resolveAudioAttachmentFormat,
   resolveSaleFromPaymentReply,
   sanitizeAssistantProse,
   translateActionError,
@@ -1921,10 +1925,11 @@ function unwrapAccidentalJsonProse(raw: string): string {
 function extractCandidateSaleQuery(text: string): string | null {
   const trimmed = text.trim();
   const match = trimmed.match(
-    /^(?:vend[ií]|vende|vender|dende|sold|sell|vendi|vendu|venduto|verkauft|verkocht|mwen\s+vann|vann)\s+\d+\s+(.+)$/i
+    /^(?:vend[ií]|vende|vender|dende|sold|sell|vendi|vendu|venduto|verkauft|verkocht|mwen\s+vann|vann)\s+([^\s]+)\s+(.+)$/i
   );
   if (!match) return null;
-  return match[1]
+  if (parseSpokenQuantityToken(match[1]) === null) return null;
+  return match[2]
     .replace(
       /\s*(?:,?\s*(?:con|en|por|pagado\s+con|pagado\s+en|via|with|in|by|using|em|no|com|par|per|mit|met|ak)\s+)?(?:efectivo|tarjeta|transferencia|cash|card|bank\s+transfer|transfer|dinheiro|cart[aã]o|transfer[eê]ncia|esp[eè]ces|carte|virement|contanti|carta|bonifico|bargeld|karte|[uü]berweisung|contant|kaart|overboeking|lajan\s+kach|kat|transf[eè])[.!?]*$/i,
       ''
@@ -2030,6 +2035,8 @@ Deno.serve(async (req) => {
       day: '2-digit',
     }).format(new Date());
 
+    const rawTypedText = text.trim();
+
     if (!isControlAction) {
       if (
         !Array.isArray(attachments) ||
@@ -2049,27 +2056,57 @@ Deno.serve(async (req) => {
       ) {
         return reply(400, { error: tAi(baseLang, 'error.generic') });
       }
-      if (!text.trim() && attachments.length > 0) {
-        text =
-          'Analyze the attached file and summarize its relevant business data. If it contains products or an invoice, extract the items cleanly without modifying inventory until confirmed.';
+      if (!rawTypedText && attachments.length === 0) {
+        return reply(400, { error: tAi(baseLang, 'error.generic') });
       }
-      if (!text.trim() || text.length > 4000) {
+      if (text.length > 4000) {
         return reply(400, { error: tAi(baseLang, 'error.generic') });
       }
 
       let totalBytes = 0;
       for (const a of attachments) {
-        if (typeof a.storagePath === 'string') {
+        const hasValidStoragePath = typeof a.storagePath === 'string' && a.storagePath.length > 0;
+        if (hasValidStoragePath) {
           if (
             !a.storagePath.startsWith(businessId + '/ai/') ||
             a.storagePath.split('/').some((v: string) => v === '..' || v === '.')
           ) {
             return reply(403, { error: tAi(baseLang, 'error.generic') });
           }
+        }
+
+        if (typeof a.data === 'string' && a.data.length > 0) {
+          if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.data)) {
+            return reply(400, {
+              error: isAudioAttachmentMeta(a.mime, a.name)
+                ? tAi(baseLang, 'error.audioEmpty')
+                : tAi(baseLang, 'error.generic'),
+            });
+          }
+          const size = atob(a.data).length;
+          if (size === 0) {
+            return reply(422, {
+              error: isAudioAttachmentMeta(a.mime, a.name)
+                ? tAi(baseLang, 'error.audioEmpty')
+                : tAi(baseLang, 'error.generic'),
+            });
+          }
+          totalBytes += size;
+          if (size > 10000000 || totalBytes > 20000000) {
+            return reply(413, { error: tAi(baseLang, 'error.generic') });
+          }
+        } else if (hasValidStoragePath) {
           const { data: blob, error } = await db.storage
             .from('ai-attachments')
             .download(a.storagePath);
           if (error || !blob) return reply(403, { error: tAi(baseLang, 'error.generic') });
+          if (blob.size === 0) {
+            return reply(422, {
+              error: isAudioAttachmentMeta(a.mime, a.name)
+                ? tAi(baseLang, 'error.audioEmpty')
+                : tAi(baseLang, 'error.generic'),
+            });
+          }
           if (blob.size > 10000000 || totalBytes + blob.size > 20000000) {
             return reply(413, { error: tAi(baseLang, 'error.generic') });
           }
@@ -2082,14 +2119,11 @@ Deno.serve(async (req) => {
           a.data = btoa(binary);
           if (blob.type && blob.type !== 'application/octet-stream') a.mime = blob.type;
         } else {
-          if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.data)) {
-            return reply(400, { error: tAi(baseLang, 'error.generic') });
-          }
-          const size = atob(a.data).length;
-          totalBytes += size;
-          if (size > 10000000 || totalBytes > 20000000) {
-            return reply(413, { error: tAi(baseLang, 'error.generic') });
-          }
+          return reply(422, {
+            error: isAudioAttachmentMeta(a.mime, a.name)
+              ? tAi(baseLang, 'error.audioEmpty')
+              : tAi(baseLang, 'error.generic'),
+          });
         }
       }
     }
@@ -2123,11 +2157,11 @@ Deno.serve(async (req) => {
       memory = parseConversationMemory(created.data.memory);
     }
 
-    // Detect active turn language from user message (H7)
-    const lang: AccountLanguage =
-      !isControlAction && text.trim().length >= 3
-        ? detectMessageLanguage(text, memory.preferredLanguage ?? baseLang)
-        : baseLang;
+    // Detect active turn language from typed message (updated after voice transcription if audio is present)
+    let lang: AccountLanguage =
+      !isControlAction && rawTypedText.length >= 3
+        ? detectMessageLanguage(rawTypedText, memory.preferredLanguage ?? baseLang)
+        : memory.preferredLanguage ?? baseLang;
 
     const historyRes = await db
       .from('ai_messages')
@@ -2701,6 +2735,119 @@ Deno.serve(async (req) => {
     }
 
     // ─── STANDARD CHAT TURN ────────────────────────────────────────────────────
+    const key = Deno.env.get('OPENAI_API') || Deno.env.get('OPENAI_API_KEY');
+
+    // 0. Transcribe any voice attachments FIRST using gpt-4o-mini-transcribe so the
+    // spoken words drive language detection, conversational memory, shortcuts, and all tools!
+    const audioAttachments: any[] = [];
+    const nonAudioAttachments: any[] = [];
+    for (const a of attachments) {
+      if (isAudioAttachmentMeta(a.mime, a.name)) {
+        audioAttachments.push(a);
+      } else {
+        nonAudioAttachments.push(a);
+      }
+    }
+
+    const transcribedParts: string[] = [];
+    if (audioAttachments.length > 0) {
+      if (!key) {
+        return reply(503, { error: tAi(lang, 'error.audioTranscriptionFailed') });
+      }
+      for (const a of audioAttachments) {
+        const audioFormat = resolveAudioAttachmentFormat(a.mime, a.name);
+        if (!audioFormat) {
+          return reply(415, { error: tAi(lang, 'error.audioFormatUnsupported') });
+        }
+        if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.data)) {
+          return reply(400, { error: tAi(lang, 'error.audioEmpty') });
+        }
+        const bytes = Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0));
+        if (bytes.length === 0) {
+          return reply(422, { error: tAi(lang, 'error.audioEmpty') });
+        }
+        const form = new FormData();
+        form.append('model', 'gpt-4o-mini-transcribe');
+        form.append('response_format', 'json');
+        form.append(
+          'file',
+          new Blob([bytes], { type: audioFormat.uploadMime }),
+          `voice.${audioFormat.ext}`
+        );
+
+        let trRes: Response;
+        try {
+          trRes = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}` },
+            body: form,
+            signal: AbortSignal.timeout(30000),
+          });
+        } catch (err) {
+          console.warn('audio_transcription_network_error', err);
+          const isTimeout = err instanceof DOMException && err.name === 'TimeoutError';
+          return reply(isTimeout ? 504 : 502, {
+            error: tAi(lang, 'error.audioTranscriptionFailed'),
+          });
+        }
+
+        if (!trRes.ok) {
+          const errStatus = trRes.status;
+          console.warn('audio_transcription_failed', errStatus, audioFormat.canonicalMime);
+          if (errStatus === 400 || errStatus === 415) {
+            return reply(415, { error: tAi(lang, 'error.audioFormatUnsupported') });
+          }
+          return reply(502, { error: tAi(lang, 'error.audioTranscriptionFailed') });
+        }
+
+        let trJson: { text?: unknown };
+        try {
+          trJson = await trRes.json();
+        } catch {
+          return reply(502, { error: tAi(lang, 'error.audioTranscriptionFailed') });
+        }
+
+        const transcript = typeof trJson.text === 'string' ? trJson.text.trim() : '';
+        if (!transcript) {
+          return reply(422, { error: tAi(lang, 'error.audioInaudible') });
+        }
+        transcribedParts.push(transcript.slice(0, 4000));
+      }
+    }
+
+    const voiceTranscription = transcribedParts.join(' ').trim();
+    const hasNonAudioAttachments = nonAudioAttachments.length > 0;
+    const isVoiceOnlyOrNoFiles = !hasNonAudioAttachments;
+
+    text = mergeTranscribedInstruction(rawTypedText, transcribedParts, hasNonAudioAttachments);
+    if (!text.trim()) {
+      return reply(422, {
+        error:
+          audioAttachments.length > 0
+            ? tAi(lang, 'error.audioInaudible')
+            : tAi(lang, 'error.generic'),
+      });
+    }
+
+    // Re-detect active language from the spoken/merged user instruction so replies match spoken language
+    if (voiceTranscription.length >= 3 || rawTypedText.length >= 3) {
+      lang = detectMessageLanguage(
+        voiceTranscription || rawTypedText,
+        memory.preferredLanguage ?? baseLang
+      );
+    }
+
+    const voiceResponseMeta = voiceTranscription
+      ? { transcription: voiceTranscription, detectedLanguage: lang }
+      : {};
+
+    const attachmentMetadata = attachments.map((a: any) => ({
+      name: a.name.slice(0, 250),
+      mime: a.mime.slice(0, 150),
+      size: atob(a.data).length,
+      ...(typeof a.storagePath === 'string' ? { storagePath: a.storagePath } : {}),
+    }));
+
     // 1. Hydrate active pending action + memory products live from Supabase (no 250-cap!)
     const { data: activeActions } = await db
       .from('ai_actions')
@@ -2773,7 +2920,7 @@ Deno.serve(async (req) => {
 
     // Legacy explicit command fallback ("CONFIRMAR <uuid>" / "CANCELAR <uuid>")
     const legacyCommand = text.trim().match(/^(CONFIRMAR|CANCELAR)\s+([0-9a-f-]{36})$/i);
-    if (legacyCommand && attachments.length === 0) {
+    if (legacyCommand && isVoiceOnlyOrNoFiles) {
       const res = await executeActionConfirmOrCancel({
         db,
         businessId,
@@ -2790,12 +2937,12 @@ Deno.serve(async (req) => {
         userMessageText: text,
         memory,
       });
-      return reply(res.status, res.body);
+      return reply(res.status, { ...(res.body as Record<string, unknown>), ...voiceResponseMeta });
     }
 
     // Natural confirmation or cancellation shortcut across all 8 languages (H8 / FIX 05)
     // Strictly ignores modification sentences ("mejor cambia la cantidad a 10", "ponlo a 250")
-    if (attachments.length === 0 && activePending) {
+    if (isVoiceOnlyOrNoFiles && activePending) {
       const shortcut = detectPendingShortcut(text);
       if (shortcut !== 'none') {
         const res = await executeActionConfirmOrCancel({
@@ -2814,12 +2961,11 @@ Deno.serve(async (req) => {
           userMessageText: text,
           memory,
         });
-        return reply(res.status, res.body);
+        return reply(res.status, { ...(res.body as Record<string, unknown>), ...voiceResponseMeta });
       }
     }
 
-    // 2. Process attachments (CSV, XLSX, audio, images, PDFs)
-    const key = Deno.env.get('OPENAI_API') || Deno.env.get('OPENAI_API_KEY');
+    // 2. Process non-audio document attachments (CSV, XLSX, images, PDFs)
     const evidence: string[] = [];
     const importSheets: string[][][] = [];
     let primarySpreadsheetName = '';
@@ -2840,7 +2986,7 @@ Deno.serve(async (req) => {
       'application/msword': 'doc',
     };
 
-    for (const a of attachments) {
+    for (const a of nonAudioAttachments) {
       const mime = a.mime.split(';')[0].toLowerCase();
       if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.data)) {
         return reply(400, { error: tAi(lang, 'error.generic') });
@@ -2927,43 +3073,6 @@ Deno.serve(async (req) => {
       if (!key) return reply(503, { error: tAi(lang, 'error.generic') });
 
       if (
-        [
-          'audio/webm',
-          'audio/mp4',
-          'audio/mpeg',
-          'audio/wav',
-          'audio/ogg',
-          'audio/x-m4a',
-        ].includes(mime)
-      ) {
-        const bytes = Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0));
-        const ext =
-          (
-            {
-              'audio/webm': 'webm',
-              'audio/mp4': 'm4a',
-              'audio/mpeg': 'mp3',
-              'audio/wav': 'wav',
-              'audio/ogg': 'ogg',
-              'audio/x-m4a': 'm4a',
-            } as Record<string, string>
-          )[mime] || 'webm';
-        const form = new FormData();
-        form.append('model', 'gpt-4o-mini-transcribe');
-        form.append('file', new Blob([bytes], { type: mime }), `voice.${ext}`);
-        const r = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${key}` },
-          body: form,
-          signal: AbortSignal.timeout(30000),
-        });
-        if (!r.ok) return reply(502, { error: tAi(lang, 'error.generic') });
-        const tr = await r.json();
-        if (typeof tr.text !== 'string' || !tr.text.trim()) {
-          return reply(422, { error: tAi(lang, 'error.generic') });
-        }
-        evidence.push(`Voice transcription: ${tr.text.slice(0, 6000)}`);
-      } else if (
         [
           'image/jpeg',
           'image/png',
@@ -3052,12 +3161,6 @@ Deno.serve(async (req) => {
       }
     }
 
-    const attachmentMetadata = attachments.map((a: any) => ({
-      name: a.name.slice(0, 250),
-      mime: a.mime.slice(0, 150),
-      size: atob(a.data).length,
-      ...(typeof a.storagePath === 'string' ? { storagePath: a.storagePath } : {}),
-    }));
     const userStoredContent = text;
 
     // 2b. Conversational bulk import staging / mode prompt (#13 / FIX 07)
@@ -3222,8 +3325,8 @@ Deno.serve(async (req) => {
       return reply(200, { available: true, text: denyMsg, conversationId: cid });
     }
 
-    // 3. Deterministic fast-paths for payment follow-ups & explicit sales (uses live search RPC — NO 250 cap!)
-    if (attachments.length === 0) {
+    // 3. Deterministic fast-paths for payment follow-ups & explicit sales (works for BOTH text & voice!)
+    if (isVoiceOnlyOrNoFiles) {
       const followUpSale = resolveSaleFromPaymentReply(previous, text, cache.activeList());
       if (followUpSale) {
         const saleItemIds = followUpSale.items.map((i) => i.productId);
@@ -3263,6 +3366,7 @@ Deno.serve(async (req) => {
             text: hydrated.clarifyMessage,
             conversationId: cid,
             needsPaymentMethod: Boolean(hydrated.needsPaymentMethod),
+            ...voiceResponseMeta,
           });
         }
         const staged = await stageProposalAction({
@@ -3276,9 +3380,13 @@ Deno.serve(async (req) => {
           currency,
           lang,
           userStoredContent,
+          attachmentMetadata,
           memory,
         });
-        return reply(staged.status, staged.body);
+        return reply(staged.status, {
+          ...(staged.body as Record<string, unknown>),
+          ...voiceResponseMeta,
+        });
       }
 
       // Check explicit sale phrase across entire catalog via ai_search_products (H1 + H11)
@@ -3309,6 +3417,7 @@ Deno.serve(async (req) => {
               available: true,
               text: explicitSale.stockError,
               conversationId: cid,
+              ...voiceResponseMeta,
             });
           }
 
@@ -3335,7 +3444,12 @@ Deno.serve(async (req) => {
                 metadata: {},
               },
             ]);
-            return reply(200, { available: true, text: denyPrice, conversationId: cid });
+            return reply(200, {
+              available: true,
+              text: denyPrice,
+              conversationId: cid,
+              ...voiceResponseMeta,
+            });
           }
 
           if (explicitSale.paymentPrompt) {
@@ -3391,6 +3505,7 @@ Deno.serve(async (req) => {
               text: explicitSale.paymentPrompt,
               conversationId: cid,
               needsPaymentMethod: true,
+              ...voiceResponseMeta,
             });
           }
 
@@ -3429,9 +3544,13 @@ Deno.serve(async (req) => {
                 currency,
                 lang,
                 userStoredContent,
+                attachmentMetadata,
                 memory,
               });
-              return reply(staged.status, staged.body);
+              return reply(staged.status, {
+                ...(staged.body as Record<string, unknown>),
+                ...voiceResponseMeta,
+              });
             }
           }
         }
@@ -4132,7 +4251,10 @@ ARCHITECTURE & GROUNDING RULES:
         lang,
         userMessageText: userStoredContent,
       });
-      return reply(res.status, res.body);
+      return reply(res.status, {
+        ...(res.body as Record<string, unknown>),
+        ...voiceResponseMeta,
+      });
     }
 
     // Case B: Staged bulk import preview from chat tool
@@ -4184,6 +4306,7 @@ ARCHITECTURE & GROUNDING RULES:
         text: msgText,
         conversationId: cid,
         importJob: stagedImportPreview,
+        ...voiceResponseMeta,
       });
     }
 
@@ -4204,7 +4327,10 @@ ARCHITECTURE & GROUNDING RULES:
         assistantText: cleanedProse || tAi(lang, 'prompt.confirmAction'),
         memory,
       });
-      return reply(staged.status, staged.body);
+      return reply(staged.status, {
+        ...(staged.body as Record<string, unknown>),
+        ...voiceResponseMeta,
+      });
     }
 
     // Case D: Conversational reply (with optional product cards, payment prompt, or disambiguation quickChoices)
@@ -4297,6 +4423,7 @@ ARCHITECTURE & GROUNDING RULES:
         : {}),
       ...(quickChoices.length > 1 ? { quickChoices } : {}),
       ...(pendingImportModePrompt ? { importModePrompt: pendingImportModePrompt } : {}),
+      ...voiceResponseMeta,
     });
   } catch (err) {
     console.error('cuadralo_ai_error', err);

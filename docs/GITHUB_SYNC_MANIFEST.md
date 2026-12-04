@@ -63,7 +63,15 @@ Note on remote-only file:
 
 ## 5. Verification Summary (Local `/app/applet`)
 
-- **Regression Test Suite (`bun test`)**: `77 pass / 0 fail` across 8 test files (`16,704 expect()` assertions), including 60/60 deterministic AI scenarios and isolated PostgreSQL (PGlite) checks for migrations `20261209000000` and `20261210000000`.
+- **Regression Test Suite (`bun test`)**: `86 pass / 0 fail` across 9 test files (`17,509 expect()` assertions), including:
+  - 60/60 deterministic AI scenarios and isolated PostgreSQL (PGlite) checks for migrations `20261209000000` and `20261210000000` (`tests/ai_comprehensive_fixes.test.ts`).
+  - Voice & microphone pipeline tests (`tests/voice_microphone.test.ts`) covering real `ffmpeg`-encoded WebM/Opus, MP4/AAC, M4A, and WAV Base64 roundtrips, HTTPS/iframe permission checks, `metadata.json` microphone permission, spoken number parsing, 8-language voice localization, and transcription-first Edge Function routing.
+- **Additional Voice Fix Files**:
+  - `metadata.json` (`requestFramePermissions: ["microphone"]`)
+  - `src/services/audioRecorderService.ts`
+  - `src/services/supabaseStorageService.ts`
+  - `supabase/migrations/20261211000000_ai_audio_attachment_mime_types.sql`
+  - `tests/voice_microphone.test.ts`
 - **Reconciled P0 Files**:
   - `supabase/tests/p0_04_legacy.sql` (`sha256: cca9aed09cdcca79ac8791e043a986976233d5355223eaff1f2d6f8d115addf9`)
   - `tests/concurrent-sales.py` (`sha256: d6f9ade27a36c2306ba7ff81f42e4d9e1f0345a04381fca5348e506f99467fef`)
@@ -78,24 +86,14 @@ Choose either option:
    - Click **Save to GitHub** in the Google AI Studio toolbar and push to `novacodetech2026/cuadralo-automation` (`main` or a PR branch such as `fix/ai-stabilization-sync`).
    - Because commits `d34a862a9625`, `f107fb63d847`, and `23aad0003439` are already reconciled in this workspace, no recent remote changes will be lost.
 2. **Manual Git Push from Clean Export**:
-   - Export the app via **Download app** (or extract the sanitized export archive without `.env`/`node_modules`) into a fresh clone of `novacodetech2026/cuadralo-automation` on `main` (`23aad0003439`):
-     ```bash
-     git clone https://github.com/novacodetech2026/cuadralo-automation.git
-     cd cuadralo-automation
-     git checkout -b fix/ai-stabilization-sync
-     # Copy the 6 new files + 19 modified files + docs/GITHUB_SYNC_MANIFEST.md
-     git status
-     git add -A
-     git commit -m "fix(ai): sync H1-H12 and FIX 01-09 stabilization with migrations and tests"
-     git push -u origin fix/ai-stabilization-sync
-     ```
-   - Open a PR or merge cleanly into `main` (never `git push --force`).
+   - Export the app via **Download app** into a fresh clone of `novacodetech2026/cuadralo-automation` on `main` (`23aad0003439`), commit, and push without `--force`.
 
 ### Step B — Apply Migrations & Deploy Edge Function to Supabase (`xtumewhjfajrwgadzysi`)
-Once GitHub `main` contains both SQL migrations and the updated `supabase/functions/cuadralo-ai/` directory:
+Once GitHub `main` contains all SQL migrations and the updated `supabase/functions/cuadralo-ai/` directory:
 
 1. Apply migrations in chronological order:
    - `20261209000000_ai_memory_search_restore_and_rbac.sql`
    - `20261210000000_ai_stabilization_security_and_idempotency.sql`
+   - `20261211000000_ai_audio_attachment_mime_types.sql`
 2. Redeploy Edge Function `cuadralo-ai` (including `index.ts`, `nlu.ts`, `memory.ts`, `i18n.ts`).
-3. Verify live RPCs (`ai_search_products`, `ai_list_products`, `complete_owner_pin_ai_action`), `ai_conversations.memory`, and run FIX 10 end-to-end verification against Supabase.
+3. Verify live RPCs (`ai_search_products`, `ai_list_products`, `complete_owner_pin_ai_action`), `ai_conversations.memory`, and run a live browser microphone + `gpt-4o-mini-transcribe` test over HTTPS.

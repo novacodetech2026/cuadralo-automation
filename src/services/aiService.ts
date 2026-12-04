@@ -1,5 +1,6 @@
 import { getActiveLanguage, i18n } from '../i18n';
 import { supabase } from '../lib/supabaseClient';
+import { blobToBase64, normalizeAudioMimeType } from './audioRecorderService';
 import type {
   AIActionCardStatus,
   AIActionKind,
@@ -80,6 +81,8 @@ export interface AISendMessageResult {
     kind: AIActionKind;
     mutatedDomains: AIMutatedDomain[];
   };
+  transcription?: string;
+  detectedLanguage?: string;
 }
 
 export interface VisualProductMatch {
@@ -251,7 +254,7 @@ class UnconnectedAIService implements AIService {
   }
 }
 
-function mapInvokeError(error: unknown): AISendMessageResult {
+function mapInvokeError(error: unknown, hasAudio = false): AISendMessageResult {
   const status = (error as { context?: { status?: number } }).context?.status;
   if (status === 401) {
     return { available: false, text: i18n.t('errors.authRequired') };
@@ -259,7 +262,77 @@ function mapInvokeError(error: unknown): AISendMessageResult {
   if (status === 403) {
     return { available: false, text: i18n.t('errors.forbiddenBusiness') };
   }
+  if (hasAudio && status === 415) {
+    return { available: false, text: i18n.t('ai.voice.unsupportedFormat') };
+  }
+  if (hasAudio && status === 422) {
+    return { available: false, text: i18n.t('ai.voice.emptyRecording') };
+  }
+  if (hasAudio && (status === 502 || status === 503 || status === 504)) {
+    return { available: false, text: i18n.t('ai.voice.transcriptionFailed') };
+  }
   return { available: false, text: i18n.t('ai.errorFallback') };
+}
+
+export async function serializeAttachmentForAI(
+  a: AIAttachment,
+  businessId: string
+): Promise<{ name: string; mime: string; storagePath?: string; data?: string }> {
+  const isAudio = a.type === 'audio' || (a.mimeType || '').toLowerCase().startsWith('audio/');
+  const normalizedMime = isAudio
+    ? normalizeAudioMimeType(a.mimeType, a.fileName)
+    : (a.mimeType || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+
+  let validStoragePath: string | undefined;
+  if (a.storagePath && a.isPersisted) {
+    const prefix = businessId + '/ai/';
+    if (!a.storagePath.startsWith(prefix)) {
+      throw new Error(i18n.t('errors.forbiddenBusiness'));
+    }
+    validStoragePath = a.storagePath;
+    // Non-audio persisted attachments can be downloaded server-side from Storage
+    if (!isAudio) {
+      return { name: a.fileName, mime: normalizedMime, storagePath: validStoragePath };
+    }
+  }
+
+  // For audio (or non-persisted attachments), convert directly to Base64 so
+  // transcription never fails due to Storage latency or MIME-header quirks.
+  let blob: Blob | null = a.blob ?? null;
+  if (!blob) {
+    const url = a.localUrl || a.url;
+    if (url && /^(blob:|data:)/.test(url)) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(isAudio ? i18n.t('ai.voice.emptyRecording') : i18n.t('ai.errorFallback'));
+      }
+      blob = await response.blob();
+    } else if (validStoragePath) {
+      // Persisted audio without local blob (e.g. retry from history): let Edge Function fetch from Storage
+      return { name: a.fileName, mime: normalizedMime, storagePath: validStoragePath };
+    } else {
+      throw new Error(isAudio ? i18n.t('ai.voice.emptyRecording') : i18n.t('ai.errorFallback'));
+    }
+  }
+
+  if (blob.size === 0) {
+    throw new Error(isAudio ? i18n.t('ai.voice.emptyRecording') : i18n.t('ai.errorFallback'));
+  }
+  if (blob.size > 10000000) {
+    throw new Error(i18n.t('ai.attachmentMaxError'));
+  }
+
+  const data = await blobToBase64(blob);
+  const resolvedMime = isAudio
+    ? normalizeAudioMimeType(a.mimeType || blob.type, a.fileName)
+    : (a.mimeType || blob.type || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+
+  return {
+    name: a.fileName,
+    mime: resolvedMime,
+    data,
+    ...(validStoragePath ? { storagePath: validStoragePath } : {}),
+  };
 }
 
 class SupabaseAIService extends UnconnectedAIService implements AIService {
@@ -279,31 +352,12 @@ class SupabaseAIService extends UnconnectedAIService implements AIService {
       return { available: false, text: i18n.t('errors.authRequired') };
     }
 
+    const hasAudio = payload.attachments.some(
+      (a) => a.type === 'audio' || (a.mimeType || '').toLowerCase().startsWith('audio/')
+    );
+
     const attachments = await Promise.all(
-      payload.attachments.map(async (a) => {
-        let blob: Blob;
-        if (a.storagePath && a.isPersisted) {
-          const prefix = businessId + '/ai/';
-          if (!a.storagePath.startsWith(prefix)) throw new Error(i18n.t('errors.forbiddenBusiness'));
-          return { name: a.fileName, mime: a.mimeType || 'application/octet-stream', storagePath: a.storagePath };
-        } else {
-          const url=a.localUrl || a.url;
-          if(!url || !/^(blob:|data:)/.test(url)) throw new Error(i18n.t('ai.errorFallback'));
-          const response=await fetch(url);
-          if(!response.ok) throw new Error(i18n.t('ai.errorFallback'));
-          blob=await response.blob();
-        }
-        if (blob.size > 10000000) {
-          throw new Error(i18n.t('ai.attachmentMaxError'));
-        }
-        const data = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = reject;
-          reader.onload = () => resolve(String(reader.result).split(',')[1]);
-          reader.readAsDataURL(blob);
-        });
-        return { name: a.fileName, mime: a.mimeType || blob.type, data };
-      })
+      payload.attachments.map((a) => serializeAttachmentForAI(a, businessId))
     );
 
     const { data, error } = await supabase.functions.invoke<AISendMessageResult>(
@@ -320,13 +374,28 @@ class SupabaseAIService extends UnconnectedAIService implements AIService {
     );
 
     if (error) {
-      const context=(error as {context?: Response}).context;
-      if(context instanceof Response && [400,413,415,422,502].includes(context.status)){try{const body=await context.clone().json();if(typeof body.error==='string')return {available:false,text:body.error};}catch{/* fallback */}}
-      return mapInvokeError(error);
+      const context = (error as { context?: Response }).context;
+      if (
+        context instanceof Response &&
+        [400, 413, 415, 422, 502, 503, 504].includes(context.status)
+      ) {
+        try {
+          const body = await context.clone().json();
+          if (typeof body.error === 'string' && body.error.trim()) {
+            return { available: false, text: body.error };
+          }
+        } catch {
+          /* fallback to status mapping */
+        }
+      }
+      return mapInvokeError(error, hasAudio);
     }
 
     if (!data?.available || typeof data.text !== 'string') {
-      return { available: false, text: i18n.t('ai.errorFallback') };
+      return {
+        available: false,
+        text: hasAudio ? i18n.t('ai.voice.transcriptionFailed') : i18n.t('ai.errorFallback'),
+      };
     }
     return data;
   }

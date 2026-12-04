@@ -23,58 +23,58 @@ const LANG_SIGNAL_SPECS: LangSignalSpec[] = [
   {
     lang: 'es',
     strong:
-      /[¿¡ñ]|\b(cu[aá]ntos|cu[aá]ntas|cu[aá]nto|mu[eé]strame|c[aá]mbiale|c[aá]mbialo|en\s+efectivo|por\s+favor|acabo\s+de|m[aá]s\s+de|menos\s+de|que\s+cuestan|en\s+inventario)\b/gi,
+      /[¿¡ñ]|\b(cu[aá]ntos|cu[aá]ntas|cu[aá]nto|mu[eé]strame|c[aá]mbiale|c[aá]mbialo|en\s+efectivo|por\s+favor|acabo\s+de|m[aá]s\s+de|menos\s+de|que\s+cuestan|en\s+inventario|llamado|llamada)\b/gi,
     medium:
-      /\b(vend[ií]|venta|ventas|tengo|tienes|tenemos|cuesta|cuestan|inventario|producto|productos|gasto|gastos|gast[eé]|cambia|cambiar|precio|precios|efectivo|transferencia|tarjeta|elimina|eliminar|archiva|archivar|restaura|restaurar|agrega|agregar|a[nñ]ade|confirmar|confirma|cancelar|cancela|gracias|pesos|unidades|disponibles|existencias|quedan|ese|esta|este)\b/gi,
+      /\b(vend[ií]|venta|ventas|tengo|tienes|tenemos|cuesta|cuestan|inventario|producto|productos|gasto|gastos|gast[eé]|cambia|cambiar|precio|precios|efectivo|transferencia|tarjeta|elimina|eliminar|archiva|archivar|restaura|restaurar|agrega|agregar|a[nñ]ade|crea|crear|confirmar|confirma|cancelar|cancela|gracias|pesos|unidades|disponibles|existencias|quedan|ese|esta|este)\b/gi,
   },
   {
     lang: 'en',
     strong:
-      /\b(how\s+many|how\s+much|do\s+i\s+have|show\s+me|in\s+stock|out\s+of\s+stock|change\s+the\s+price|update\s+price|just\s+archived|please|thank\s+you|go\s+ahead)\b/gi,
+      /\b(how\s+many|how\s+much|do\s+i\s+have|show\s+me|in\s+stock|out\s+of\s+stock|change\s+the\s+price|update\s+price|just\s+archived|please|thank\s+you|go\s+ahead|create\s+a\s+product)\b/gi,
     medium:
-      /\b(sold|sell|inventory|product|products|expense|expenses|price|prices|cash|transfer|card|delete|archive|archived|restore|confirm|cancel|thanks|units|remaining|cheaper|under|over|cost|costs|change|update|its|that|this|the|have|with)\b/gi,
+      /\b(sold|sell|inventory|product|products|expense|expenses|price|prices|cash|transfer|card|delete|archive|archived|restore|confirm|cancel|thanks|units|remaining|cheaper|under|over|cost|costs|change|update|create|called|named|its|that|this|the|have|with)\b/gi,
   },
   {
     lang: 'pt',
     strong:
-      /[ãõç]|\b(quantos|quantas|quanto\s+custa|no\s+estoque|em\s+estoque|pode\s+confirmar|muda\s+o\s+pre[cç]o|acabei\s+de)\b/gi,
+      /[ãõç]|\b(quantos|quantas|quanto\s+custa|no\s+estoque|em\s+estoque|pode\s+confirmar|muda\s+o\s+pre[cç]o|acabei\s+de|cria\s+um\s+produto)\b/gi,
     medium:
-      /\b(vendi|vendas|tenho|temos|estoque|produto|produtos|despesa|despesas|altera|alterar|mudar|pre[cç]o|pre[cç]os|dinheiro|transfer[eê]ncia|cart[aã]o|excluir|arquivar|restaurar|adicionar|obrigado|obrigada|perfeito|unidades|menos|mais|esse|este|isso)\b/gi,
+      /\b(vendi|vendas|tenho|temos|estoque|produto|produtos|despesa|despesas|altera|alterar|mudar|pre[cç]o|pre[cç]os|dinheiro|transfer[eê]ncia|cart[aã]o|excluir|arquivar|restaurar|adicionar|criar|chamado|obrigado|obrigada|perfeito|unidades|menos|mais|esse|este|isso)\b/gi,
   },
   {
     lang: 'fr',
     strong:
-      /\b(combien\s+de|ai-je|est-ce|dans\s+le\s+stock|s'il\s+vous\s+pla[iî]t|d'accord|je\s+viens\s+d'archiver|changer\s+le\s+prix|en\s+esp[eè]ces)\b/gi,
+      /\b(combien\s+de|ai-je|est-ce|dans\s+le\s+stock|s'il\s+vous\s+pla[iî]t|d'accord|je\s+viens\s+d'archiver|changer\s+le\s+prix|en\s+esp[eè]ces|cr[eé]er\s+un\s+produit)\b/gi,
     medium:
-      /\b(vendu|vendus|produit|produits|d[eé]pense|d[eé]penses|combien|modifier|prix|esp[eè]ces|virement|carte|supprimer|archiver|archiv[eé]|restaurer|ajouter|confirmer|annuler|merci|marteaux|marteau|unit[eé]s|moins|plus|cette|cet|ce|avec|pour)\b/gi,
+      /\b(vendu|vendus|produit|produits|d[eé]pense|d[eé]penses|combien|modifier|prix|esp[eè]ces|virement|carte|supprimer|archiver|archiv[eé]|restaurer|ajouter|cr[eé]er|appel[eé]|confirmer|annuler|merci|marteaux|marteau|unit[eé]s|moins|plus|cette|cet|ce|avec|pour)\b/gi,
   },
   {
     lang: 'it',
     strong:
-      /\b(quanti|quante|quanto\s+costa|in\s+magazzino|cambia\s+il\s+prezzo|per\s+favore|va\s+bene|appena\s+archiviato|in\s+contanti)\b/gi,
+      /\b(quanti|quante|quanto\s+costa|in\s+magazzino|cambia\s+il\s+prezzo|per\s+favore|va\s+bene|appena\s+archiviato|in\s+contanti|crea\s+un\s+prodotto)\b/gi,
     medium:
-      /\b(venduto|venduti|magazzino|prodotto|prodotti|spesa|spese|prezzo|prezzi|contanti|bonifico|carta|elimina|archivia|archiviato|ripristina|aggiungi|conferma|annulla|grazie|martelli|martello|unit[aà]|meno|questo|quello|ho|abbiamo)\b/gi,
+      /\b(venduto|venduti|magazzino|prodotto|prodotti|spesa|spese|prezzo|prezzi|contanti|bonifico|carta|elimina|archivia|archiviato|ripristina|aggiungi|creare|chiamato|conferma|annulla|grazie|martelli|martello|unit[aà]|meno|questo|quello|ho|abbiamo)\b/gi,
   },
   {
     lang: 'de',
     strong:
-      /[ßäöü]|\b(wie\s+viele|wie\s+viel|auf\s+lager|habe\s+ich|hab\s+ich|preis\s+[aä]ndern|bitte\s+best[aä]tigen|gerade\s+archiviert)\b/gi,
+      /[ßäöü]|\b(wie\s+viele|wie\s+viel|auf\s+lager|habe\s+ich|hab\s+ich|preis\s+[aä]ndern|bitte\s+best[aä]tigen|gerade\s+archiviert|neues\s+produkt)\b/gi,
     medium:
-      /\b(verkauft|lager|bestand|produkt|produkte|ausgabe|ausgaben|[aä]ndere|[aä]ndern|preis|preise|bargeld|[uü]berweisung|karte|l[oö]schen|archivieren|wiederherstellen|hinzuf[uü]gen|best[aä]tigen|abbrechen|danke|h[aä]mmer|hammer|st[uü]ck|weniger|ich|habe|mein|dieses)\b/gi,
+      /\b(verkauft|lager|bestand|produkt|produkte|ausgabe|ausgaben|[aä]ndere|[aä]ndern|preis|preise|bargeld|[uü]berweisung|karte|l[oö]schen|archivieren|wiederherstellen|hinzuf[uü]gen|erstelle|erstellen|namens|best[aä]tigen|abbrechen|danke|h[aä]mmer|hammer|st[uü]ck|weniger|ich|habe|mein|dieses)\b/gi,
   },
   {
     lang: 'nl',
     strong:
-      /\b(hoeveel|op\s+voorraad|heb\s+ik|prijs\s+wijzigen|alsjeblieft|net\s+gearchiveerd|met\s+contant)\b/gi,
+      /\b(hoeveel|op\s+voorraad|heb\s+ik|prijs\s+wijzigen|alsjeblieft|net\s+gearchiveerd|met\s+contant|nieuw\s+product)\b/gi,
     medium:
-      /\b(verkocht|voorraad|artikel|producten|uitgave|uitgaven|wijzig|wijzigen|prijs|prijzen|contant|overboeking|kaart|verwijder|verwijderen|archiveren|herstel|herstellen|toevoegen|bevestig|bevestigen|annuleer|annuleren|bedankt|hamers|hamer|stuks|minder|ik|heb|deze|dat)\b/gi,
+      /\b(verkocht|voorraad|artikel|producten|uitgave|uitgaven|wijzig|wijzigen|prijs|prijzen|contant|overboeking|kaart|verwijder|verwijderen|archiveren|herstel|herstellen|toevoegen|maak|genaamd|bevestig|bevestigen|annuleer|annuleren|bedankt|hamers|hamer|stuks|minder|ik|heb|deze|dat)\b/gi,
   },
   {
     lang: 'ht',
     strong:
-      /\b(konbyen|nan\s+stok|mwen\s+genyen|mwen\s+vann|lajan\s+kach|chanje\s+pri|f[eè]k\s+achive|tanpri)\b/gi,
+      /\b(konbyen|nan\s+stok|mwen\s+genyen|mwen\s+vann|lajan\s+kach|chanje\s+pri|f[eè]k\s+achive|tanpri|kreye\s+yon\s+pwodwi)\b/gi,
     medium:
-      /\b(mwen|genyen|vann|pri|pwodwi|envant[eè]|depans|k[oò]b|ajoute|chanje|efase|retire|achive|restore|transf[eè]|kat|m[eè]si|dak[oò]|anile|konfime|mato|mwens|sa\s+a|yo)\b/gi,
+      /\b(mwen|genyen|vann|pri|pwodwi|envant[eè]|depans|k[oò]b|ajoute|chanje|efase|retire|achive|restore|kreye|rele|transf[eè]|kat|m[eè]si|dak[oò]|anile|konfime|mato|mwens|sa\s+a|yo)\b/gi,
   },
 ];
 
@@ -307,6 +307,10 @@ const DICTIONARY: Record<SupportedLang, Record<string, string>> = {
     'error.updatedCard': 'Actualicé los detalles. Revisa la tarjeta y confirma cuando quieras.',
     'error.importCancelled': 'Cancelé la importación. No se modificó el inventario.',
     'error.importEmpty': 'No encontré filas válidas de productos en ese archivo. Verifica que incluya al menos nombre y cantidad.',
+    'error.audioEmpty': 'La grabación está vacía. Habla cerca del micrófono e inténtalo nuevamente.',
+    'error.audioFormatUnsupported': 'El formato de audio no es compatible. Usa WebM, Opus, MP4, M4A, MP3, WAV u OGG.',
+    'error.audioTranscriptionFailed': 'No pudimos transcribir la nota de voz en este momento. Puedes reintentar el envío.',
+    'error.audioInaudible': 'No detectamos voz clara en la grabación. Intenta grabar nuevamente en un lugar con menos ruido.',
     // Executed confirmations
     'executed.sale.single': '¡Listo! Registré tu venta de {qty} {name} por {total} en {payment}.{stockNote}',
     'executed.sale.multi': '¡Listo! Registré tu venta ({summary}) por {total} en {payment}. Tu inventario quedó actualizado.',
@@ -402,6 +406,10 @@ const DICTIONARY: Record<SupportedLang, Record<string, string>> = {
     'error.updatedCard': 'I updated the details. Review the card and confirm whenever you are ready.',
     'error.importCancelled': 'Import cancelled. Inventory was not modified.',
     'error.importEmpty': 'I did not find valid product rows in that file. Make sure it includes at least name and quantity.',
+    'error.audioEmpty': 'The voice recording is empty. Speak near the microphone and try again.',
+    'error.audioFormatUnsupported': 'Unsupported audio format. Please use WebM, Opus, MP4, M4A, MP3, WAV, or OGG.',
+    'error.audioTranscriptionFailed': 'We could not transcribe your voice note right now. You can retry sending it.',
+    'error.audioInaudible': 'No clear speech was detected in the recording. Please try recording again.',
     'executed.sale.single': 'Done! Recorded your sale of {qty} {name} for {total} via {payment}.{stockNote}',
     'executed.sale.multi': 'Done! Recorded your sale ({summary}) for {total} via {payment}. Inventory has been updated.',
     'executed.sale.stockSingle': ' You now have {remaining} units available.',
@@ -496,6 +504,10 @@ const DICTIONARY: Record<SupportedLang, Record<string, string>> = {
     'error.updatedCard': 'Atualizei os detalhes. Revise o cartão e confirme quando quiser.',
     'error.importCancelled': 'Importação cancelada. O estoque não foi alterado.',
     'error.importEmpty': 'Não encontrei linhas válidas de produtos nesse arquivo. Verifique se há pelo menos nome e quantidade.',
+    'error.audioEmpty': 'A gravação de voz está vazia. Fale perto do microfone e tente novamente.',
+    'error.audioFormatUnsupported': 'Formato de áudio incompatível. Use WebM, Opus, MP4, M4A, MP3, WAV ou OGG.',
+    'error.audioTranscriptionFailed': 'Não foi possível transcrever sua nota de voz agora. Você pode tentar reenviar.',
+    'error.audioInaudible': 'Não detectamos voz clara na gravação. Tente gravar novamente.',
     'executed.sale.single': 'Pronto! Registrei sua venda de {qty} {name} por {total} em {payment}.{stockNote}',
     'executed.sale.multi': 'Pronto! Registrei sua venda ({summary}) por {total} em {payment}. O estoque foi atualizado.',
     'executed.sale.stockSingle': ' Agora você tem {remaining} unidades disponíveis.',
@@ -590,6 +602,10 @@ const DICTIONARY: Record<SupportedLang, Record<string, string>> = {
     'error.updatedCard': 'J’ai mis à jour les détails. Vérifiez la carte et confirmez quand vous êtes prêt.',
     'error.importCancelled': 'Importation annulée. L’inventaire n’a pas été modifié.',
     'error.importEmpty': 'Aucune ligne produit valide trouvée dans ce fichier. Vérifiez qu’il contient au moins nom et quantité.',
+    'error.audioEmpty': 'L’enregistrement vocal est vide. Parlez près du microphone et réessayez.',
+    'error.audioFormatUnsupported': 'Format audio non pris en charge. Utilisez WebM, Opus, MP4, M4A, MP3, WAV ou OGG.',
+    'error.audioTranscriptionFailed': 'Impossible de transcrire la note vocale pour le moment. Vous pouvez réessayer l’envoi.',
+    'error.audioInaudible': 'Aucune voix claire n’a été détectée dans l’enregistrement. Veuillez réessayer.',
     'executed.sale.single': 'C’est fait ! Vente enregistrée : {qty} {name} pour {total} par {payment}.{stockNote}',
     'executed.sale.multi': 'C’est fait ! Vente enregistrée ({summary}) pour {total} par {payment}. Stock mis à jour.',
     'executed.sale.stockSingle': ' Il reste maintenant {remaining} unités disponibles.',
@@ -684,6 +700,10 @@ const DICTIONARY: Record<SupportedLang, Record<string, string>> = {
     'error.updatedCard': 'Ho aggiornato i dettagli. Controlla la scheda e conferma quando sei pronto.',
     'error.importCancelled': 'Importazione annullata. Il magazzino non è stato modificato.',
     'error.importEmpty': 'Nessuna riga prodotto valida trovata nel file. Assicurati che contenga almeno nome e quantità.',
+    'error.audioEmpty': 'La registrazione vocale è vuota. Parla vicino al microfono e riprova.',
+    'error.audioFormatUnsupported': 'Formato audio non supportato. Usa WebM, Opus, MP4, M4A, MP3, WAV o OGG.',
+    'error.audioTranscriptionFailed': 'Impossibile trascrivere la nota vocale in questo momento. Puoi riprovare a inviarla.',
+    'error.audioInaudible': 'Non è stata rilevata alcuna voce chiara nella registrazione. Riprova a registrare.',
     'executed.sale.single': 'Fatto! Vendita registrata: {qty} {name} per {total} con {payment}.{stockNote}',
     'executed.sale.multi': 'Fatto! Vendita registrata ({summary}) per {total} con {payment}. Magazzino aggiornato.',
     'executed.sale.stockSingle': ' Ora hai {remaining} unità disponibili.',
@@ -778,6 +798,10 @@ const DICTIONARY: Record<SupportedLang, Record<string, string>> = {
     'error.updatedCard': 'Details aktualisiert. Prüfe die Karte und bestätige, wenn du bereit bist.',
     'error.importCancelled': 'Import abgebrochen. Der Bestand wurde nicht geändert.',
     'error.importEmpty': 'Keine gültigen Produktzeilen in der Datei gefunden. Mindestens Name und Menge sind erforderlich.',
+    'error.audioEmpty': 'Die Sprachaufnahme ist leer. Sprich näher am Mikrofon und versuche es erneut.',
+    'error.audioFormatUnsupported': 'Audioformat wird nicht unterstützt. Bitte verwende WebM, Opus, MP4, M4A, MP3, WAV oder OGG.',
+    'error.audioTranscriptionFailed': 'Die Sprachnachricht konnte gerade nicht transkribiert werden. Du kannst das Senden wiederholen.',
+    'error.audioInaudible': 'In der Aufnahme wurde keine deutliche Sprache erkannt. Bitte nimm sie erneut auf.',
     'executed.sale.single': 'Erledigt! Verkauf von {qty} {name} über {total} per {payment} erfasst.{stockNote}',
     'executed.sale.multi': 'Erledigt! Verkauf ({summary}) über {total} per {payment} erfasst. Bestand aktualisiert.',
     'executed.sale.stockSingle': ' Aktuell verfügbar: {remaining} Einheiten.',
@@ -872,6 +896,10 @@ const DICTIONARY: Record<SupportedLang, Record<string, string>> = {
     'error.updatedCard': 'Gegevens bijgewerkt. Controleer de kaart en bevestig wanneer je klaar bent.',
     'error.importCancelled': 'Import geannuleerd. De voorraad is niet gewijzigd.',
     'error.importEmpty': 'Geen geldige productrijen gevonden in dat bestand. Zorg dat naam en aantal aanwezig zijn.',
+    'error.audioEmpty': 'De spraakopname is leeg. Spreek dichter bij de microfoon en probeer het opnieuw.',
+    'error.audioFormatUnsupported': 'Niet-ondersteund audioformaat. Gebruik WebM, Opus, MP4, M4A, MP3, WAV of OGG.',
+    'error.audioTranscriptionFailed': 'We konden je spraakbericht nu niet transcriberen. Je kunt het opnieuw proberen te verzenden.',
+    'error.audioInaudible': 'Er is geen duidelijke spraak gedetecteerd in de opname. Probeer opnieuw op te nemen.',
     'executed.sale.single': 'Klaar! Verkoop van {qty} {name} voor {total} via {payment} geregistreerd.{stockNote}',
     'executed.sale.multi': 'Klaar! Verkoop ({summary}) voor {total} via {payment} geregistreerd. Voorraad bijgewerkt.',
     'executed.sale.stockSingle': ' Je hebt nu {remaining} stuks beschikbaar.',
@@ -966,6 +994,10 @@ const DICTIONARY: Record<SupportedLang, Record<string, string>> = {
     'error.updatedCard': 'Mwen mete detay yo ajou. Verifye kat la epi konfime lè w pare.',
     'error.importCancelled': 'Enpòtasyon anile. Envantè a pa chanje.',
     'error.importEmpty': 'Mwen pa jwenn liy pwodwi valab nan fichye sa a. Verifye li gen omwen non ak kantite.',
+    'error.audioEmpty': 'Anrejistreman vwa a vid. Pale pi pre mikwofòn nan epi eseye ankò.',
+    'error.audioFormatUnsupported': 'Fòma odyo sa a pa konpatib. Sèvi ak WebM, Opus, MP4, M4A, MP3, WAV oswa OGG.',
+    'error.audioTranscriptionFailed': 'Nou pa t kapab transkri nòt vwa a kounye a. Ou ka eseye voye l ankò.',
+    'error.audioInaudible': 'Nou pa detekte vwa klè nan anrejistreman an. Tanpri eseye anrejistre ankò.',
     'executed.sale.single': 'Fini! Mwen anrejistre lavant {qty} {name} pou {total} ak {payment}.{stockNote}',
     'executed.sale.multi': 'Fini! Mwen anrejistre lavant ou ({summary}) pou {total} ak {payment}. Envantè a mete ajou.',
     'executed.sale.stockSingle': ' Kounye a ou gen {remaining} inite disponib.',

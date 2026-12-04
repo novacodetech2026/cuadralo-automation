@@ -50,10 +50,80 @@ export function validateProductImageFile(file: File): string | null {
   return null;
 }
 
+const AUDIO_EXT_TO_MIME: Record<string, string> = {
+  webm: 'audio/webm',
+  mp4: 'audio/mp4',
+  m4a: 'audio/mp4',
+  aac: 'audio/mp4',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  mp3: 'audio/mpeg',
+  mpeg: 'audio/mpeg',
+  wav: 'audio/wav',
+  flac: 'audio/flac',
+};
+
+export function normalizeAttachmentMimeType(file: File): string {
+  const rawBase = (file.type || '').split(';')[0].trim().toLowerCase();
+  if (rawBase === 'audio/webm' || rawBase === 'video/webm') return 'audio/webm';
+  if (
+    rawBase === 'audio/mp4' ||
+    rawBase === 'audio/m4a' ||
+    rawBase === 'audio/x-m4a' ||
+    rawBase === 'audio/aac' ||
+    rawBase === 'audio/x-aac'
+  ) {
+    return 'audio/mp4';
+  }
+  if (rawBase === 'audio/ogg' || rawBase === 'audio/opus') return 'audio/ogg';
+  if (rawBase === 'audio/mpeg' || rawBase === 'audio/mp3') return 'audio/mpeg';
+  if (rawBase === 'audio/wav' || rawBase === 'audio/x-wav' || rawBase === 'audio/wave') {
+    return 'audio/wav';
+  }
+  if (rawBase === 'audio/flac') return 'audio/flac';
+  if (!rawBase || rawBase === 'application/octet-stream') {
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (ext && AUDIO_EXT_TO_MIME[ext]) return AUDIO_EXT_TO_MIME[ext];
+  }
+  return rawBase;
+}
+
+const ALLOWED_AI_ATTACHMENT_MIMES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'application/pdf',
+  'text/plain',
+  'text/csv',
+  'audio/webm',
+  'audio/mp4',
+  'audio/mpeg',
+  'audio/wav',
+  'audio/ogg',
+  'audio/flac',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/msword',
+]);
+
 export function validateAIAttachmentFile(file: File): string | null {
-  const mime=file.type.split(';')[0].toLowerCase();
-  if (!['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain','text/csv','audio/webm','audio/mp4','audio/mpeg','audio/wav','audio/ogg','audio/x-m4a','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword'].includes(mime)) return 'Formato no compatible. Usa PDF, Excel, Word, CSV, TXT, JPG, PNG, WEBP o audio compatible.';
-  if (file.size === 0) return 'El archivo está vacío.';
+  const mime = normalizeAttachmentMimeType(file);
+  if (!ALLOWED_AI_ATTACHMENT_MIMES.has(mime)) {
+    return mime.startsWith('audio/')
+      ? i18n.t('ai.voice.unsupportedFormat')
+      : i18n.t('ai.voice.unsupportedFileFormat', {
+          defaultValue:
+            'Formato no compatible. Usa PDF, Excel, Word, CSV, TXT, JPG, PNG, WEBP o audio compatible.',
+        });
+  }
+  if (file.size === 0) {
+    return mime.startsWith('audio/')
+      ? i18n.t('ai.voice.emptyRecording')
+      : i18n.t('ai.voice.emptyFile', { defaultValue: 'El archivo está vacío.' });
+  }
   if (file.size > MAX_AI_ATTACHMENT_BYTES) {
     return i18n.t('ai.attachmentMaxError');
   }
@@ -61,10 +131,15 @@ export function validateAIAttachmentFile(file: File): string | null {
 }
 
 function getSafeExtension(file: File, overrideMime?: string): string {
-  const mime = (overrideMime || file.type || '').toLowerCase();
+  const mime = (overrideMime || file.type || '').split(';')[0].trim().toLowerCase();
   if (mime === 'image/jpeg' || mime === 'image/jpg') return 'jpg';
   if (mime === 'image/png') return 'png';
   if (mime === 'image/webp') return 'webp';
+  if (mime === 'audio/webm') return 'webm';
+  if (mime === 'audio/mp4' || mime === 'audio/m4a' || mime === 'audio/x-m4a') return 'm4a';
+  if (mime === 'audio/ogg' || mime === 'audio/opus') return 'ogg';
+  if (mime === 'audio/mpeg' || mime === 'audio/mp3') return 'mp3';
+  if (mime === 'audio/wav' || mime === 'audio/x-wav') return 'wav';
   const namePart = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (namePart && namePart.length <= 6) return namePart;
   return 'bin';
@@ -360,14 +435,15 @@ export class SupabaseStorageService implements StorageService {
       throw new Error(validationError);
     }
 
+    const normalizedMime = normalizeAttachmentMimeType(file) || 'application/octet-stream';
     const client = requireSupabase();
     const businessId = this.requireBusinessId();
-    const storagePath = `${businessId}/ai/${buildUniqueFileName(file)}`;
+    const storagePath = `${businessId}/ai/${buildUniqueFileName(file, normalizedMime)}`;
 
     const { error: uploadError } = await client.storage
       .from('ai-attachments')
       .upload(storagePath, file, {
-        contentType: file.type || 'application/octet-stream',
+        contentType: normalizedMime,
         upsert: false,
       });
 
@@ -376,12 +452,15 @@ export class SupabaseStorageService implements StorageService {
     }
 
     const signedUrl = await this.getSignedUrl('ai-attachments', storagePath);
-    if (!signedUrl) { await client.storage.from('ai-attachments').remove([storagePath]); throw new Error('No se pudo acceder al archivo adjunto.'); }
+    if (!signedUrl) {
+      await client.storage.from('ai-attachments').remove([storagePath]);
+      throw new Error(i18n.t('ai.errorFallback'));
+    }
 
     return {
       url: signedUrl ?? '',
       storagePath,
-      mimeType: file.type || 'application/octet-stream',
+      mimeType: normalizedMime,
       fileName: file.name,
       size: file.size,
       isPersisted: true,

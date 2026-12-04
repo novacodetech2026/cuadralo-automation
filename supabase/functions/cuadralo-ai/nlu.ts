@@ -1447,6 +1447,163 @@ export interface ExplicitSaleMatch {
   paymentPrompt?: string;
 }
 
+const SPOKEN_NUMBER_WORDS: Record<string, number> = {
+  // Spanish
+  un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7,
+  ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15,
+  dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20,
+  veintiuno: 21, veintiun: 21, veintidos: 22, veintitres: 23, veinticuatro: 24,
+  veinticinco: 25, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60,
+  setenta: 70, ochenta: 80, noventa: 90, cien: 100,
+  // English
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20,
+  thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  // Portuguese
+  um: 1, uma: 1, dois: 2, duas: 2, quatro: 4, sete: 7, oito: 8, nove: 9, dez: 10,
+  onze: 11, doze: 12, treze: 13, quatorze: 14, quinze: 15, dezesseis: 16,
+  dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40,
+  cinquenta: 50,
+  // French
+  une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8, neuf: 9, dix: 10,
+  douze: 12, treize: 13, quatorze: 14, seize: 16, vingt: 20, trente: 30, quarante: 40,
+  cinquante: 50,
+  // Italian
+  due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, dieci: 10,
+  undici: 11, dodici: 12, venti: 20, trenta: 30, quaranta: 40, cinquanta: 50,
+  // German
+  ein: 1, eins: 1, eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, funf: 5, sechs: 6,
+  sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwolf: 12, zwanzig: 20,
+  dreissig: 30, vierzig: 40, funfzig: 50,
+  // Dutch
+  een: 1, twee: 2, vijf: 5, zes: 6, zeven: 7, negen: 9, tien: 10, twaalf: 12,
+  twintig: 20, dertig: 30, veertig: 40, vijftig: 50,
+  // Haitian Creole
+  youn: 1, yon: 1, de: 2, twa: 3, kat: 4, senk: 5, sis: 6, set: 7, uit: 8, nef: 9,
+  dis: 10, douz: 12, ven: 20, trant: 30, karant: 40, senkant: 50,
+};
+
+export function parseSpokenQuantityToken(rawToken: string): number | null {
+  const clean = rawToken
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+  if (!clean) return null;
+  if (/^\d+$/.test(clean)) {
+    const n = Number(clean);
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  }
+  const mapped = SPOKEN_NUMBER_WORDS[clean];
+  return mapped !== undefined ? mapped : null;
+}
+
+export interface ResolvedAudioFormat {
+  canonicalMime: string;
+  uploadMime: string;
+  ext: string;
+}
+
+const AUDIO_MIME_FORMATS: Record<string, ResolvedAudioFormat> = {
+  'audio/webm': { canonicalMime: 'audio/webm', uploadMime: 'audio/webm', ext: 'webm' },
+  'video/webm': { canonicalMime: 'audio/webm', uploadMime: 'audio/webm', ext: 'webm' },
+  'audio/mp4': { canonicalMime: 'audio/mp4', uploadMime: 'audio/mp4', ext: 'm4a' },
+  'video/mp4': { canonicalMime: 'audio/mp4', uploadMime: 'audio/mp4', ext: 'm4a' },
+  'audio/m4a': { canonicalMime: 'audio/mp4', uploadMime: 'audio/mp4', ext: 'm4a' },
+  'audio/x-m4a': { canonicalMime: 'audio/mp4', uploadMime: 'audio/mp4', ext: 'm4a' },
+  'audio/aac': { canonicalMime: 'audio/mp4', uploadMime: 'audio/mp4', ext: 'm4a' },
+  'audio/x-aac': { canonicalMime: 'audio/mp4', uploadMime: 'audio/mp4', ext: 'm4a' },
+  'audio/ogg': { canonicalMime: 'audio/ogg', uploadMime: 'audio/ogg', ext: 'ogg' },
+  'audio/opus': { canonicalMime: 'audio/ogg', uploadMime: 'audio/ogg', ext: 'ogg' },
+  'audio/mpeg': { canonicalMime: 'audio/mpeg', uploadMime: 'audio/mpeg', ext: 'mp3' },
+  'audio/mp3': { canonicalMime: 'audio/mpeg', uploadMime: 'audio/mpeg', ext: 'mp3' },
+  'audio/wav': { canonicalMime: 'audio/wav', uploadMime: 'audio/wav', ext: 'wav' },
+  'audio/x-wav': { canonicalMime: 'audio/wav', uploadMime: 'audio/wav', ext: 'wav' },
+  'audio/wave': { canonicalMime: 'audio/wav', uploadMime: 'audio/wav', ext: 'wav' },
+  'audio/flac': { canonicalMime: 'audio/flac', uploadMime: 'audio/flac', ext: 'flac' },
+};
+
+const AUDIO_EXT_FORMATS: Record<string, ResolvedAudioFormat> = {
+  webm: AUDIO_MIME_FORMATS['audio/webm'],
+  opus: AUDIO_MIME_FORMATS['audio/ogg'],
+  ogg: AUDIO_MIME_FORMATS['audio/ogg'],
+  oga: AUDIO_MIME_FORMATS['audio/ogg'],
+  mp4: AUDIO_MIME_FORMATS['audio/mp4'],
+  m4a: AUDIO_MIME_FORMATS['audio/mp4'],
+  aac: AUDIO_MIME_FORMATS['audio/mp4'],
+  mp3: AUDIO_MIME_FORMATS['audio/mpeg'],
+  mpeg: AUDIO_MIME_FORMATS['audio/mpeg'],
+  wav: AUDIO_MIME_FORMATS['audio/wav'],
+  flac: AUDIO_MIME_FORMATS['audio/flac'],
+};
+
+export function resolveAudioAttachmentFormat(
+  rawMime?: string | null,
+  fileName?: string | null
+): ResolvedAudioFormat | null {
+  const baseMime = String(rawMime || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (baseMime && Object.hasOwn(AUDIO_MIME_FORMATS, baseMime)) {
+    return AUDIO_MIME_FORMATS[baseMime];
+  }
+  const ext = String(fileName || '')
+    .split('.')
+    .pop()
+    ?.trim()
+    .toLowerCase();
+  if (
+    ext &&
+    Object.hasOwn(AUDIO_EXT_FORMATS, ext) &&
+    (!baseMime || baseMime === 'application/octet-stream' || baseMime.startsWith('audio/'))
+  ) {
+    return AUDIO_EXT_FORMATS[ext];
+  }
+  return null;
+}
+
+export function isAudioAttachmentMeta(
+  rawMime?: string | null,
+  fileName?: string | null
+): boolean {
+  const baseMime = String(rawMime || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (baseMime.startsWith('audio/')) return true;
+  return resolveAudioAttachmentFormat(rawMime, fileName) !== null;
+}
+
+export function mergeTranscribedInstruction(
+  typedText: string,
+  transcriptions: string[],
+  hasNonAudioAttachments: boolean
+): string {
+  const cleanTyped = typedText.trim();
+  const cleanVoice = transcriptions
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+
+  if (cleanTyped && cleanVoice) {
+    return `${cleanTyped}\n${cleanVoice}`;
+  }
+  if (cleanVoice) {
+    return cleanVoice;
+  }
+  if (cleanTyped) {
+    return cleanTyped;
+  }
+  if (hasNonAudioAttachments) {
+    return 'Analyze the attached file and summarize its relevant business data. If it contains products or an invoice, extract the items cleanly without modifying inventory until confirmed.';
+  }
+  return '';
+}
+
 export function parseExplicitSaleRequest(
   text: string,
   products: CatalogProduct[],
@@ -1454,11 +1611,12 @@ export function parseExplicitSaleRequest(
 ): ExplicitSaleMatch | null {
   const trimmed = text.trim();
   const match = trimmed.match(
-    /^(?:vend[ií]|vende|vender|dende|sold|sell|vendi|vendu|venduto|verkauft|verkocht|mwen\s+vann|vann)\s+(\d+)\s+(.+)$/i
+    /^(?:vend[ií]|vende|vender|dende|sold|sell|vendi|vendu|venduto|verkauft|verkocht|mwen\s+vann|vann)\s+([^\s]+)\s+(.+)$/i
   );
   if (!match) return null;
 
-  const quantity = Number(match[1]);
+  const quantity = parseSpokenQuantityToken(match[1]);
+  if (quantity === null) return null;
   const paymentMethod = extractPaymentMethodFromText(trimmed);
 
   // Strip trailing payment method phrase across all 8 languages

@@ -252,6 +252,7 @@ interface CuadraloContextValue {
   sendAIMessage: (payload: {
     text?: string;
     attachments: AIAttachment[];
+    preserveOnError?: boolean;
   }) => Promise<void>;
   confirmAIAction: (actionId: string) => Promise<void>;
   cancelAIAction: (actionId: string) => Promise<void>;
@@ -2325,27 +2326,34 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     aiBusyRef.current = true;
     setIsSendingAI(true);
     void loadAIHistory(currentBusiness.id)
-      .then((result) => {
+      .then(async (result) => {
         if (scope !== aiScopeRef.current) return;
         aiConversationRef.current = result.conversationId;
-        setAiMessages(
-          result.messages.map((m) => ({
+        const hydratedMessages: AIMessage[] = await Promise.all(
+          result.messages.map(async (m) => ({
             id: String(m.id),
             role: m.role,
             text: m.content,
-            attachments: (m.attachments || []).map(
-              (a, i): AIAttachment => ({
-                id: `${m.id}-${i}`,
-                type: a.mime.startsWith('image/')
-                  ? 'image'
-                  : a.mime.startsWith('audio/')
-                    ? 'audio'
-                    : 'file',
-                fileName: a.name,
-                mimeType: a.mime,
-                size: a.size,
-                storagePath: a.storagePath,
-                isPersisted: true,
+            attachments: await Promise.all(
+              (m.attachments || []).map(async (a, i): Promise<AIAttachment> => {
+                const isImage = a.mime.startsWith('image/');
+                const isAudio = a.mime.startsWith('audio/');
+                let signedUrl: string | undefined;
+                if ((isAudio || isImage) && a.storagePath) {
+                  signedUrl = await storageService
+                    .getSignedUrl('ai-attachments', a.storagePath)
+                    .catch(() => undefined);
+                }
+                return {
+                  id: `${m.id}-${i}`,
+                  type: isImage ? 'image' : isAudio ? 'audio' : 'file',
+                  url: signedUrl,
+                  fileName: a.name,
+                  mimeType: a.mime,
+                  size: a.size,
+                  storagePath: a.storagePath,
+                  isPersisted: true,
+                };
               })
             ),
             products: m.products,
@@ -2358,6 +2366,8 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
             status: 'sent',
           }))
         );
+        if (scope !== aiScopeRef.current) return;
+        setAiMessages(hydratedMessages);
       })
       .catch(() => {
         if (scope === aiScopeRef.current) {
@@ -2379,9 +2389,11 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     async ({
       text,
       attachments,
+      preserveOnError = false,
     }: {
       text?: string;
       attachments: AIAttachment[];
+      preserveOnError?: boolean;
     }) => {
       const trimmedText = text?.trim() || undefined;
       if ((!trimmedText && attachments.length === 0) || aiBusyRef.current) {
@@ -2437,25 +2449,38 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
           status: result.available ? 'sent' : 'unconnected',
         };
 
-        setAiMessages((prev) => [...prev, assistantMessage]);
+        const transcribedText = result.transcription?.trim();
+        setAiMessages((prev) => [
+          ...prev.map((m) =>
+            m.id === userMessage.id && transcribedText && !m.text
+              ? { ...m, text: transcribedText }
+              : m
+          ),
+          assistantMessage,
+        ]);
       } catch (error) {
         if (scope !== aiScopeRef.current) return;
         const errMessage =
           error instanceof Error && error.message
             ? error.message
             : i18n.t('ai.errorFallback');
-        setAiMessages((prev) => [
-          ...prev.filter((m) => m.id !== userMessage.id),
-          {
-            id: `ai-err-${Date.now() + 1}`,
-            role: 'assistant',
-            text: errMessage,
-            attachments: [],
-            retryPayload: { text: trimmedText, attachments },
-            createdAt: new Date().toISOString(),
-            status: 'error',
-          },
-        ]);
+        if (preserveOnError) {
+          // Recording is preserved in composer preview for immediate retry
+          setAiMessages((prev) => prev.filter((m) => m.id !== userMessage.id));
+        } else {
+          setAiMessages((prev) => [
+            ...prev.filter((m) => m.id !== userMessage.id),
+            {
+              id: `ai-err-${Date.now() + 1}`,
+              role: 'assistant',
+              text: errMessage,
+              attachments: [],
+              retryPayload: { text: trimmedText, attachments },
+              createdAt: new Date().toISOString(),
+              status: 'error',
+            },
+          ]);
+        }
         throw error;
       } finally {
         if (scope === aiScopeRef.current) {

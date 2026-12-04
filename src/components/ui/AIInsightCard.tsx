@@ -28,7 +28,11 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { audioRecorderService } from '../../services/audioRecorderService';
+import {
+  audioRecorderService,
+  getLocalizedAudioError,
+  type RecordedAudioResult,
+} from '../../services/audioRecorderService';
 import { storageService } from '../../services/storageService';
 import type {
   AIAttachment,
@@ -55,6 +59,7 @@ interface AIInsightCardProps {
   onSendMessage: (payload: {
     text?: string;
     attachments: AIAttachment[];
+    preserveOnError?: boolean;
   }) => Promise<void>;
   onConfirmAction?: (actionId: string) => Promise<void>;
   onCancelAction?: (actionId: string) => Promise<void>;
@@ -147,15 +152,52 @@ function AudioClipPlayer({
   src?: string;
   duration?: number;
 }) {
+  const { t } = useTranslation();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [resolvedDuration, setResolvedDuration] = useState<number | undefined>(duration);
+
+  useEffect(() => {
+    setResolvedDuration(duration);
+  }, [duration]);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    const handleEnded = () => setIsPlaying(false);
+    setIsPlaying(false);
+    setElapsedSeconds(0);
+
+    const handleEnded = () => {
+      setIsPlaying(false);
+      setElapsedSeconds(0);
+    };
+    const handlePause = () => setIsPlaying(false);
+    const handlePlay = () => setIsPlaying(true);
+    const handleError = () => setIsPlaying(false);
+    const handleTimeUpdate = () => {
+      setElapsedSeconds(Math.floor(audio.currentTime || 0));
+    };
+    const handleLoadedMetadata = () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setResolvedDuration(Math.max(1, Math.round(audio.duration)));
+      }
+    };
+
     audio.addEventListener('ended', handleEnded);
-    return () => audio.removeEventListener('ended', handleEnded);
+    audio.addEventListener('pause', handlePause);
+    audio.addEventListener('play', handlePlay);
+    audio.addEventListener('error', handleError);
+    audio.addEventListener('timeupdate', handleTimeUpdate);
+    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+    return () => {
+      audio.removeEventListener('ended', handleEnded);
+      audio.removeEventListener('pause', handlePause);
+      audio.removeEventListener('play', handlePlay);
+      audio.removeEventListener('error', handleError);
+      audio.removeEventListener('timeupdate', handleTimeUpdate);
+      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+    };
   }, [src]);
 
   function togglePlayback() {
@@ -165,8 +207,12 @@ function AudioClipPlayer({
       audio.pause();
       setIsPlaying(false);
     } else {
-      void audio.play();
-      setIsPlaying(true);
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          setIsPlaying(false);
+        });
+      }
     }
   }
 
@@ -177,7 +223,7 @@ function AudioClipPlayer({
         type="button"
         disabled={!src}
         onClick={togglePlayback}
-        aria-label={isPlaying ? 'Pause' : 'Play'}
+        aria-label={isPlaying ? t('ai.voice.pausePreview') : t('ai.voice.playPreview')}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2F80ED] text-white hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-50"
       >
         {isPlaying ? (
@@ -187,8 +233,33 @@ function AudioClipPlayer({
         )}
       </button>
       <span className="text-[13px] font-medium text-[#17191C] tabular-nums">
-        {formatDurationSeconds(duration)}
+        {isPlaying && resolvedDuration
+          ? `${formatDurationSeconds(elapsedSeconds)} / ${formatDurationSeconds(resolvedDuration)}`
+          : formatDurationSeconds(resolvedDuration)}
       </span>
+    </div>
+  );
+}
+
+const VOICE_LEVEL_BAR_WEIGHTS = [0.45, 0.78, 1, 0.72, 0.5];
+
+function VoiceActivityBars({ level }: { level: number }) {
+  const clamped = Math.min(1, Math.max(0, level));
+  return (
+    <div
+      className="flex h-4 items-center gap-[3px]"
+      aria-hidden="true"
+    >
+      {VOICE_LEVEL_BAR_WEIGHTS.map((weight, idx) => {
+        const heightPct = Math.round(24 + clamped * weight * 76);
+        return (
+          <span
+            key={idx}
+            className="w-[3px] rounded-full bg-[#E5484D] transition-[height] duration-75"
+            style={{ height: `${heightPct}%` }}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -229,15 +300,11 @@ export function AIInsightCard({
 
   const [voiceState, setVoiceState] = useState<VoiceRecordingState>('idle');
   const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [audioLevel, setAudioLevel] = useState(0);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [recordedAudio, setRecordedAudio] = useState<{
-    blob: Blob;
-    localUrl: string;
-    mimeType: string;
-    durationSeconds: number;
-    size: number;
-    fileName: string;
-  } | null>(null);
+  const [recordedAudio, setRecordedAudio] = useState<RecordedAudioResult | null>(null);
+  const recordedAudioRef = useRef<RecordedAudioResult | null>(null);
+  const voiceSendLockRef = useRef(false);
 
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -245,6 +312,10 @@ export function AIInsightCard({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    recordedAudioRef.current = recordedAudio;
+  }, [recordedAudio]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -277,6 +348,9 @@ export function AIInsightCard({
   useEffect(() => {
     return () => {
       audioRecorderService.cancelRecording();
+      if (recordedAudioRef.current?.localUrl) {
+        URL.revokeObjectURL(recordedAudioRef.current.localUrl);
+      }
     };
   }, []);
 
@@ -344,24 +418,53 @@ export function AIInsightCard({
   }
 
   async function handleStartRecording() {
-    if (isSending || voiceState === 'recording' || voiceState === 'requesting_permission') {
+    if (
+      isSending ||
+      voiceSendLockRef.current ||
+      voiceState === 'recording' ||
+      voiceState === 'requesting_permission' ||
+      voiceState === 'uploading'
+    ) {
       return;
     }
     setMenuOpen(false);
-    if (!audioRecorderService.isSupported()) { setVoiceError(t('ai.microphoneUnavailable',{defaultValue:'El micrófono requiere HTTPS y permisos del navegador. Abre la aplicación fuera de la vista previa.'})); return; }
-    if (pendingAttachments.length >= 3) { setComposerError(t('ai.attachmentMaxError')); return; }
+    const availability = audioRecorderService.checkAvailability();
+    if (!availability.supported) {
+      setVoiceState('error');
+      setVoiceError(getLocalizedAudioError(availability.reason ?? 'browser_unsupported'));
+      return;
+    }
+    if (pendingAttachments.length >= 3) {
+      setComposerError(t('ai.attachmentMaxError'));
+      return;
+    }
+    if (recordedAudio?.localUrl) {
+      URL.revokeObjectURL(recordedAudio.localUrl);
+      setRecordedAudio(null);
+    }
     setVoiceError(null);
     setComposerError(null);
     setRecordingSeconds(0);
+    setAudioLevel(0);
     setVoiceState('requesting_permission');
 
     try {
-      await audioRecorderService.startRecording();
+      await audioRecorderService.startRecording({
+        onLevelChange: (level) => setAudioLevel(level),
+        onUnexpectedStop: (err) => {
+          setAudioLevel(0);
+          setVoiceState('error');
+          setVoiceError(err.message);
+        },
+      });
       setVoiceState('recording');
     } catch (error) {
+      setAudioLevel(0);
       setVoiceState('error');
       setVoiceError(
-        error instanceof Error ? error.message : t('common.errorGeneric')
+        error instanceof Error && error.message
+          ? error.message
+          : t('ai.voice.recordingFailed')
       );
     }
   }
@@ -373,56 +476,102 @@ export function AIInsightCard({
     }
     setRecordedAudio(null);
     setRecordingSeconds(0);
+    setAudioLevel(0);
     setVoiceError(null);
     setVoiceState('idle');
+    voiceSendLockRef.current = false;
   }
 
   async function handleStopToPreview() {
+    if (voiceSendLockRef.current || voiceState !== 'recording') return;
+    voiceSendLockRef.current = true;
     try {
       const result = await audioRecorderService.stopRecording();
+      setAudioLevel(0);
       setRecordedAudio(result);
+      setVoiceError(null);
       setVoiceState('recorded');
     } catch (error) {
+      setAudioLevel(0);
       setVoiceState('error');
       setVoiceError(
-        error instanceof Error ? error.message : t('common.errorGeneric')
+        error instanceof Error && error.message
+          ? error.message
+          : t('ai.voice.recordingFailed')
       );
+    } finally {
+      voiceSendLockRef.current = false;
     }
   }
 
   async function handleSendVoiceDirectly() {
+    if (voiceSendLockRef.current || voiceState !== 'recording') return;
+    voiceSendLockRef.current = true;
     try {
       const result = await audioRecorderService.stopRecording();
-      await sendRecordedAudioAttachment(result);
+      setAudioLevel(0);
+      // Preserve recording BEFORE sending so a failed send/transcription can be retried
+      setRecordedAudio(result);
+      await sendRecordedAudioAttachment(result, true);
     } catch (error) {
-      setVoiceState('error');
+      setAudioLevel(0);
+      setVoiceState(recordedAudioRef.current ? 'recorded' : 'error');
       setVoiceError(
-        error instanceof Error ? error.message : t('common.errorGeneric')
+        error instanceof Error && error.message
+          ? error.message
+          : t('ai.voice.recordingFailed')
       );
+      voiceSendLockRef.current = false;
     }
   }
 
-  async function sendRecordedAudioAttachment(audioToSend = recordedAudio) {
-    if (!audioToSend) return;
+  async function sendRecordedAudioAttachment(
+    audioToSend: RecordedAudioResult | null = recordedAudio,
+    alreadyLocked = false
+  ) {
+    if (!audioToSend || isSending) {
+      if (alreadyLocked) voiceSendLockRef.current = false;
+      return;
+    }
+    if (!alreadyLocked) {
+      if (voiceSendLockRef.current) return;
+      voiceSendLockRef.current = true;
+    }
+
+    setVoiceError(null);
     setVoiceState('uploading');
 
     try {
-      const file = new File([audioToSend.blob], audioToSend.fileName, {
-        type: audioToSend.mimeType,
-      });
-      const upload = await storageService.uploadAIAttachment(file);
+      let persistedUrl: string | undefined;
+      let persistedStoragePath: string | undefined;
+      let isPersisted = false;
+
+      // Best-effort Storage upload for audio playback in chat history; if Storage
+      // is unavailable or rejects a transient upload, Base64 transmission still succeeds.
+      try {
+        const file = new File([audioToSend.blob], audioToSend.fileName, {
+          type: audioToSend.mimeType,
+        });
+        const upload = await storageService.uploadAIAttachment(file);
+        persistedUrl = upload.isPersisted ? upload.url : undefined;
+        persistedStoragePath = upload.storagePath;
+        isPersisted = upload.isPersisted;
+      } catch (storageErr) {
+        console.warn('ai_audio_storage_fallback_to_base64', storageErr);
+      }
 
       const audioAttachment: AIAttachment = {
         id: `att-audio-${Date.now()}`,
         type: 'audio',
-        url: upload.isPersisted ? upload.url : undefined,
+        url: persistedUrl,
         localUrl: audioToSend.localUrl,
         mimeType: audioToSend.mimeType,
         fileName: audioToSend.fileName,
         size: audioToSend.size,
         duration: audioToSend.durationSeconds,
-        storagePath: upload.storagePath,
-        isPersisted: upload.isPersisted,
+        storagePath: persistedStoragePath,
+        isPersisted,
+        blob: audioToSend.blob,
       };
 
       const textToSend = question.trim() || undefined;
@@ -431,18 +580,29 @@ export function AIInsightCard({
       await onSendMessage({
         text: textToSend,
         attachments: attachmentsToSend,
+        preserveOnError: true,
       });
 
       setQuestion('');
       setPendingAttachments([]);
       setRecordedAudio(null);
+      setRecordingSeconds(0);
+      setVoiceError(null);
       setVoiceState('sent');
       window.setTimeout(() => {
         setVoiceState('idle');
       }, 200);
-    } catch {
-      setVoiceState('error');
-      setVoiceError(t('ai.errorFallback'));
+    } catch (error) {
+      // Keep recordedAudio intact in 'recorded' preview state so the user can replay & retry!
+      setRecordedAudio(audioToSend);
+      setVoiceState('recorded');
+      setVoiceError(
+        error instanceof Error && error.message
+          ? error.message
+          : t('ai.voice.transcriptionFailed')
+      );
+    } finally {
+      voiceSendLockRef.current = false;
     }
   }
 
@@ -883,7 +1043,7 @@ export function AIInsightCard({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.csv,.txt,.xlsx,.xls,.docx,.doc,image/jpeg,image/png,image/webp,image/gif,audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/ogg"
+          accept=".pdf,.csv,.txt,.xlsx,.xls,.docx,.doc,.webm,.m4a,.mp4,.mp3,.wav,.ogg,.opus,.aac,image/jpeg,image/png,image/webp,image/gif,audio/webm,audio/mp4,audio/m4a,audio/x-m4a,audio/aac,audio/mpeg,audio/wav,audio/ogg,audio/opus"
           onChange={handleFileChange}
           className="hidden"
           aria-hidden="true"
@@ -901,7 +1061,7 @@ export function AIInsightCard({
           <div className="flex min-h-[48px] items-center justify-between rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] px-3.5 py-2 text-[14px] text-[#667085]">
             <div className="flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-[#2F80ED]" />
-              <span>{t('common.loading')}</span>
+              <span>{t('ai.voice.requestingPermission')}</span>
             </div>
             <button
               type="button"
@@ -913,11 +1073,12 @@ export function AIInsightCard({
           </div>
         ) : voiceState === 'recording' ? (
           <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#E5484D]/30 bg-[#E5484D]/5 px-3 py-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <span
                 className="h-2.5 w-2.5 rounded-full bg-[#E5484D] animate-pulse shrink-0"
                 aria-hidden="true"
               />
+              <VoiceActivityBars level={audioLevel} />
               <span className="text-[13px] font-medium text-[#17191C]">
                 {t('ai.recordingLabel')}
               </span>
@@ -938,6 +1099,7 @@ export function AIInsightCard({
                 type="button"
                 onClick={() => void handleStopToPreview()}
                 aria-label={t('ai.stopRecording')}
+                title={t('ai.stopRecording')}
                 className="flex min-h-[38px] items-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 text-[13px] font-medium text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
               >
                 <Square className="h-3 w-3 fill-current" aria-hidden="true" />
@@ -945,7 +1107,7 @@ export function AIInsightCard({
               <button
                 type="button"
                 onClick={() => void handleSendVoiceDirectly()}
-                aria-label={t('ai.sendBtn')}
+                aria-label={t('ai.voice.sendRecording')}
                 className="flex min-h-[38px] items-center gap-1 rounded-[10px] bg-[#2F80ED] px-3 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>{t('ai.sendBtn')}</span>
@@ -962,6 +1124,7 @@ export function AIInsightCard({
               <button
                 type="button"
                 onClick={handleCancelRecording}
+                aria-label={t('ai.voice.discardRecording')}
                 className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium text-[#667085] whitespace-nowrap shrink-0 hover:bg-white hover:text-[#E5484D] transition-colors cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -969,17 +1132,19 @@ export function AIInsightCard({
               </button>
               <button
                 type="button"
+                disabled={isSending}
                 onClick={() => void sendRecordedAudioAttachment()}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[10px] bg-[#2F80ED] px-3.5 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[10px] bg-[#2F80ED] px-3.5 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
               >
-                <span>{t('ai.sendBtn')}</span>
+                {voiceError && <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                <span>{voiceError ? t('ai.voice.retrySend') : t('ai.sendBtn')}</span>
               </button>
             </div>
           </div>
         ) : voiceState === 'uploading' ? (
           <div className="flex min-h-[48px] items-center gap-2 rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] px-3.5 py-2 text-[14px] text-[#667085]">
             <Loader2 className="h-4 w-4 animate-spin text-[#2F80ED]" />
-            <span>{t('common.loading')}</span>
+            <span>{t('ai.voice.sendingVoice')}</span>
           </div>
         ) : (
           <form
