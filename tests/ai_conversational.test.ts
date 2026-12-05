@@ -362,6 +362,9 @@ describe('Real PostgreSQL 19 (PGlite) — Migration 20261205000000: AI Actions S
       if (file.includes('0001')) {
         sql = sql.replace('CREATE EXTENSION IF NOT EXISTS pgcrypto;', '');
       }
+      if (file.startsWith('20261205000000')) {
+        await db.exec(readFileSync(resolve(process.cwd(), 'tests/private-helpers.sql'), 'utf8'));
+      }
       await db.exec(sql);
     }
 

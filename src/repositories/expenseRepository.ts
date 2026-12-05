@@ -1,5 +1,5 @@
 import { requireSupabase } from '../lib/supabaseClient';
-import { translateSupabaseError } from '../services/supabaseErrors';
+import { queryError } from '../services/supabaseErrors';
 import { supabaseStorageService } from '../services/supabaseStorageService';
 import type {
   CreateExpenseInput,
@@ -64,9 +64,7 @@ export const expenseRepository = {
       .order('created_at', { ascending: false });
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos cargar los gastos del negocio.')
-      );
+      throw queryError('expense.listByBusiness', error, 'No pudimos cargar los gastos del negocio.');
     }
 
     const rows = (data ?? []) as ExpenseRow[];
@@ -94,9 +92,7 @@ export const expenseRepository = {
       .single();
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos registrar el gasto.')
-      );
+      throw queryError('expense.create', error, 'No pudimos registrar el gasto.');
     }
 
     return mapExpenseRow(data as ExpenseRow);
@@ -127,9 +123,7 @@ export const expenseRepository = {
       .single();
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos actualizar el gasto.')
-      );
+      throw queryError('expense.update', error, 'No pudimos actualizar el gasto.');
     }
 
     return mapExpenseRow(data as ExpenseRow);
@@ -144,9 +138,7 @@ export const expenseRepository = {
       .eq('business_id', businessId);
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos eliminar el gasto.')
-      );
+      throw queryError('expense.delete', error, 'No pudimos eliminar el gasto.');
     }
   },
 };

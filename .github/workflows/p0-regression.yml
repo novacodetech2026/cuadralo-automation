@@ -16,7 +16,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/checkout-retry.spec.mjs --workers=1
+      - run: npx playwright test --workers=1
   database:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -73,5 +73,5 @@ jobs:
       - run: supabase init
       - run: supabase start
       - run: supabase db reset --local
-      - run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/p0_04_legacy.sql
+      - run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -c 'BEGIN' -f supabase/tests/dashboard_reconciliation.sql -c 'ROLLBACK'
       - run: python3 tests/concurrent-sales.py

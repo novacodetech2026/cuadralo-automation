@@ -428,6 +428,9 @@ describe('Real PostgreSQL 19 (PGlite) — Atomic Sales Management, Inventory Del
         'CREATE EXTENSION IF NOT EXISTS pgcrypto;',
         '-- pgcrypto skipped in PGlite'
       );
+      if (file.startsWith('20261205000000')) {
+        await db.exec(readFileSync(resolve(process.cwd(), 'tests/private-helpers.sql'), 'utf8'));
+      }
       await db.exec(sql);
     }
 

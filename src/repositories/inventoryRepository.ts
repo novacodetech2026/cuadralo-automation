@@ -1,5 +1,5 @@
 import { requireSupabase } from '../lib/supabaseClient';
-import { translateSupabaseError } from '../services/supabaseErrors';
+import { queryError } from '../services/supabaseErrors';
 import type {
   AdjustInventoryInput,
   InventoryMovement,
@@ -50,12 +50,7 @@ export const inventoryRepository = {
       .limit(300);
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(
-          error,
-          'No pudimos cargar el historial de movimientos.'
-        )
-      );
+      throw queryError('inventory.listByBusiness', error, 'No pudimos cargar el historial de movimientos.');
     }
 
     return ((data ?? []) as InventoryMovementRow[]).map(mapMovementRow);
@@ -80,12 +75,7 @@ export const inventoryRepository = {
     });
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(
-          error,
-          'No pudimos ajustar el inventario. Inténtalo nuevamente.'
-        )
-      );
+      throw queryError('inventory.adjustInventory', error, 'No pudimos ajustar el inventario. Inténtalo nuevamente.');
     }
 
     const payload = data as {

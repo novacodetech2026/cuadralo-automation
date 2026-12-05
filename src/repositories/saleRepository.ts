@@ -1,5 +1,5 @@
 import { requireSupabase } from '../lib/supabaseClient';
-import { translateSupabaseError } from '../services/supabaseErrors';
+import { queryError } from '../services/supabaseErrors';
 import type {
   PaymentMethod,
   Sale,
@@ -196,22 +196,8 @@ export const saleRepository = {
       return (rpcRes.data as SaleRpcPayload[]).map(mapSaleRpcPayload);
     }
 
-    // Graceful fallback when migration 20261206000000 has not been applied yet
-    const { data, error } = await client
-      .from('sales')
-      .select(
-        'id, business_id, subtotal, discount, tax_amount, tax_rate, tax_name, tax_inclusive, status, total, payment_method, created_at, sale_items (id, sale_id, business_id, product_id, product_name, unit, quantity, unit_price, line_total)'
-      )
-      .eq('business_id', businessId)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos cargar las ventas del negocio.')
-      );
-    }
-
-    return ((data ?? []) as SaleRow[]).map(mapSaleRow);
+    // An RPC failure is not an empty ledger; never bypass its authorization contract.
+    throw queryError('sale.get_sales_with_details', rpcRes.error ?? { code: 'INVALID_RESPONSE' }, '');
   },
 
   async completeSale(
@@ -265,9 +251,7 @@ export const saleRepository = {
     });
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos actualizar la venta.')
-      );
+      throw queryError('sale.updateSale', error, 'No pudimos actualizar la venta.');
     }
 
     return mapSaleRpcPayload(data as SaleRpcPayload);
@@ -286,9 +270,7 @@ export const saleRepository = {
     });
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos anular la venta.')
-      );
+      throw queryError('sale.voidSale', error, 'No pudimos anular la venta.');
     }
 
     return mapSaleRpcPayload(data as SaleRpcPayload);
@@ -305,9 +287,7 @@ export const saleRepository = {
     });
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos cargar el historial de cambios.')
-      );
+      throw queryError('sale.getSaleAuditLogs', error, 'No pudimos cargar el historial de cambios.');
     }
 
     return Array.isArray(data) ? (data as SaleAuditLog[]) : [];

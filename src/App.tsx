@@ -169,7 +169,10 @@ function CuadraloShell() {
               : 'pb-24 md:pb-12'
           }`}
         >
-          {renderScreen()}
+          {/* Never render empty/stale financial totals as a successful query. */}
+          {dataLoadError && !['notificaciones', 'perfil'].includes(activeRoute)
+            ? null
+            : renderScreen()}
         </main>
       </div>
 

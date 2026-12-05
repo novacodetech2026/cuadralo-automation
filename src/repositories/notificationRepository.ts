@@ -1,5 +1,5 @@
 import { requireSupabase, supabase } from '../lib/supabaseClient';
-import { translateSupabaseError } from '../services/supabaseErrors';
+import { queryError } from '../services/supabaseErrors';
 import type {
   AppNotification,
   BusinessRole,
@@ -208,9 +208,7 @@ export const notificationRepository = {
     const { data, error } = await client.rpc('get_user_notifications', params);
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos cargar las notificaciones.')
-      );
+      throw queryError('notification.listByBusiness', error, 'No pudimos cargar las notificaciones.');
     }
 
     return ((data ?? []) as NotificationRpcRow[]).map(mapNotificationRow);
@@ -223,12 +221,7 @@ export const notificationRepository = {
     });
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(
-          error,
-          'No pudimos consultar el contador de notificaciones.'
-        )
-      );
+      throw queryError('notification.getUnreadCount', error, 'No pudimos consultar el contador de notificaciones.');
     }
 
     const parsed = Number(data ?? 0);
@@ -243,12 +236,7 @@ export const notificationRepository = {
     });
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(
-          error,
-          'No pudimos marcar la notificación como leída.'
-        )
-      );
+      throw queryError('notification.markRead', error, 'No pudimos marcar la notificación como leída.');
     }
 
     return Boolean(data ?? true);
@@ -269,12 +257,7 @@ export const notificationRepository = {
     const { data, error } = await client.rpc('mark_all_notifications_read', params);
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(
-          error,
-          'No pudimos marcar las notificaciones como leídas.'
-        )
-      );
+      throw queryError('notification.markAllRead', error, 'No pudimos marcar las notificaciones como leídas.');
     }
 
     const parsed = Number(data ?? 0);
@@ -291,12 +274,7 @@ export const notificationRepository = {
     });
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(
-          error,
-          'No pudimos cargar las preferencias de notificaciones.'
-        )
-      );
+      throw queryError('notification.getPreferences', error, 'No pudimos cargar las preferencias de notificaciones.');
     }
 
     return mapPreferencesPayload(
@@ -326,12 +304,7 @@ export const notificationRepository = {
     );
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(
-          error,
-          'No pudimos guardar las preferencias de notificaciones.'
-        )
-      );
+      throw queryError('notification.savePreferences', error, 'No pudimos guardar las preferencias de notificaciones.');
     }
 
     return mapPreferencesPayload(

@@ -23,7 +23,6 @@ import {
   productRepository,
   saleRepository,
 } from '../repositories';
-import { buildDefaultNotificationPreferences } from '../repositories/notificationRepository';
 import { aiService, loadAIHistory } from '../services/aiService';
 import { authService } from '../services/authService';
 import { storageService } from '../services/storageService';
@@ -581,8 +580,9 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       setUnreadNotificationsCount(exactUnreadCount);
       setNotificationsHasMore(latestNotifications.length >= NOTIFICATIONS_PAGE_SIZE);
       setNotificationsError(null);
-    } catch {
-      // Keep current notifications state if transient refresh fails
+    } catch (error) {
+      if (activeBusinessIdRef.current !== businessId) return;
+      setNotificationsError(error instanceof Error ? error.message : i18n.t('common.errorGeneric'));
     }
   }, []);
 
@@ -595,53 +595,40 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       setIsBusinessDataLoading(true);
       setDataLoadError(null);
 
-      try {
-        const [
-          loadedProducts,
-          loadedSales,
-          loadedExpenses,
-          loadedMovements,
-          loadedNotifications,
-          loadedUnreadCount,
-          loadedNotifPrefs,
-        ] = await Promise.all([
-          productRepository.listByBusiness(businessId),
-          includeFinancials
-            ? saleRepository.listByBusiness(businessId).catch(() => [])
-            : Promise.resolve([] as Sale[]),
-          includeFinancials
-            ? expenseRepository.listByBusiness(businessId).catch(() => [])
-            : Promise.resolve([] as Expense[]),
-          inventoryRepository.listByBusiness(businessId),
-          notificationRepository.listByBusiness(businessId, {
-            limit: NOTIFICATIONS_PAGE_SIZE,
-            offset: 0,
-          }),
-          notificationRepository.getUnreadCount(businessId),
-          notificationRepository
-            .getPreferences(businessId, role)
-            .catch(() => buildDefaultNotificationPreferences(businessId, role)),
-        ]);
-
+      // Secondary modules settle independently; failed financial reads never become zeros.
+      const core = Promise.all([
+        productRepository.listByBusiness(businessId),
+        includeFinancials ? saleRepository.listByBusiness(businessId) : Promise.resolve([] as Sale[]),
+        includeFinancials ? expenseRepository.listByBusiness(businessId) : Promise.resolve([] as Expense[]),
+        inventoryRepository.listByBusiness(businessId),
+      ]).then(([loadedProducts, loadedSales, loadedExpenses, loadedMovements]) => {
         if (activeBusinessIdRef.current !== businessId) return;
-
         setProducts(loadedProducts);
         setSales(loadedSales);
         setExpenses(loadedExpenses);
         setInventoryMovements(loadedMovements);
+      }).catch((error: unknown) => {
+        if (activeBusinessIdRef.current !== businessId) return;
+        setDataLoadError(error instanceof Error ? error.message : i18n.t('common.errorGeneric'));
+      });
+      const secondary = Promise.all([
+        notificationRepository.listByBusiness(businessId, { limit: NOTIFICATIONS_PAGE_SIZE, offset: 0 }),
+        notificationRepository.getUnreadCount(businessId),
+        notificationRepository.getPreferences(businessId, role),
+      ]).then(([loadedNotifications, loadedUnreadCount, loadedNotifPrefs]) => {
+        if (activeBusinessIdRef.current !== businessId) return;
         setNotifications(loadedNotifications);
         setUnreadNotificationsCount(loadedUnreadCount);
         setNotificationPreferences(loadedNotifPrefs);
         setNotificationsHasMore(loadedNotifications.length >= NOTIFICATIONS_PAGE_SIZE);
         setNotificationsError(null);
-      } catch (error) {
+      }).catch((error: unknown) => {
         if (activeBusinessIdRef.current !== businessId) return;
-        setDataLoadError(translateSupabaseError(error, i18n.t('common.errorGeneric')));
-      } finally {
-        if (activeBusinessIdRef.current === businessId) {
-          setIsBusinessDataLoading(false);
-        }
-      }
+        setNotificationsError(error instanceof Error ? error.message : i18n.t('common.errorGeneric'));
+      });
+      await core;
+      if (activeBusinessIdRef.current === businessId) setIsBusinessDataLoading(false);
+      await secondary;
     },
     []
   );

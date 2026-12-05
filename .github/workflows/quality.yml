@@ -14,6 +14,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: |
+          printf '%s\n' 'VITE_SUPABASE_URL=https://xtumewhjfajrwgadzysi.supabase.co' 'VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_isolated_test_fixture' > .env
+          bun test ./tests/*.test.ts
       - run: npm run lint
       - run: npm run build

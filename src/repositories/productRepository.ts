@@ -1,5 +1,5 @@
 import { requireSupabase, supabase } from '../lib/supabaseClient';
-import { translateSupabaseError } from '../services/supabaseErrors';
+import { queryError } from '../services/supabaseErrors';
 import type {
   ArchiveProductResult,
   CreateProductInput,
@@ -60,9 +60,7 @@ export const productRepository = {
     });
 
     if (error) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos cargar los productos del negocio.')
-      );
+      throw queryError('product.listByBusiness', error, 'No pudimos cargar los productos del negocio.');
     }
 
     return ((data ?? []) as ProductRow[]).map(mapProductRow);
@@ -88,9 +86,7 @@ export const productRepository = {
     });
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos guardar el producto.')
-      );
+      throw queryError('product.create', error, 'No pudimos guardar el producto.');
     }
 
     const payload = data as {
@@ -158,9 +154,7 @@ export const productRepository = {
     });
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos actualizar el producto.')
-      );
+      throw queryError('product.update', error, 'No pudimos actualizar el producto.');
     }
 
     return mapProductRow(data as ProductRow);
@@ -173,9 +167,7 @@ export const productRepository = {
     });
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos verificar el estado del PIN de seguridad.')
-      );
+      throw queryError('product.getOwnerPinStatus', error, 'No pudimos verificar el estado del PIN de seguridad.');
     }
 
     const row = data as Partial<OwnerPinStatus>;
@@ -200,9 +192,7 @@ export const productRepository = {
     });
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos guardar el PIN de seguridad.')
-      );
+      throw queryError('product.setOwnerSecurityPin', error, 'No pudimos guardar el PIN de seguridad.');
     }
 
     return data as SetOwnerPinResult;
@@ -223,9 +213,7 @@ export const productRepository = {
     });
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos eliminar el producto del catálogo.')
-      );
+      throw queryError('product.archiveProduct', error, 'No pudimos eliminar el producto del catálogo.');
     }
 
     return data as ArchiveProductResult;
@@ -246,9 +234,7 @@ export const productRepository = {
     });
 
     if (error || !data) {
-      throw new Error(
-        translateSupabaseError(error, 'No pudimos restaurar el producto.')
-      );
+      throw queryError('product.restoreArchivedProduct', error, 'No pudimos restaurar el producto.');
     }
 
     return data as RestoreProductResult;

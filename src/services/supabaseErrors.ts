@@ -325,3 +325,10 @@ export function translateSupabaseError(
 
   return fallbackMessage;
 }
+
+/** Log only operation and structured code; never payloads, SQL details, JWTs or PII. */
+export function queryError(operation: string, error: unknown, fallbackMessage: string): Error {
+  const { code, status } = extractErrorDetails(error);
+  console.error('[Cuadralo query]', { operation, code: code || 'UNKNOWN', status });
+  return Object.assign(new Error(translateSupabaseError(error, i18n.t('common.errorGeneric'))), { code, operation });
+}

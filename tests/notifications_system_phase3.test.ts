@@ -214,6 +214,7 @@ describe('FASE 3 — Integral Notification System (Real PostgreSQL, Deduplicatio
       '20261211000000_ai_audio_attachment_mime_types.sql',
       '20261212000000_ai_inventory_summary_rpc.sql',
       '20261213000000_p0_notifications_rls_per_user_reads.sql',
+      '20261205192523_reconcile_production_schema.sql',
       '20261214000000_p0_employee_financial_isolation_and_rbac.sql',
       '20261215000000_notifications_v2_categories_dedup_preferences.sql',
     ];
