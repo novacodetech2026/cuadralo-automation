@@ -744,19 +744,28 @@ export function buildAIQueryContext(
   expenses: Expense[],
   products: Product[],
   reference = new Date(),
-  timezone?: string
+  timezone?: string,
+  includeFinancials = true
 ): AIQueryContext {
   const periods: ReportPeriod[] = ['hoy', 'semana', 'mes', 'anio'];
+  const effectiveSales = includeFinancials ? sales : [];
+  const effectiveExpenses = includeFinancials ? expenses : [];
+  const sanitizedProducts: Product[] = includeFinancials
+    ? products
+    : products.map((product) => ({
+        ...product,
+        costPrice: undefined,
+      }));
 
   const periodSummaries = {} as Record<ReportPeriod, PeriodFinancialSummary>;
   const topProductsByPeriod = {} as Record<ReportPeriod, TopProductMetric[]>;
   const paymentBreakdownByPeriod = {} as Record<ReportPeriod, PaymentMethodBreakdown[]>;
 
   for (const period of periods) {
-    const periodSales = filterSalesByPeriod(sales, period, reference, timezone);
+    const periodSales = filterSalesByPeriod(effectiveSales, period, reference, timezone);
     periodSummaries[period] = computePeriodFinancialSummary(
-      sales,
-      expenses,
+      effectiveSales,
+      effectiveExpenses,
       period,
       reference,
       timezone
@@ -765,24 +774,28 @@ export function buildAIQueryContext(
     paymentBreakdownByPeriod[period] = computePaymentMethodBreakdown(periodSales);
   }
 
-  const totalUnits = products.reduce((sum, p) => sum + p.stock, 0);
-  const totalInventoryValue = products.reduce((sum, p) => sum + p.price * p.stock, 0);
-  const outOfStockProducts = products.filter((p) => p.stock <= 0);
-  const lowStockProducts = products.filter((p) => p.stock > 0 && p.stock <= p.minStock);
+  const totalUnits = sanitizedProducts.reduce((sum, p) => sum + p.stock, 0);
+  const totalInventoryValue = includeFinancials
+    ? sanitizedProducts.reduce((sum, p) => sum + p.price * p.stock, 0)
+    : 0;
+  const outOfStockProducts = sanitizedProducts.filter((p) => p.stock <= 0);
+  const lowStockProducts = sanitizedProducts.filter(
+    (p) => p.stock > 0 && p.stock <= p.minStock
+  );
 
   return {
     periodSummaries,
     topProductsByPeriod,
     paymentBreakdownByPeriod,
     inventory: {
-      totalProducts: products.length,
+      totalProducts: sanitizedProducts.length,
       totalUnits,
       totalInventoryValue,
       lowStockProducts,
       outOfStockProducts,
-      allProducts: products,
+      allProducts: sanitizedProducts,
     },
-    recentExpenses: expenses.slice(0, 20),
+    recentExpenses: effectiveExpenses.slice(0, 20),
   };
 }
 
@@ -815,9 +828,13 @@ export interface FinancialReportCsvInput {
   periodSales: Sale[];
   periodExpenses: Expense[];
   timezone?: string;
+  authorized?: boolean;
 }
 
 export function buildFinancialReportCsv(input: FinancialReportCsvInput): string {
+  if (input.authorized === false) {
+    throw new Error('FORBIDDEN_FINANCIAL_EXPORT');
+  }
   const {
     businessName,
     period,

@@ -54,14 +54,10 @@ export function mapProductRow(row: ProductRow): Product {
 export const productRepository = {
   async listByBusiness(businessId: string): Promise<Product[]> {
     const client = requireSupabase();
-    const { data, error } = await client
-      .from('products')
-      .select(
-        'id, business_id, name, price, stock, min_stock, unit, category, image_url, image_storage_path, barcode, cost_price, created_at, updated_at'
-      )
-      .eq('business_id', businessId)
-      .is('archived_at', null)
-      .order('created_at', { ascending: false });
+    const { data, error } = await client.rpc('get_business_products', {
+      p_business_id: businessId,
+      p_include_archived: false,
+    });
 
     if (error) {
       throw new Error(
@@ -138,26 +134,28 @@ export const productRepository = {
     updates: UpdateProductInput
   ): Promise<Product> {
     const client = requireSupabase();
-    const { data, error } = await client
-      .from('products')
-      .update({
-        name: updates.name.trim(),
-        price: updates.price,
-        min_stock: updates.minStock,
-        unit: updates.unit?.trim() || null,
-        category: updates.category?.trim() || null,
-        image_url: updates.imageUrl ?? null,
-        image_storage_path: updates.imageStoragePath ?? null,
-        barcode: updates.barcode !== undefined ? updates.barcode.trim() || null : undefined,
-        cost_price: updates.costPrice,
-      })
-      .eq('id', productId)
-      .eq('business_id', businessId)
-      .is('archived_at', null)
-      .select(
-        'id, business_id, name, price, stock, min_stock, unit, category, image_url, image_storage_path, barcode, cost_price, created_at, updated_at'
-      )
-      .single();
+    const patch: Record<string, unknown> = {
+      name: updates.name.trim(),
+      price: updates.price,
+      min_stock: updates.minStock,
+      unit: updates.unit?.trim() || null,
+      category: updates.category?.trim() || null,
+      image_url: updates.imageUrl ?? null,
+      image_storage_path: updates.imageStoragePath ?? null,
+    };
+
+    if (updates.barcode !== undefined) {
+      patch.barcode = updates.barcode.trim() || null;
+    }
+    if (updates.costPrice !== undefined) {
+      patch.cost_price = updates.costPrice;
+    }
+
+    const { data, error } = await client.rpc('update_business_product', {
+      p_business_id: businessId,
+      p_product_id: productId,
+      p_patch: patch,
+    });
 
     if (error || !data) {
       throw new Error(

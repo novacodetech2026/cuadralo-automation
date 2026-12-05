@@ -63,23 +63,44 @@ Note on remote-only file:
 
 ## 5. Verification Summary (Local `/app/applet`)
 
-- **Regression Test Suite (`bun test`)**: `106 pass / 0 fail` across 11 active test files, including:
+- **Regression Test Suite (`bun test`)**: `119 pass / 0 fail` (`18,015` assertions) across all 12 active test files, including:
   - 60/60 deterministic AI scenarios and isolated PostgreSQL (PGlite) checks for migrations `20261209000000` and `20261210000000` (`tests/ai_comprehensive_fixes.test.ts`).
   - Voice & microphone pipeline tests (`tests/voice_microphone.test.ts`) covering real `ffmpeg`-encoded WebM/Opus, MP4/AAC, M4A, and WAV Base64 roundtrips, HTTPS/iframe permission checks, `metadata.json` microphone permission, spoken number parsing, 8-language voice localization, and transcription-first Edge Function routing.
   - Unified voice & text conversational flow tests (`tests/conversational_flow.test.ts`) covering explicit audio/image/document partitioning, contextual references (`"solo el total"`, `"ese producto"`, `"el primero"`, `"sí"`, `"no"`, `"mejor siete"`), intent switching, robotic voice preamble stripping across 8 languages, voice sale regressions, and isolated PostgreSQL (PGlite) verification of `public.ai_inventory_summary` (exact counts, accent-insensitive category filter, RBAC, multi-tenant isolation, and `anon`/`PUBLIC` revoke).
   - **FASE 1 (P0) Notifications Security & Per-User Reads (`tests/notifications_p0_security.test.ts`)**: Real PostgreSQL (PGlite) verification under `ROLE authenticated` & `ROLE anon` proving zero financial/system exposure to employees across PostgREST/RPC/Realtime, revoked direct DML on `notifications` and `notification_reads`, independent per-user read state, multi-tenant isolation, exact server-side unread counter with >100 notifications (160/135), idempotency, `pg_proc` catalog audit, and zero sales/inventory regressions.
-- **Additional Voice, Conversational Flow & FASE 1 Files**:
+  - **FASE 2 (P0) Employee Financial Isolation, Vaulted Cost Protection, RBAC & Team Lifecycle (`tests/employee_financial_security_phase2.test.ts`)**: 13/13 behavioral tests (`222` assertions) in real PostgreSQL (PGlite) + Edge Function NLU + Export guards verifying:
+    - Backfill of `products.cost_price` into manager-only vault `public.product_costs` and zeroing of `products.cost_price = NULL` on disk (eliminating Realtime WAL exposure).
+    - Column-level `GRANT SELECT (...)` lockdown on `public.products` blocking `SELECT *`, `SELECT cost_price`, and direct `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` (`42501 permission denied`).
+    - Safe operational view `public.products_catalog` (`security_invoker = true`) and audited RPCs `get_business_products`, `update_business_product`, `get_my_recent_sales`.
+    - Strict employee rejection on `ai_business_metrics`, `expenses`, `sales` of other users, `sale_audit_logs`, price overrides, stock adjustments, product edits, and owner-only PIN actions (`archive_product`, `restore_archived_product`).
+    - Automatic invalidation trigger on `public.business_members` cancelling unauthorized pending `ai_actions`, staged `ai_import_jobs`, and manager keys in `ai_conversations.memory` immediately upon role downgrade or membership removal.
+    - Deterministic server-side AI refusals for employee cost/margin/financial/expense prompts while preserving operational inventory queries, catalog-priced sales, and `"Mejor nueve."` quick edits.
+- **Additional Voice, Conversational Flow, FASE 1 & FASE 2 Files**:
   - `metadata.json` (`requestFramePermissions: ["microphone"]`)
   - `src/services/audioRecorderService.ts`
   - `src/services/supabaseStorageService.ts`
   - `src/repositories/notificationRepository.ts`
+  - `src/repositories/productRepository.ts`
+  - `src/utils/reports.ts`
+  - `src/store/CuadraloContext.tsx`
   - `src/screens/NotificationsScreen.tsx`
+  - `src/screens/InventoryScreen.tsx`
+  - `src/screens/ProductDetailScreen.tsx`
+  - `src/screens/AddProductScreen.tsx`
+  - `src/screens/EditProductScreen.tsx`
+  - `src/screens/AdjustInventoryScreen.tsx`
+  - `src/screens/ReportesScreen.tsx`
+  - `supabase/functions/cuadralo-ai/index.ts`
+  - `supabase/functions/cuadralo-ai/nlu.ts`
+  - `supabase/functions/cuadralo-ai/i18n.ts`
   - `supabase/migrations/20261211000000_ai_audio_attachment_mime_types.sql`
   - `supabase/migrations/20261212000000_ai_inventory_summary_rpc.sql`
   - `supabase/migrations/20261213000000_p0_notifications_rls_per_user_reads.sql`
+  - `supabase/migrations/20261214000000_p0_employee_financial_isolation_and_rbac.sql`
   - `tests/voice_microphone.test.ts`
   - `tests/conversational_flow.test.ts`
   - `tests/notifications_p0_security.test.ts`
+  - `tests/employee_financial_security_phase2.test.ts`
 - **Reconciled P0 Files**:
   - `supabase/tests/p0_04_legacy.sql` (`sha256: cca9aed09cdcca79ac8791e043a986976233d5355223eaff1f2d6f8d115addf9`)
   - `tests/concurrent-sales.py` (`sha256: d6f9ade27a36c2306ba7ff81f42e4d9e1f0345a04381fca5348e506f99467fef`)
@@ -99,6 +120,10 @@ Choose either option:
 ### Step B — Apply Migrations & Deploy Edge Function to Supabase (`xtumewhjfajrwgadzysi`)
 Once GitHub `main` contains all SQL migrations and the updated `supabase/functions/cuadralo-ai/` directory:
 
-1. Apply pending migrations in chronological order (including FASE 1):
+1. Apply pending migrations in chronological order (FASE 1 then FASE 2):
    - `20261213000000_p0_notifications_rls_per_user_reads.sql`
-2. Verify live RPCs (`get_user_notifications`, `get_unread_notifications_count`, `mark_notification_read`, `mark_all_notifications_read`), RLS policies on `public.notifications` & `public.notification_reads`, and Realtime channel delivery per role.
+   - `20261214000000_p0_employee_financial_isolation_and_rbac.sql`
+2. Deploy the hardened Edge Function `cuadralo-ai` immediately alongside the FASE 2 migration so `index.ts` queries `public.product_costs` (vault) and enforces server-side employee guards.
+3. Deploy the frontend bundle using `get_business_products`, `update_business_product`, and role-aware context/UI guards.
+4. Post-deployment live verification (staging/production): validate Realtime WAL payloads and multi-role JWT subscriptions (`owner`, `admin`, `employee`) directly against the live Supabase Realtime server.
+

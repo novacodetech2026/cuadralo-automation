@@ -610,7 +610,7 @@ describe('Product Soft-Delete (Archive) & Owner Security PIN — Real PostgreSQL
           [prodActiveControlId]
         )
       )
-    ).rejects.toThrow(/FORBIDDEN_ARCHIVE_MUTATION|row-level security/i);
+    ).rejects.toThrow(/FORBIDDEN_ARCHIVE_MUTATION|row-level security|permission denied/i);
 
     // Un-archiving directly blocked by trigger
     await expect(

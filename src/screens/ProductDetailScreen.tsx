@@ -21,6 +21,7 @@ export function ProductDetailScreen() {
   const {
     currentBusiness,
     businessMembership,
+    canViewFinancials,
     selectedProductId,
     getProduct,
     getProductMovements,
@@ -145,24 +146,26 @@ export function ProductDetailScreen() {
           </div>
         </section>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[12px] bg-[#2F80ED] px-4 py-3 text-[14px] font-semibold text-white hover:bg-[#1D64D8] cursor-pointer"
-            onClick={() => navigateTo('ajustar-inventario')}
-          >
-            <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t('inventory.adjustStockBtn')}</span>
-          </button>
-          <button
-            type="button"
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[12px] border border-[#E7E9ED] bg-white px-4 py-3 text-[14px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer"
-            onClick={() => navigateTo('editar-producto')}
-          >
-            <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t('inventory.editProductBtn')}</span>
-          </button>
-        </div>
+        {canViewFinancials && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[12px] bg-[#2F80ED] px-4 py-3 text-[14px] font-semibold text-white hover:bg-[#1D64D8] cursor-pointer"
+              onClick={() => navigateTo('ajustar-inventario')}
+            >
+              <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('inventory.adjustStockBtn')}</span>
+            </button>
+            <button
+              type="button"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[12px] border border-[#E7E9ED] bg-white px-4 py-3 text-[14px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer"
+              onClick={() => navigateTo('editar-producto')}
+            >
+              <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('inventory.editProductBtn')}</span>
+            </button>
+          </div>
+        )}
 
         {isOwner && (
           <button

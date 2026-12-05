@@ -4,6 +4,7 @@ import {
   Camera,
   Image as ImageIcon,
   Loader2,
+  Lock,
   Package,
   RefreshCw,
   Trash2,
@@ -27,8 +28,14 @@ interface EditErrors {
 
 export function EditProductScreen() {
   const { t } = useTranslation();
-  const { selectedProductId, getProduct, updateProduct, currentBusiness, navigateTo } =
-    useCuadralo();
+  const {
+    selectedProductId,
+    getProduct,
+    updateProduct,
+    currentBusiness,
+    canViewFinancials,
+    navigateTo,
+  } = useCuadralo();
   const product = selectedProductId ? getProduct(selectedProductId) : undefined;
 
   const [name, setName] = useState(product?.name ?? '');
@@ -56,6 +63,29 @@ export function EditProductScreen() {
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
   const currencyCode = currentBusiness?.currency || 'DOP';
+
+  if (!canViewFinancials) {
+    return (
+      <div className="mx-auto w-full max-w-[760px] px-5 pt-10 md:px-8">
+        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-6 text-center space-y-3">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h1 className="text-[18px] font-semibold text-[#17191C]">
+            {t('reports.restrictedTitle')}
+          </h1>
+          <p className="mx-auto max-w-md text-[14px] text-[#667085]">
+            {t('reports.restrictedDesc')}
+          </p>
+          <div className="pt-2">
+            <PrimaryButton onClick={() => navigateTo('inventario')}>
+              {t('pos.goToInventory')}
+            </PrimaryButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (

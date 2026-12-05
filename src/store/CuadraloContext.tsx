@@ -14,7 +14,7 @@ import {
   i18n,
   type AccountLanguage,
 } from '../i18n';
-import { isSupabaseConfigured } from '../lib/supabaseClient';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import {
   businessRepository,
   expenseRepository,
@@ -809,11 +809,41 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         authUser?.id
       );
 
+    let membershipChannel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
+    if (supabase && authUser?.id) {
+      membershipChannel = supabase
+        .channel(`membership:${businessId}:${authUser.id}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'business_members',
+            filter: `business_id=eq.${businessId}`,
+          },
+          () => {
+            void hydrateSessionForUser(authUser);
+          }
+        )
+        .subscribe();
+    }
+
     return () => {
       unsubProducts();
       unsubNotifications();
+      if (membershipChannel) {
+        void supabase?.removeChannel(membershipChannel);
+      }
     };
-  }, [currentBusiness?.id, authUser?.id, refreshNotificationsState]);
+  }, [currentBusiness?.id, authUser, refreshNotificationsState, hydrateSessionForUser]);
+
+  // FASE 2 defense-in-depth: immediately purge in-memory financial state if role drops to employee
+  useEffect(() => {
+    if (!canViewFinancials) {
+      setSales([]);
+      setExpenses([]);
+    }
+  }, [canViewFinancials]);
 
   const clearAuthRecoveryMode = useCallback(() => {
     setAuthRecoveryMode(false);
@@ -2223,13 +2253,14 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         expenses,
         products,
         new Date(),
-        currentBusiness?.timezone
+        currentBusiness?.timezone,
+        canViewFinancials
       ),
       businessId: currentBusiness?.id,
       businessName: currentBusiness?.name,
       currency: currentBusiness?.currency,
     }),
-    [sales, expenses, products, currentBusiness]
+    [sales, expenses, products, currentBusiness, canViewFinancials]
   );
 
   const refreshMutatedDomains = useCallback(

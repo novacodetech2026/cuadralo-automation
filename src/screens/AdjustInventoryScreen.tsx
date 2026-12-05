@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { AlertCircle, ArrowRight, Minus, Package, Plus } from 'lucide-react';
+import { AlertCircle, ArrowRight, Lock, Minus, Package, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   AppHeader,
@@ -24,7 +24,8 @@ const REASONS: AdjustmentReason[] = [
 
 export function AdjustInventoryScreen() {
   const { t } = useTranslation();
-  const { selectedProductId, getProduct, adjustInventory, navigateTo } = useCuadralo();
+  const { selectedProductId, getProduct, adjustInventory, canViewFinancials, navigateTo } =
+    useCuadralo();
   const product = selectedProductId ? getProduct(selectedProductId) : undefined;
 
   const [type, setType] = useState<InventoryMovementType>('add');
@@ -42,6 +43,29 @@ export function AdjustInventoryScreen() {
     'Uso interno': t('inventory.reasonsRemove.1'),
     'Otro': t('inventory.reasonsAdd.3'),
   };
+
+  if (!canViewFinancials) {
+    return (
+      <div className="mx-auto w-full max-w-[760px] px-5 pt-10 md:px-8">
+        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-6 text-center space-y-3">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h1 className="text-[18px] font-semibold text-[#17191C]">
+            {t('reports.restrictedTitle')}
+          </h1>
+          <p className="mx-auto max-w-md text-[14px] text-[#667085]">
+            {t('reports.restrictedDesc')}
+          </p>
+          <div className="pt-2">
+            <PrimaryButton onClick={() => navigateTo('inventario')}>
+              {t('pos.goToInventory')}
+            </PrimaryButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (

@@ -91,6 +91,7 @@ export function ReportesScreen() {
   }, [sales, expenses, reportPeriod, timezone, i18n.language]);
 
   const handleExportReport = () => {
+    if (!canViewFinancials) return;
     const businessName = currentBusiness?.name || 'Cuadralo';
     const currency = currentBusiness?.currency || 'DOP';
     const csv = buildFinancialReportCsv({
@@ -104,6 +105,7 @@ export function ReportesScreen() {
       periodSales: reportData.periodSales,
       periodExpenses: reportData.periodExpenses,
       timezone,
+      authorized: canViewFinancials,
     });
     const slug =
       businessName

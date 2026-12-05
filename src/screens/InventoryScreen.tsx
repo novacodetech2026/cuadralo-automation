@@ -20,6 +20,7 @@ export function InventoryScreen() {
     products,
     currentBusiness,
     businessMembership,
+    canViewFinancials,
     inventoryFilter,
     setInventoryFilter,
     openProductDetail,
@@ -81,27 +82,29 @@ export function InventoryScreen() {
         title={t('inventory.title')}
         subtitle={products.length > 0 ? t('inventory.subtitle') : undefined}
         rightSlot={
-          products.length > 0 ? (
-            <PrimaryButton
-              onClick={() => navigateTo('agregar-producto')}
-              className="hidden md:inline-flex shrink-0 whitespace-nowrap"
-            >
-              <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
-                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t('dashboard.quickAddProduct')}</span>
-              </span>
-            </PrimaryButton>
-          ) : (
-            <SecondaryButton
-              onClick={() => navigateTo('agregar-producto')}
-              className="hidden md:inline-flex shrink-0 whitespace-nowrap"
-            >
-              <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
-                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t('dashboard.quickAddProduct')}</span>
-              </span>
-            </SecondaryButton>
-          )
+          canViewFinancials ? (
+            products.length > 0 ? (
+              <PrimaryButton
+                onClick={() => navigateTo('agregar-producto')}
+                className="hidden md:inline-flex shrink-0 whitespace-nowrap"
+              >
+                <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('dashboard.quickAddProduct')}</span>
+                </span>
+              </PrimaryButton>
+            ) : (
+              <SecondaryButton
+                onClick={() => navigateTo('agregar-producto')}
+                className="hidden md:inline-flex shrink-0 whitespace-nowrap"
+              >
+                <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('dashboard.quickAddProduct')}</span>
+                </span>
+              </SecondaryButton>
+            )
+          ) : undefined
         }
       />
 
@@ -118,21 +121,25 @@ export function InventoryScreen() {
           <p className="mx-auto mt-1.5 max-w-sm text-[14px] leading-relaxed text-[#667085]">
             {t('inventory.emptyDesc')}
           </p>
-          <div className="mt-5 flex justify-center">
-            <PrimaryButton onClick={() => navigateTo('agregar-producto')}>
-              <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
-                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t('dashboard.quickAddProduct')}</span>
-              </span>
-            </PrimaryButton>
-          </div>
+          {canViewFinancials && (
+            <div className="mt-5 flex justify-center">
+              <PrimaryButton onClick={() => navigateTo('agregar-producto')}>
+                <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('dashboard.quickAddProduct')}</span>
+                </span>
+              </PrimaryButton>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-5">
           {/* Compact summary strip */}
           <section
             aria-label={t('dashboard.inventorySummaryTitle')}
-            className="grid grid-cols-3 overflow-hidden rounded-[14px] border border-[#E7E9ED] bg-white divide-x divide-[#F0F2F5]"
+            className={`grid overflow-hidden rounded-[14px] border border-[#E7E9ED] bg-white divide-x divide-[#F0F2F5] ${
+              canViewFinancials ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
           >
             <div className="px-3.5 py-3.5 sm:px-5">
               <p className="text-[12px] font-medium text-[#667085]">
@@ -154,14 +161,16 @@ export function InventoryScreen() {
                 {metrics.lowStockCount}
               </p>
             </div>
-            <div className="min-w-0 px-3.5 py-3.5 sm:px-5">
-              <p className="truncate text-[12px] font-medium text-[#667085]">
-                {t('inventory.inventoryValue')}
-              </p>
-              <p className="mt-0.5 truncate text-[16px] sm:text-[20px] font-bold text-[#17191C] tabular-nums">
-                {formatCurrency(metrics.totalValue)}
-              </p>
-            </div>
+            {canViewFinancials && (
+              <div className="min-w-0 px-3.5 py-3.5 sm:px-5">
+                <p className="truncate text-[12px] font-medium text-[#667085]">
+                  {t('inventory.inventoryValue')}
+                </p>
+                <p className="mt-0.5 truncate text-[16px] sm:text-[20px] font-bold text-[#17191C] tabular-nums">
+                  {formatCurrency(metrics.totalValue)}
+                </p>
+              </div>
+            )}
           </section>
 
           {/* Search and discrete segmented filters */}
@@ -250,7 +259,7 @@ export function InventoryScreen() {
       )}
 
       {/* Mobile Floating Action Button (positioned above mobile bottom nav when catalog exists) */}
-      {products.length > 0 && (
+      {canViewFinancials && products.length > 0 && (
         <button
           type="button"
           onClick={() => navigateTo('agregar-producto')}

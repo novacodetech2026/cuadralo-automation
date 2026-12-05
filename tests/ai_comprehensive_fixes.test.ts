@@ -678,10 +678,23 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
       sku: string;
       description: string;
       barcode: string;
-      cost_price: string;
-    }>(`SELECT name, price::text, category, sku, description, barcode, cost_price::text FROM public.products WHERE id = $1;`, [
-      hammerId,
-    ]);
+      cost_price: string | null;
+      disk_cost_price: string | null;
+    }>(
+      `SELECT
+         p.name,
+         p.price::text,
+         p.category,
+         p.sku,
+         p.description,
+         p.barcode,
+         COALESCE(pc.cost_price, p.cost_price)::text AS cost_price,
+         p.cost_price::text AS disk_cost_price
+       FROM public.products p
+       LEFT JOIN public.product_costs pc ON pc.product_id = p.id
+       WHERE p.id = $1;`,
+      [hammerId]
+    );
     expect(prod.rows[0].name).toBe('Martillo de Acero');
     expect(Number(prod.rows[0].price)).toBe(395);
     expect(prod.rows[0].category).toBe('Ferretería');
@@ -689,6 +702,7 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
     expect(prod.rows[0].description).toBe('Mango reforzado');
     expect(prod.rows[0].barcode).toBe('7500001112223');
     expect(Number(prod.rows[0].cost_price)).toBe(180);
+    expect(prod.rows[0].disk_cost_price).toBeNull();
 
     // Verify 'updated' audit log row recorded
     const audit = await db.query<{ action_type: string }>(

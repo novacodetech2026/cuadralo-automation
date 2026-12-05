@@ -3,10 +3,12 @@ import {
   buildActionCard,
   buildExecutedMessage,
   classifyAttachmentCategory,
+  detectEmployeeRestrictedRequest,
   detectPendingShortcut,
   findCatalogMatches,
   getLabels,
   getMutatedDomainsForKind,
+  isActionKindAllowedForRole,
   mergePendingEditableData,
   mergeTranscribedInstruction,
   normalizeImportMonetaryValue,
@@ -182,10 +184,43 @@ function internalWriter(): SupabaseClient {
   });
 }
 
-function productSelectColumns(isFinancialManager: boolean): string {
-  return isFinancialManager
-    ? 'id, name, stock, min_stock, price, cost_price, unit, category, barcode, sku, description, image_url, archived_at'
-    : 'id, name, stock, min_stock, price, unit, category, barcode, sku, description, image_url, archived_at';
+function productSelectColumns(_isFinancialManager?: boolean): string {
+  // FASE 2: Never select cost_price directly from public.products (column privilege revoked).
+  // Manager acquisition costs are enriched strictly via public.product_costs (RLS manager-only).
+  return 'id, name, stock, min_stock, price, unit, category, barcode, sku, description, image_url, archived_at';
+}
+
+async function enrichProductsWithVaultCosts(
+  db: SupabaseClient,
+  businessId: string,
+  rows: CatalogProduct[],
+  isFinancialManager: boolean
+): Promise<CatalogProduct[]> {
+  if (!rows.length) return [];
+  if (!isFinancialManager) {
+    return rows.map((row) => ({ ...row, cost_price: null }));
+  }
+
+  const productIds = Array.from(
+    new Set(rows.map((r) => r.id).filter((id) => isValidUuid(id)))
+  );
+  if (!productIds.length) return rows;
+
+  const { data: costRows } = await db
+    .from('product_costs')
+    .select('product_id, cost_price')
+    .eq('business_id', businessId)
+    .in('product_id', productIds);
+
+  const costMap = new Map<string, number | null>();
+  for (const row of (costRows || []) as Array<{ product_id: string; cost_price: number | null }>) {
+    costMap.set(row.product_id, row.cost_price ?? null);
+  }
+
+  return rows.map((row) => ({
+    ...row,
+    cost_price: costMap.has(row.id) ? (costMap.get(row.id) ?? null) : (row.cost_price ?? null),
+  }));
 }
 
 function toProductSnapshot(p: CatalogProduct): AIProductSnapshot {
@@ -401,7 +436,12 @@ async function fetchActiveProductsByIds(
     .eq('business_id', businessId)
     .is('archived_at', null)
     .in('id', uniqueIds);
-  const rows = (data || []) as CatalogProduct[];
+  const rows = await enrichProductsWithVaultCosts(
+    db,
+    businessId,
+    (data || []) as CatalogProduct[],
+    isFinancialManager
+  );
   cache.upsert(rows);
   return rows;
 }
@@ -422,7 +462,12 @@ async function fetchActiveProductById(
     .eq('id', productId)
     .maybeSingle();
   if (!data) return null;
-  const row = data as CatalogProduct;
+  const [row] = await enrichProductsWithVaultCosts(
+    db,
+    businessId,
+    [data as CatalogProduct],
+    isFinancialManager
+  );
   cache.upsert([row]);
   return row;
 }
@@ -443,7 +488,12 @@ async function fetchOwnerProductById(
     .eq('id', productId)
     .maybeSingle();
   if (!data) return null;
-  const row = data as CatalogProduct;
+  const [row] = await enrichProductsWithVaultCosts(
+    db,
+    businessId,
+    [data as CatalogProduct],
+    isFinancialManager
+  );
   cache.upsert([row]);
   return row;
 }
@@ -478,8 +528,14 @@ async function fetchActiveProductsByNameOrBarcode(
       .limit(5);
     if (Array.isArray(data)) fetched.push(...(data as CatalogProduct[]));
   }
-  cache.upsert(fetched);
-  return fetched;
+  const enriched = await enrichProductsWithVaultCosts(
+    db,
+    businessId,
+    fetched,
+    isFinancialManager
+  );
+  cache.upsert(enriched);
+  return enriched;
 }
 
 async function searchCatalogRpc(
@@ -597,8 +653,8 @@ async function fetchInventorySummary(
   }
 
   const selectCols = isFinancialManager
-    ? 'stock, min_stock, price, cost_price, category, archived_at'
-    : 'stock, min_stock, category, archived_at';
+    ? 'id, stock, min_stock, price, category, archived_at'
+    : 'id, stock, min_stock, category, archived_at';
   const pageSize = 1000;
   let offset = 0;
   const allRows: Array<Record<string, unknown>> = [];
@@ -616,6 +672,19 @@ async function fetchInventorySummary(
     allRows.push(...rows);
     if (rows.length < pageSize) break;
     offset += pageSize;
+  }
+
+  const vaultCostByProductId = new Map<string, number>();
+  if (isFinancialManager && allRows.length > 0) {
+    const { data: costRows } = await db
+      .from('product_costs')
+      .select('product_id, cost_price')
+      .eq('business_id', businessId);
+    for (const c of (costRows || []) as Array<{ product_id: string; cost_price: number | null }>) {
+      if (c.cost_price !== null && Number.isFinite(Number(c.cost_price))) {
+        vaultCostByProductId.set(c.product_id, Number(c.cost_price));
+      }
+    }
   }
 
   const normCat = cleanCategory
@@ -661,7 +730,7 @@ async function fetchInventorySummary(
     if (rowCat) categories.add(rowCat.toLowerCase());
     if (isFinancialManager) {
       totalRetailValue += positiveStock * Number(row.price ?? 0);
-      totalCostValue += positiveStock * Number(row.cost_price ?? 0);
+      totalCostValue += positiveStock * Number(vaultCostByProductId.get(String(row.id ?? '')) ?? 0);
     }
   }
 
@@ -1772,6 +1841,23 @@ function buildAllowedTools(role: BusinessRole) {
         },
       },
     },
+    {
+      type: 'function',
+      function: {
+        name: 'get_my_sales',
+        description:
+          'List ONLY the authenticated caller’s own recent completed sales (never other employees’ sales or confidential financial metrics).',
+        strict: true,
+        parameters: {
+          type: 'object',
+          properties: {
+            limit: { type: 'number', description: 'Number of own recent sales to retrieve (1-50).' },
+          },
+          required: ['limit'],
+          additionalProperties: false,
+        },
+      },
+    },
   ];
 
   if (isManager) {
@@ -2382,17 +2468,26 @@ Deno.serve(async (req) => {
 
           if (pendingAction && isValidUuid(pendingAction.actionId)) {
             const row = actionMap.get(pendingAction.actionId);
-            const liveStatus = await resolveCardStatusFromRow(row);
+            const resolvedStatus = await resolveCardStatusFromRow(row);
+            const liveStatus: AIActionCardStatus =
+              row && !isActionKindAllowedForRole(row.kind, callerRole) && resolvedStatus === 'pending'
+                ? 'cancelled'
+                : resolvedStatus;
+            const safeEditableData =
+              !isFinancialManager && pendingAction.editableData && typeof pendingAction.editableData === 'object'
+                ? { ...(pendingAction.editableData as Record<string, unknown>), costPrice: undefined }
+                : pendingAction.editableData;
             pendingAction = {
               ...pendingAction,
               status: liveStatus,
               subtitle: labels.cardSubtitles[liveStatus],
+              editableData: safeEditableData as any,
             };
           } else if (m.role === 'assistant') {
             const legacyId = extractLegacyActionId(m.content);
             if (legacyId) {
               const row = actionMap.get(legacyId);
-              if (row) {
+              if (row && isActionKindAllowedForRole(row.kind, callerRole)) {
                 const liveStatus = await resolveCardStatusFromRow(row);
                 const hydrated = validateAndHydrateProposal({
                   kind: row.kind,
@@ -2419,9 +2514,9 @@ Deno.serve(async (req) => {
             }
           }
 
-          const rawImportJob = m.metadata?.importJob;
+          const rawImportJob = isFinancialManager ? m.metadata?.importJob : undefined;
           const liveImportJob =
-            rawImportJob && isValidUuid(rawImportJob.id)
+            isFinancialManager && rawImportJob && isValidUuid(rawImportJob.id)
               ? importJobMap.get(rawImportJob.id) ?? rawImportJob
               : undefined;
 
@@ -2463,7 +2558,7 @@ Deno.serve(async (req) => {
             importJob: liveImportJob
               ? { ...liveImportJob, fileName: rawImportJob?.fileName }
               : undefined,
-            importModePrompt: m.metadata?.importModePrompt,
+            importModePrompt: isFinancialManager ? m.metadata?.importModePrompt : undefined,
           };
         })
       );
@@ -3014,7 +3109,10 @@ Deno.serve(async (req) => {
       .limit(5);
 
     const activePending = ((activeActions || []) as StoredActionRow[]).find(
-      (a) => !isActionExpired(a.created_at) && a.conversation_id === cid
+      (a) =>
+        !isActionExpired(a.created_at) &&
+        a.conversation_id === cid &&
+        isActionKindAllowedForRole(a.kind, callerRole)
     );
 
     // Pre-hydrate ONLY referenced product IDs (pending action + memory + last listed + pendingSaleDraft)
@@ -3150,6 +3248,37 @@ Deno.serve(async (req) => {
           attachmentMetadata,
         });
         return reply(res.status, { ...(res.body as Record<string, unknown>), ...voiceResponseMeta });
+      }
+    }
+
+    // FASE 2: Server-side deterministic RBAC guard for confidential financial data & restricted employee actions.
+    // Runs BEFORE any LLM/tool call so employees can never retrieve acquisition costs, margins, profits,
+    // inventory valuation, expenses, global revenue, other employees' sales, or stage expense cards.
+    if (isVoiceOnlyOrNoFiles && callerRole === 'employee') {
+      const restrictedCheck = detectEmployeeRestrictedRequest(text, callerRole);
+      if (restrictedCheck.restricted && restrictedCheck.i18nKey) {
+        const refusalText = tAi(lang, restrictedCheck.i18nKey);
+        const userMeta =
+          attachmentMetadata.length > 0 ? { attachments: attachmentMetadata } : {};
+        await internalWriter().from('ai_messages').insert([
+          {
+            conversation_id: cid,
+            role: 'user',
+            content: text.slice(0, 16000),
+            metadata: userMeta,
+          },
+          {
+            conversation_id: cid,
+            role: 'assistant',
+            content: refusalText,
+            metadata: {},
+          },
+        ]);
+        return reply(200, {
+          conversationId: cid,
+          reply: refusalText,
+          ...voiceResponseMeta,
+        });
       }
     }
 
@@ -3967,6 +4096,7 @@ ARCHITECTURE, TOOL EXECUTION & GROUNDING RULES:
             'get_inventory_movements',
             'get_business_metrics',
             'get_sales_history',
+            'get_my_sales',
           ].includes(fnName);
 
           // Deduplicate identical read-only calls within the same turn (H5)
@@ -4247,6 +4377,17 @@ ARCHITECTURE, TOOL EXECUTION & GROUNDING RULES:
                 summary: `${args.start}..${args.end}`,
               });
             }
+          } else if (fnName === 'get_my_sales') {
+            const safeLimit = Math.min(Math.max(Math.round(Number(args.limit ?? 20)), 1), 50);
+            const r = await db.rpc('get_my_recent_sales', {
+              p_business_id: businessId,
+              p_limit: safeLimit,
+            });
+            result = r.error ? { error: 'QUERY_FAILED' } : (r.data ?? { sales: [], count: 0 });
+            usedTools.push({
+              tool: fnName,
+              summary: `own sales (limit ${safeLimit})`,
+            });
           }
 
           // ── BULK IMPORT TOOL (#13) ──

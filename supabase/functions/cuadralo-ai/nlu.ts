@@ -3556,3 +3556,119 @@ export function normalizeImportMonetaryValue(
   };
 }
 
+export type EmployeeRestrictionReason =
+  | 'cost_or_margin'
+  | 'financial_metrics'
+  | 'expense_create'
+  | 'other_sales';
+
+export function isActionKindAllowedForRole(
+  kind: AIActionKind,
+  callerRole: 'owner' | 'admin' | 'employee'
+): boolean {
+  if (kind === 'sale') return true;
+  if (kind === 'archive_product' || kind === 'restore_product') {
+    return callerRole === 'owner';
+  }
+  return callerRole === 'owner' || callerRole === 'admin';
+}
+
+export function detectEmployeeRestrictedRequest(
+  rawText: string,
+  callerRole: 'owner' | 'admin' | 'employee'
+): {
+  restricted: boolean;
+  reason?: EmployeeRestrictionReason;
+  i18nKey?: 'error.forbiddenCostInfo' | 'error.forbiddenFinancialInfo' | 'error.forbiddenExpenseCreate';
+} {
+  if (callerRole !== 'employee') {
+    return { restricted: false };
+  }
+
+  const normalized = String(rawText || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!normalized) return { restricted: false };
+
+  // 1. Expense creation requests (never stage confirmation cards for employees)
+  if (
+    /\b(registra|registrar|anota|anotar|agrega|agregar|crea|crear|mete|meter|guarda|guardar|apunta|apuntar|ingresa|ingresar|record|log|add|register|create|enregistrer|ajouter|registra|aggiungi|erfassen|hinzufugen|registreren|anrejistre)\b[\w\s,.'$€£-]{0,30}\b(gasto|gastos|egreso|egresos|expense|expenses|despesa|despesas|depense|depenses|spesa|spese|ausgabe|ausgaben|uitgave|uitgaven|depans)\b/i.test(
+      normalized
+    ) ||
+    /\b(nuevo|nueva|new|nova|nouvelle|nuova|neue|nieuwe|nouvo)\s+(gasto|egreso|expense|despesa|depense|spesa|ausgabe|uitgave|depans)\b/i.test(
+      normalized
+    ) ||
+    /^(gasto|egreso|expense|despesa|depense|spesa|ausgabe|uitgave|depans)\s+(de|of|pour|di|von|van)?\s*[\d$€£]/i.test(
+      normalized
+    )
+  ) {
+    return {
+      restricted: true,
+      reason: 'expense_create',
+      i18nKey: 'error.forbiddenExpenseCreate',
+    };
+  }
+
+  // 2. Product acquisition costs, wholesale costs, and profit margins
+  if (
+    /\b(cuanto\s+nos\s+cost\w*|a\s+cuanto\s+(lo|la|los|las|nos)\s+compr\w*|costo\s+de\s+(adquisicion|compra|reposicion|proveedor|producto|unidad)|precio\s+de\s+costo|costo\s+unitario|precio\s+costo|cost\s+price|acquisition\s+cost|purchase\s+cost|wholesale\s+cost|what\s+did\s+[\w\s]{0,25}\s+cost\s+us|how\s+much\s+did\s+[\w\s]{0,25}\s+cost\s+us|custo\s+de\s+(aquisicao|compra)|preco\s+de\s+custo|cout\s+d'?achat|prix\s+de\s+revient|costo\s+di\s+acquisto|einkaufspreis|anschaffungskosten|inkoopprijs|konbyen\s+[\w\s]{0,20}\s+koute\s+nou)\b/i.test(
+      normalized
+    ) ||
+    /\b(margen|margenes|margin|margins|margem|margens|marge|marges|margine|margini|gewinnmarge|winstmarge|maj\s+benefis)\b/i.test(
+      normalized
+    ) ||
+    /\b(cual\s+es\s+el\s+costo|dime\s+el\s+costo|muestra\w*\s+el\s+costo|ver\s+el\s+costo|costos?\s+de\s+los\s+productos)\b/i.test(
+      normalized
+    )
+  ) {
+    return {
+      restricted: true,
+      reason: 'cost_or_margin',
+      i18nKey: 'error.forbiddenCostInfo',
+    };
+  }
+
+  // 3. Confidential business financial metrics, inventory valuation, expenses, global revenue, reports, billing
+  if (
+    /\b(ganancia|ganancias|utilidad|utilidades|beneficio|beneficios|rentabilidad|profit|profits|gross\s+profit|net\s+profit|lucro|lucros|benefice|benefices|profitto|profitti|gewinn|gewinne|winst|benefis)\b/i.test(
+      normalized
+    ) ||
+    /\b(valorizacion\s+(del|de)\s+inventario|valor\s+(total\s+)?(del|de)\s+inventario|cuanto\s+vale\s+(el|todo\s+el|nuestro)\s+inventario|inventory\s+valuation|total\s+inventory\s+value|inventory\s+value|valorizacao\s+do\s+estoque|valor\s+do\s+estoque|valeur\s+du\s+stock|valore\s+dell'?inventario|bestandswert|voorraadwaarde)\b/i.test(
+      normalized
+    ) ||
+    /\b(gastos\s+(del|de\s+la|totales|mensuales|del\s+mes|de\s+hoy|del\s+negocio)|cuanto\s+gastamos|resumen\s+de\s+gastos|lista\s+de\s+gastos|ver\s+(los\s+)?gastos|business\s+expenses|total\s+expenses|how\s+much\s+did\s+we\s+spend|reporte\s+financiero|reportes\s+financieros|estado\s+de\s+resultados|financial\s+report|financial\s+reports|ingresos\s+(globales|totales|del\s+mes|del\s+negocio|de\s+hoy)|facturacion\s+(global|total|del\s+mes|y\s+suscripcion)|total\s+revenue|global\s+revenue|billing\s+and\s+subscription)\b/i.test(
+      normalized
+    )
+  ) {
+    return {
+      restricted: true,
+      reason: 'financial_metrics',
+      i18nKey: 'error.forbiddenFinancialInfo',
+    };
+  }
+
+  // 4. Other employees' sales history (allow "mis ventas" / "my sales")
+  const askingOwnSales = /\b(mis\s+ventas|my\s+sales|minhas\s+vendas|mes\s+ventes|le\s+mie\s+vendite|meine\s+verkaufe|mijn\s+verkopen|lavant\s+mwen)\b/i.test(
+    normalized
+  );
+  if (
+    !askingOwnSales &&
+    /\b(ventas\s+de\s+otros?|ventas\s+de\s+otro\s+empleado|historial\s+de\s+ventas\s+(del\s+negocio|global|general|de\s+todos|de\s+otros)|todas\s+las\s+ventas|cuanto\s+(vendimos|se\s+vendio|ha\s+vendido\s+el\s+negocio|vendio\s+(el\s+dueno|el\s+admin|otro))|other\s+employees['’]?\s+sales|all\s+business\s+sales|total\s+sales\s+(today|this\s+month|of\s+the\s+business))\b/i.test(
+      normalized
+    )
+  ) {
+    return {
+      restricted: true,
+      reason: 'other_sales',
+      i18nKey: 'error.forbiddenFinancialInfo',
+    };
+  }
+
+  return { restricted: false };
+}
+
+
