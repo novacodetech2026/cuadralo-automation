@@ -63,18 +63,23 @@ Note on remote-only file:
 
 ## 5. Verification Summary (Local `/app/applet`)
 
-- **Regression Test Suite (`bun test`)**: `95 pass / 0 fail` across 10 active test files (`17,668 expect()` assertions), including:
+- **Regression Test Suite (`bun test`)**: `106 pass / 0 fail` across 11 active test files, including:
   - 60/60 deterministic AI scenarios and isolated PostgreSQL (PGlite) checks for migrations `20261209000000` and `20261210000000` (`tests/ai_comprehensive_fixes.test.ts`).
   - Voice & microphone pipeline tests (`tests/voice_microphone.test.ts`) covering real `ffmpeg`-encoded WebM/Opus, MP4/AAC, M4A, and WAV Base64 roundtrips, HTTPS/iframe permission checks, `metadata.json` microphone permission, spoken number parsing, 8-language voice localization, and transcription-first Edge Function routing.
   - Unified voice & text conversational flow tests (`tests/conversational_flow.test.ts`) covering explicit audio/image/document partitioning, contextual references (`"solo el total"`, `"ese producto"`, `"el primero"`, `"sí"`, `"no"`, `"mejor siete"`), intent switching, robotic voice preamble stripping across 8 languages, voice sale regressions, and isolated PostgreSQL (PGlite) verification of `public.ai_inventory_summary` (exact counts, accent-insensitive category filter, RBAC, multi-tenant isolation, and `anon`/`PUBLIC` revoke).
-- **Additional Voice & Conversational Flow Files**:
+  - **FASE 1 (P0) Notifications Security & Per-User Reads (`tests/notifications_p0_security.test.ts`)**: Real PostgreSQL (PGlite) verification under `ROLE authenticated` & `ROLE anon` proving zero financial/system exposure to employees across PostgREST/RPC/Realtime, revoked direct DML on `notifications` and `notification_reads`, independent per-user read state, multi-tenant isolation, exact server-side unread counter with >100 notifications (160/135), idempotency, `pg_proc` catalog audit, and zero sales/inventory regressions.
+- **Additional Voice, Conversational Flow & FASE 1 Files**:
   - `metadata.json` (`requestFramePermissions: ["microphone"]`)
   - `src/services/audioRecorderService.ts`
   - `src/services/supabaseStorageService.ts`
+  - `src/repositories/notificationRepository.ts`
+  - `src/screens/NotificationsScreen.tsx`
   - `supabase/migrations/20261211000000_ai_audio_attachment_mime_types.sql`
   - `supabase/migrations/20261212000000_ai_inventory_summary_rpc.sql`
+  - `supabase/migrations/20261213000000_p0_notifications_rls_per_user_reads.sql`
   - `tests/voice_microphone.test.ts`
   - `tests/conversational_flow.test.ts`
+  - `tests/notifications_p0_security.test.ts`
 - **Reconciled P0 Files**:
   - `supabase/tests/p0_04_legacy.sql` (`sha256: cca9aed09cdcca79ac8791e043a986976233d5355223eaff1f2d6f8d115addf9`)
   - `tests/concurrent-sales.py` (`sha256: d6f9ade27a36c2306ba7ff81f42e4d9e1f0345a04381fca5348e506f99467fef`)
@@ -86,18 +91,14 @@ Note on remote-only file:
 Choose either option:
 
 1. **Google AI Studio UI (Recommended)**:
-   - Click **Save to GitHub** in the Google AI Studio toolbar and push to `novacodetech2026/cuadralo-automation` (`main` or a PR branch such as `fix/ai-stabilization-sync`).
-   - Because commits `d34a862a9625`, `f107fb63d847`, and `23aad0003439` are already reconciled in this workspace, no recent remote changes will be lost.
+   - Click **Save to GitHub** in the Google AI Studio toolbar and push to `novacodetech2026/cuadralo-automation` (`main` @ `3cd1046f8cd1` or a PR branch).
+   - No remote commits on `main` are overwritten.
 2. **Manual Git Push from Clean Export**:
-   - Export the app via **Download app** into a fresh clone of `novacodetech2026/cuadralo-automation` on `main` (`23aad0003439`), commit, and push without `--force`.
+   - Export the app via **Download app** into a fresh clone of `novacodetech2026/cuadralo-automation` on `main` (`3cd1046f8cd1`), commit, and push without `--force`.
 
 ### Step B — Apply Migrations & Deploy Edge Function to Supabase (`xtumewhjfajrwgadzysi`)
 Once GitHub `main` contains all SQL migrations and the updated `supabase/functions/cuadralo-ai/` directory:
 
-1. Apply migrations in chronological order:
-   - `20261209000000_ai_memory_search_restore_and_rbac.sql`
-   - `20261210000000_ai_stabilization_security_and_idempotency.sql`
-   - `20261211000000_ai_audio_attachment_mime_types.sql`
-   - `20261212000000_ai_inventory_summary_rpc.sql`
-2. Redeploy Edge Function `cuadralo-ai` (including `index.ts`, `nlu.ts`, `memory.ts`, `i18n.ts`).
-3. Verify live RPCs (`ai_search_products`, `ai_list_products`, `ai_inventory_summary`, `complete_owner_pin_ai_action`), `ai_conversations.memory`, and run a live browser voice/text mixed conversation test over HTTPS.
+1. Apply pending migrations in chronological order (including FASE 1):
+   - `20261213000000_p0_notifications_rls_per_user_reads.sql`
+2. Verify live RPCs (`get_user_notifications`, `get_unread_notifications_count`, `mark_notification_read`, `mark_all_notifications_read`), RLS policies on `public.notifications` & `public.notification_reads`, and Realtime channel delivery per role.

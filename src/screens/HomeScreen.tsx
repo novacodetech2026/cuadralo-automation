@@ -608,7 +608,7 @@ export function HomeScreen() {
             <Bell className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden="true" />
             {unreadNotificationsCount > 0 && (
               <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#2F80ED] px-1 text-[10px] font-semibold leading-none text-white tabular-nums">
-                {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
               </span>
             )}
           </button>

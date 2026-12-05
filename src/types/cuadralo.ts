@@ -492,6 +492,7 @@ export interface AppNotification {
   description: string;
   createdAt: string;
   read: boolean;
+  readAt?: string;
 }
 
 export interface ActivityFeedItem {
