@@ -23,6 +23,7 @@ import {
   productRepository,
   saleRepository,
 } from '../repositories';
+import { buildDefaultNotificationPreferences } from '../repositories/notificationRepository';
 import { aiService, loadAIHistory } from '../services/aiService';
 import { authService } from '../services/authService';
 import { storageService } from '../services/storageService';
@@ -55,6 +56,8 @@ import type {
   InventoryFilter,
   InventoryMovement,
   MainTab,
+  NotificationCategory,
+  NotificationPreferences,
   OAuthProvider,
   OnboardingDraftData,
   OnboardingFocusArea,
@@ -62,6 +65,7 @@ import type {
   OwnerPinStatus,
   PaymentMethod,
   Product,
+  ProfileSectionId,
   ReportPeriod,
   RestoreProductResult,
   Sale,
@@ -71,6 +75,7 @@ import type {
   SetOwnerPinResult,
   TeamMemberRecord,
   UpdateExpenseInput,
+  UpdateNotificationPreferencesInput,
   UpdateProductInput,
   UpdateSaleInput,
   UserProfile,
@@ -106,6 +111,13 @@ interface CuadraloContextValue {
   userLanguage: AccountLanguage;
   setUserLanguage: (language: AccountLanguage) => Promise<void>;
   notificationPreference: boolean;
+  notificationPreferences: NotificationPreferences | null;
+  updateNotificationPreferences: (
+    input: UpdateNotificationPreferencesInput
+  ) => Promise<NotificationPreferences>;
+  profileSection: ProfileSectionId;
+  setProfileSection: (section: ProfileSectionId) => void;
+  openProfileSection: (section: ProfileSectionId) => void;
   displayPreferences: DisplayPreferences;
   updateUserPreferences: (patch: {
     language?: AccountLanguage;
@@ -230,8 +242,17 @@ interface CuadraloContextValue {
   attentionProducts: Product[];
   notifications: AppNotification[];
   unreadNotificationsCount: number;
+  isNotificationsLoading: boolean;
+  notificationsError: string | null;
+  notificationsHasMore: boolean;
+  fetchNotifications: (options?: {
+    category?: NotificationCategory | null;
+    unreadOnly?: boolean;
+    append?: boolean;
+  }) => Promise<void>;
   markNotificationRead: (notificationId: string) => Promise<void>;
-  markAllNotificationsRead: () => Promise<void>;
+  markAllNotificationsRead: (category?: NotificationCategory | null) => Promise<void>;
+  openNotificationTarget: (notification: AppNotification) => void;
   cart: CartItem[];
   cartItemCount: number;
   cartSubtotal: number;
@@ -421,6 +442,17 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
   const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('hoy');
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
+  const [notificationPreferences, setNotificationPreferences] =
+    useState<NotificationPreferences | null>(null);
+  const [isNotificationsLoading, setIsNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const [notificationsHasMore, setNotificationsHasMore] = useState(false);
+  const [profileSection, setProfileSection] = useState<ProfileSectionId>('profile');
+  const notificationFilterRef = useRef<{
+    category: NotificationCategory | null;
+    unreadOnly: boolean;
+  }>({ category: null, unreadOnly: false });
+  const NOTIFICATIONS_PAGE_SIZE = 30;
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isSubmittingSale, setIsSubmittingSale] = useState(false);
   const [lastCompletedSale, setLastCompletedSale] = useState<Sale | null>(null);
@@ -517,6 +549,10 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     setExpenses([]);
     setNotifications([]);
     setUnreadNotificationsCount(0);
+    setNotificationPreferences(null);
+    setNotificationsError(null);
+    setNotificationsHasMore(false);
+    notificationFilterRef.current = { category: null, unreadOnly: false };
     setCart([]);
     setLastCompletedSale(null);
     setSelectedProductId(null);
@@ -530,20 +566,32 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
 
   const refreshNotificationsState = useCallback(async (businessId: string) => {
     try {
+      const { category, unreadOnly } = notificationFilterRef.current;
       const [latestNotifications, exactUnreadCount] = await Promise.all([
-        notificationRepository.listByBusiness(businessId),
+        notificationRepository.listByBusiness(businessId, {
+          limit: NOTIFICATIONS_PAGE_SIZE,
+          offset: 0,
+          category,
+          unreadOnly,
+        }),
         notificationRepository.getUnreadCount(businessId),
       ]);
       if (activeBusinessIdRef.current !== businessId) return;
       setNotifications(latestNotifications);
       setUnreadNotificationsCount(exactUnreadCount);
+      setNotificationsHasMore(latestNotifications.length >= NOTIFICATIONS_PAGE_SIZE);
+      setNotificationsError(null);
     } catch {
       // Keep current notifications state if transient refresh fails
     }
   }, []);
 
   const loadBusinessData = useCallback(
-    async (businessId: string, includeFinancials: boolean) => {
+    async (
+      businessId: string,
+      includeFinancials: boolean,
+      role: BusinessRole = includeFinancials ? 'owner' : 'employee'
+    ) => {
       setIsBusinessDataLoading(true);
       setDataLoadError(null);
 
@@ -555,6 +603,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
           loadedMovements,
           loadedNotifications,
           loadedUnreadCount,
+          loadedNotifPrefs,
         ] = await Promise.all([
           productRepository.listByBusiness(businessId),
           includeFinancials
@@ -564,8 +613,14 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
             ? expenseRepository.listByBusiness(businessId).catch(() => [])
             : Promise.resolve([] as Expense[]),
           inventoryRepository.listByBusiness(businessId),
-          notificationRepository.listByBusiness(businessId),
+          notificationRepository.listByBusiness(businessId, {
+            limit: NOTIFICATIONS_PAGE_SIZE,
+            offset: 0,
+          }),
           notificationRepository.getUnreadCount(businessId),
+          notificationRepository
+            .getPreferences(businessId, role)
+            .catch(() => buildDefaultNotificationPreferences(businessId, role)),
         ]);
 
         if (activeBusinessIdRef.current !== businessId) return;
@@ -576,6 +631,9 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         setInventoryMovements(loadedMovements);
         setNotifications(loadedNotifications);
         setUnreadNotificationsCount(loadedUnreadCount);
+        setNotificationPreferences(loadedNotifPrefs);
+        setNotificationsHasMore(loadedNotifications.length >= NOTIFICATIONS_PAGE_SIZE);
+        setNotificationsError(null);
       } catch (error) {
         if (activeBusinessIdRef.current !== businessId) return;
         setDataLoadError(translateSupabaseError(error, i18n.t('common.errorGeneric')));
@@ -715,7 +773,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
 
         if (businessChanged) {
           resetBusinessOperationalState();
-          await loadBusinessData(business.id, includeFinancials);
+          await loadBusinessData(business.id, includeFinancials, activeMembership.role);
         }
       } catch (error) {
         if (activeUserIdRef.current !== user.id) return;
@@ -798,6 +856,18 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       void refreshNotificationsState(businessId);
     };
 
+    const refreshPreferences = () => {
+      const role = businessMembership?.role ?? 'employee';
+      void notificationRepository
+        .getPreferences(businessId, role)
+        .then((prefs) => {
+          if (activeBusinessIdRef.current === businessId) {
+            setNotificationPreferences(prefs);
+          }
+        })
+        .catch(() => undefined);
+    };
+
     const unsubProducts = productRepository.subscribeToBusinessProducts(
       businessId,
       refreshProducts
@@ -806,7 +876,8 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       notificationRepository.subscribeToBusinessNotifications(
         businessId,
         refreshNotifications,
-        authUser?.id
+        authUser?.id,
+        refreshPreferences
       );
 
     let membershipChannel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
@@ -835,15 +906,24 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         void supabase?.removeChannel(membershipChannel);
       }
     };
-  }, [currentBusiness?.id, authUser, refreshNotificationsState, hydrateSessionForUser]);
+  }, [
+    currentBusiness?.id,
+    businessMembership?.role,
+    authUser,
+    refreshNotificationsState,
+    hydrateSessionForUser,
+  ]);
 
-  // FASE 2 defense-in-depth: immediately purge in-memory financial state if role drops to employee
+  // FASE 2 & FASE 3 defense-in-depth: immediately purge in-memory financial state & refresh notifications if role changes
   useEffect(() => {
     if (!canViewFinancials) {
       setSales([]);
       setExpenses([]);
+      if (currentBusiness?.id) {
+        void refreshNotificationsState(currentBusiness.id);
+      }
     }
-  }, [canViewFinancials]);
+  }, [canViewFinancials, currentBusiness?.id, refreshNotificationsState]);
 
   const clearAuthRecoveryMode = useCallback(() => {
     setAuthRecoveryMode(false);
@@ -963,9 +1043,19 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
   const updateUserPassword = useCallback(
     async (newPassword: string) => {
       await authService.updatePassword(newPassword);
+      if (currentBusiness?.id) {
+        void notificationRepository
+          .recordPasswordChanged(currentBusiness.id)
+          .then(() => {
+            if (activeBusinessIdRef.current === currentBusiness.id) {
+              void refreshNotificationsState(currentBusiness.id);
+            }
+          })
+          .catch(() => undefined);
+      }
       showFeedback(i18n.t('account.securitySection.passwordUpdatedSuccess'));
     },
-    [showFeedback]
+    [currentBusiness?.id, refreshNotificationsState, showFeedback]
   );
 
   const revokeOtherSessions = useCallback(async () => {
@@ -1510,6 +1600,14 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     [navigateTo]
   );
 
+  const openProfileSection = useCallback(
+    (section: ProfileSectionId) => {
+      setProfileSection(section);
+      navigateTo('perfil');
+    },
+    [navigateTo]
+  );
+
   const openAttentionInventory = useCallback(() => {
     setInventoryFilter('attention');
     navigateTo('inventario');
@@ -1903,6 +2001,90 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       .sort((a, b) => a.stock - b.stock);
   }, [products]);
 
+  const fetchNotifications = useCallback(
+    async (options?: {
+      category?: NotificationCategory | null;
+      unreadOnly?: boolean;
+      append?: boolean;
+    }) => {
+      const businessId = currentBusiness?.id;
+      if (!businessId) return;
+
+      const category =
+        options?.category !== undefined
+          ? options.category
+          : notificationFilterRef.current.category;
+      const unreadOnly =
+        options?.unreadOnly !== undefined
+          ? options.unreadOnly
+          : notificationFilterRef.current.unreadOnly;
+      const append = Boolean(options?.append);
+
+      notificationFilterRef.current = { category, unreadOnly };
+      const offset = append ? notifications.length : 0;
+
+      setIsNotificationsLoading(true);
+      setNotificationsError(null);
+
+      try {
+        const [page, exactUnreadCount] = await Promise.all([
+          notificationRepository.listByBusiness(businessId, {
+            limit: NOTIFICATIONS_PAGE_SIZE,
+            offset,
+            category,
+            unreadOnly,
+          }),
+          notificationRepository.getUnreadCount(businessId),
+        ]);
+
+        if (activeBusinessIdRef.current !== businessId) return;
+
+        setNotifications((prev) => {
+          if (!append) return page;
+          const seen = new Set(prev.map((item) => item.id));
+          return [...prev, ...page.filter((item) => !seen.has(item.id))];
+        });
+        setUnreadNotificationsCount(exactUnreadCount);
+        setNotificationsHasMore(page.length >= NOTIFICATIONS_PAGE_SIZE);
+      } catch (error) {
+        if (activeBusinessIdRef.current !== businessId) return;
+        setNotificationsError(
+          translateSupabaseError(
+            error,
+            i18n.t('notifications.loadError')
+          )
+        );
+      } finally {
+        if (activeBusinessIdRef.current === businessId) {
+          setIsNotificationsLoading(false);
+        }
+      }
+    },
+    [currentBusiness?.id, notifications.length]
+  );
+
+  const updateNotificationPreferences = useCallback(
+    async (
+      input: UpdateNotificationPreferencesInput
+    ): Promise<NotificationPreferences> => {
+      if (!currentBusiness) {
+        throw new Error(i18n.t('errors.businessNotFound'));
+      }
+      const role = businessMembership?.role ?? 'employee';
+      const saved = await notificationRepository.savePreferences(
+        currentBusiness.id,
+        input,
+        role
+      );
+      if (activeBusinessIdRef.current === currentBusiness.id) {
+        setNotificationPreferences(saved);
+        void refreshNotificationsState(currentBusiness.id);
+      }
+      return saved;
+    },
+    [businessMembership?.role, currentBusiness, refreshNotificationsState]
+  );
+
   const markNotificationRead = useCallback(
     async (notificationId: string) => {
       if (!currentBusiness) return;
@@ -1911,13 +2093,17 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
 
       const nowIso = new Date().toISOString();
       let wasUnread = false;
-      setNotifications((prev) =>
-        prev.map((n) => {
+      setNotifications((prev) => {
+        const updated = prev.map((n) => {
           if (n.id !== notificationId) return n;
           if (!n.read) wasUnread = true;
           return { ...n, read: true, readAt: n.readAt ?? nowIso };
-        })
-      );
+        });
+        if (notificationFilterRef.current.unreadOnly) {
+          return updated.filter((n) => !n.read);
+        }
+        return updated;
+      });
       if (wasUnread) {
         setUnreadNotificationsCount((prev) => Math.max(0, prev - 1));
       }
@@ -1934,16 +2120,127 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     [currentBusiness]
   );
 
-  const markAllNotificationsRead = useCallback(async () => {
-    if (!currentBusiness) return;
-    const businessId = currentBusiness.id;
-    await notificationRepository.markAllRead(businessId);
-    const nowIso = new Date().toISOString();
-    setNotifications((prev) =>
-      prev.map((n) => ({ ...n, read: true, readAt: n.readAt ?? nowIso }))
-    );
-    setUnreadNotificationsCount(0);
-  }, [currentBusiness]);
+  const markAllNotificationsRead = useCallback(
+    async (category?: NotificationCategory | null) => {
+      if (!currentBusiness) return;
+      const businessId = currentBusiness.id;
+      await notificationRepository.markAllRead(businessId, category ?? null);
+      const nowIso = new Date().toISOString();
+      setNotifications((prev) => {
+        const updated = prev.map((n) => {
+          if (category && n.category !== category) return n;
+          return { ...n, read: true, readAt: n.readAt ?? nowIso };
+        });
+        if (notificationFilterRef.current.unreadOnly) {
+          return updated.filter((n) => !n.read);
+        }
+        return updated;
+      });
+
+      if (!category) {
+        setUnreadNotificationsCount(0);
+      } else {
+        void notificationRepository
+          .getUnreadCount(businessId)
+          .then((exactCount) => {
+            if (activeBusinessIdRef.current === businessId) {
+              setUnreadNotificationsCount(exactCount);
+            }
+          })
+          .catch(() => undefined);
+      }
+    },
+    [currentBusiness]
+  );
+
+  const openNotificationTarget = useCallback(
+    (notification: AppNotification) => {
+      if (!notification.read) {
+        void markNotificationRead(notification.id).catch(() => undefined);
+      }
+
+      const entityType = notification.entityType;
+      const entityId = notification.entityId;
+
+      if (
+        entityType === 'product' ||
+        notification.type === 'low_stock' ||
+        notification.type === 'out_of_stock' ||
+        notification.type === 'inventory_adjusted'
+      ) {
+        if (entityId && products.some((p) => p.id === entityId)) {
+          openProductDetail(entityId);
+          return;
+        }
+        if (
+          notification.type === 'low_stock' ||
+          notification.type === 'out_of_stock'
+        ) {
+          openAttentionInventory();
+          return;
+        }
+        navigateTo('inventario');
+        return;
+      }
+
+      if (entityType === 'inventory' || notification.category === 'inventory') {
+        navigateTo('inventario');
+        return;
+      }
+
+      if (entityType === 'sale' || notification.category === 'sales') {
+        if (canViewFinancials) {
+          navigateTo('reportes');
+        } else {
+          navigateTo('ventas');
+        }
+        return;
+      }
+
+      if (entityType === 'expense' || notification.category === 'finances') {
+        if (!canViewFinancials) return;
+        if (entityId && expenses.some((e) => e.id === entityId)) {
+          openExpenseDetail(entityId);
+          return;
+        }
+        navigateTo('gastos');
+        return;
+      }
+
+      if (entityType === 'team' || notification.category === 'team') {
+        openProfileSection(canViewFinancials ? 'team' : 'profile');
+        return;
+      }
+
+      if (entityType === 'security' || notification.category === 'security') {
+        openProfileSection('security');
+        return;
+      }
+
+      if (
+        entityType === 'subscription' ||
+        notification.category === 'subscription'
+      ) {
+        if (businessMembership?.role === 'owner') {
+          openProfileSection('billing');
+        } else {
+          openProfileSection('profile');
+        }
+      }
+    },
+    [
+      businessMembership?.role,
+      canViewFinancials,
+      expenses,
+      markNotificationRead,
+      navigateTo,
+      openAttentionInventory,
+      openExpenseDetail,
+      openProductDetail,
+      openProfileSection,
+      products,
+    ]
+  );
 
   const addToCart = useCallback(
     (product: Product) => {
@@ -3009,6 +3306,11 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       userLanguage,
       setUserLanguage,
       notificationPreference,
+      notificationPreferences,
+      updateNotificationPreferences,
+      profileSection,
+      setProfileSection,
+      openProfileSection,
       displayPreferences,
       updateUserPreferences,
       updateUserProfile,
@@ -3083,8 +3385,13 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       attentionProducts,
       notifications,
       unreadNotificationsCount,
+      isNotificationsLoading,
+      notificationsError,
+      notificationsHasMore,
+      fetchNotifications,
       markNotificationRead,
       markAllNotificationsRead,
+      openNotificationTarget,
       cart,
       cartItemCount,
       cartSubtotal,
@@ -3133,6 +3440,10 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       userLanguage,
       setUserLanguage,
       notificationPreference,
+      notificationPreferences,
+      updateNotificationPreferences,
+      profileSection,
+      openProfileSection,
       displayPreferences,
       updateUserPreferences,
       updateUserProfile,
@@ -3204,8 +3515,13 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       attentionProducts,
       notifications,
       unreadNotificationsCount,
+      isNotificationsLoading,
+      notificationsError,
+      notificationsHasMore,
+      fetchNotifications,
       markNotificationRead,
       markAllNotificationsRead,
+      openNotificationTarget,
       cart,
       cartItemCount,
       cartSubtotal,

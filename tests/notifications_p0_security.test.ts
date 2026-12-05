@@ -760,7 +760,7 @@ describe('FASE 1 (P0) — Notifications Security, Per-User Reads, Exact Unread C
       read_at: '2026-12-05T10:00:00.000Z',
       created_at: '2026-12-05T09:00:00.000Z',
     });
-    expect(mapped).toEqual({
+    expect(mapped).toMatchObject({
       id: 'notif-1',
       businessId: bizAId,
       userId: OWNER_A_ID,

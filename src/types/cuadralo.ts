@@ -483,11 +483,98 @@ export interface AIQueryContext {
   recentExpenses: Expense[];
 }
 
+export type NotificationCategory =
+  | 'inventory'
+  | 'sales'
+  | 'finances'
+  | 'team'
+  | 'security'
+  | 'subscription';
+
+export type NotificationEventType =
+  | 'low_stock'
+  | 'out_of_stock'
+  | 'inventory_adjusted'
+  | 'inventory_import_completed'
+  | 'inventory_import_failed'
+  | 'sale_completed'
+  | 'sale_voided'
+  | 'sale_updated'
+  | 'expense_created'
+  | 'expense_updated'
+  | 'expense_deleted'
+  | 'team_member_joined'
+  | 'team_role_changed'
+  | 'team_member_removed'
+  | 'security_pin_changed'
+  | 'security_password_changed'
+  | 'security_critical_role_change'
+  | 'system'
+  | 'subscription_renewal_upcoming'
+  | 'subscription_payment_failed'
+  | 'subscription_plan_changed'
+  | 'subscription_expired';
+
+export type NotificationAudience =
+  | 'all_members'
+  | 'managers'
+  | 'owner_only'
+  | 'recipient_only';
+
+export type NotificationEntityType =
+  | 'product'
+  | 'inventory'
+  | 'sale'
+  | 'expense'
+  | 'team'
+  | 'security'
+  | 'subscription';
+
+export type ProfileSectionId =
+  | 'profile'
+  | 'business'
+  | 'team'
+  | 'billing'
+  | 'security'
+  | 'preferences'
+  | 'help'
+  | 'danger';
+
+export interface NotificationPreferences {
+  businessId: string;
+  role: BusinessRole;
+  inventory: boolean;
+  sales: boolean;
+  finances: boolean;
+  team: boolean;
+  security: boolean;
+  subscription: boolean;
+  mandatorySecurity: boolean;
+  allowedCategories: NotificationCategory[];
+  updatedAt?: string | null;
+}
+
+export interface UpdateNotificationPreferencesInput {
+  inventory: boolean;
+  sales: boolean;
+  finances: boolean;
+  team: boolean;
+  security: boolean;
+  subscription: boolean;
+}
+
 export interface AppNotification {
   id: string;
   businessId?: string;
   userId?: string;
-  type: 'low_stock' | 'out_of_stock' | 'sale_completed' | 'system';
+  type: NotificationEventType;
+  category: NotificationCategory;
+  eventKey?: string;
+  audience?: NotificationAudience;
+  entityType?: NotificationEntityType;
+  entityId?: string;
+  isMandatory?: boolean;
+  metadata?: Record<string, unknown>;
   title: string;
   description: string;
   createdAt: string;

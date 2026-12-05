@@ -1,8 +1,30 @@
-import { AlertTriangle, Bell, CheckCircle2 } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Bell,
+  Check,
+  CheckCheck,
+  ChevronRight,
+  CreditCard,
+  Loader2,
+  Package,
+  Receipt,
+  RefreshCw,
+  ShieldAlert,
+  ShoppingBag,
+  SlidersHorizontal,
+  Upload,
+  Users,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppHeader, EmptyState, SecondaryButton } from '../components/ui';
+import { getAllowedNotificationCategoriesForRole } from '../repositories/notificationRepository';
 import { useCuadralo } from '../store/CuadraloContext';
-import type { AppNotification } from '../types/cuadralo';
+import type {
+  AppNotification,
+  NotificationCategory,
+} from '../types/cuadralo';
 import { formatTimeShort, getDateKeyInTimezone } from '../utils/format';
 import { addDaysToDateKey } from '../utils/reports';
 
@@ -22,67 +44,404 @@ function getDayGroup(isoDate: string, timezone?: string): DayGroupKey {
   return 'earlier';
 }
 
+function getNotificationVisual(notification: AppNotification) {
+  switch (notification.type) {
+    case 'out_of_stock':
+    case 'inventory_import_failed':
+      return {
+        icon: AlertTriangle,
+        toneCls: 'bg-[#E5484D]/10 text-[#C62828]',
+      };
+    case 'low_stock':
+      return {
+        icon: AlertTriangle,
+        toneCls: 'bg-[#F5A524]/15 text-[#A86804]',
+      };
+    case 'inventory_import_completed':
+      return {
+        icon: Upload,
+        toneCls: 'bg-[#16A36A]/10 text-[#16A36A]',
+      };
+    case 'inventory_adjusted':
+      return {
+        icon: Package,
+        toneCls: 'bg-[#F2F4F7] text-[#475467]',
+      };
+    case 'sale_completed':
+      return {
+        icon: ShoppingBag,
+        toneCls: 'bg-[#16A36A]/10 text-[#16A36A]',
+      };
+    case 'sale_voided':
+      return {
+        icon: ShoppingBag,
+        toneCls: 'bg-[#E5484D]/10 text-[#C62828]',
+      };
+    case 'sale_updated':
+      return {
+        icon: ShoppingBag,
+        toneCls: 'bg-[#F2F4F7] text-[#475467]',
+      };
+    case 'expense_created':
+    case 'expense_updated':
+    case 'expense_deleted':
+      return {
+        icon: Receipt,
+        toneCls:
+          notification.type === 'expense_deleted'
+            ? 'bg-[#E5484D]/10 text-[#C62828]'
+            : 'bg-[#F2F4F7] text-[#475467]',
+      };
+    case 'team_member_joined':
+    case 'team_role_changed':
+    case 'team_member_removed':
+      return {
+        icon: Users,
+        toneCls:
+          notification.type === 'team_member_removed'
+            ? 'bg-[#F5A524]/15 text-[#A86804]'
+            : 'bg-[#F2F4F7] text-[#475467]',
+      };
+    case 'security_pin_changed':
+    case 'security_password_changed':
+    case 'security_critical_role_change':
+    case 'system':
+      return {
+        icon: ShieldAlert,
+        toneCls: notification.isMandatory
+          ? 'bg-[#2F80ED]/10 text-[#2F80ED]'
+          : 'bg-[#F2F4F7] text-[#475467]',
+      };
+    case 'subscription_renewal_upcoming':
+    case 'subscription_payment_failed':
+    case 'subscription_plan_changed':
+    case 'subscription_expired':
+      return {
+        icon: CreditCard,
+        toneCls:
+          notification.type === 'subscription_payment_failed' ||
+          notification.type === 'subscription_expired'
+            ? 'bg-[#E5484D]/10 text-[#C62828]'
+            : 'bg-[#F2F4F7] text-[#475467]',
+      };
+    default:
+      return {
+        icon: Bell,
+        toneCls: 'bg-[#F2F4F7] text-[#475467]',
+      };
+  }
+}
+
 export function NotificationsScreen() {
   const { t } = useTranslation();
   const {
     notifications,
     unreadNotificationsCount,
+    isNotificationsLoading,
+    notificationsError,
+    notificationsHasMore,
+    notificationPreferences,
+    businessMembership,
     currentBusiness,
+    fetchNotifications,
     markNotificationRead,
     markAllNotificationsRead,
+    openNotificationTarget,
+    openProfileSection,
     navigateTo,
   } = useCuadralo();
 
+  const [selectedCategory, setSelectedCategory] =
+    useState<NotificationCategory | null>(null);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [isMarkingAll, setIsMarkingAll] = useState(false);
+  const [markingId, setMarkingId] = useState<string | null>(null);
+
   const timezone = currentBusiness?.timezone;
+  const role = businessMembership?.role ?? 'employee';
 
-  const grouped: Record<DayGroupKey, AppNotification[]> = {
-    today: [],
-    yesterday: [],
-    earlier: [],
-  };
+  const allowedCategories = useMemo<NotificationCategory[]>(() => {
+    if (notificationPreferences?.allowedCategories?.length) {
+      return notificationPreferences.allowedCategories;
+    }
+    return getAllowedNotificationCategoriesForRole(role);
+  }, [notificationPreferences?.allowedCategories, role]);
 
-  for (const item of notifications) {
-    grouped[getDayGroup(item.createdAt, timezone)].push(item);
-  }
+  // Reset category filter if role changes and selected category is no longer authorized
+  useEffect(() => {
+    if (selectedCategory && !allowedCategories.includes(selectedCategory)) {
+      setSelectedCategory(null);
+    }
+  }, [allowedCategories, selectedCategory]);
+
+  // Load filtered notifications from server whenever filters or business change
+  useEffect(() => {
+    if (!currentBusiness?.id) return;
+    void fetchNotifications({
+      category: selectedCategory,
+      unreadOnly,
+      append: false,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentBusiness?.id, selectedCategory, unreadOnly]);
+
+  const grouped = useMemo(() => {
+    const buckets: Record<DayGroupKey, AppNotification[]> = {
+      today: [],
+      yesterday: [],
+      earlier: [],
+    };
+    for (const item of notifications) {
+      buckets[getDayGroup(item.createdAt, timezone)].push(item);
+    }
+    return buckets;
+  }, [notifications, timezone]);
 
   const groupDefs: Array<{ key: DayGroupKey; label: string }> = [
     { key: 'today', label: t('common.today') },
     { key: 'yesterday', label: t('common.yesterday') },
-    { key: 'earlier', label: t('dashboard.recentActivityTitle') },
+    { key: 'earlier', label: t('notifications.groupEarlier') },
   ];
 
+  const hasActiveFilter = selectedCategory !== null || unreadOnly;
   const hasUnread =
     unreadNotificationsCount > 0 || notifications.some((n) => !n.read);
 
+  const subtitleText =
+    unreadNotificationsCount > 0
+      ? t('notifications.unreadSummary', { count: unreadNotificationsCount })
+      : t('notifications.allCaughtUp');
+
+  async function handleMarkAllRead() {
+    setIsMarkingAll(true);
+    try {
+      await markAllNotificationsRead(selectedCategory);
+    } catch {
+      // Keep current state cleanly
+    } finally {
+      setIsMarkingAll(false);
+    }
+  }
+
+  async function handleMarkSingleRead(notificationId: string) {
+    setMarkingId(notificationId);
+    try {
+      await markNotificationRead(notificationId);
+    } catch {
+      // Keep current state cleanly
+    } finally {
+      setMarkingId((prev) => (prev === notificationId ? null : prev));
+    }
+  }
+
   return (
-    <div className="mx-auto w-full max-w-[760px] px-5 md:px-8">
+    <div className="mx-auto w-full max-w-[820px] px-5 pb-12 md:px-8">
       <AppHeader
         title={t('notifications.title')}
-        subtitle={t('notifications.subtitle')}
+        subtitle={subtitleText}
         onBack={() => navigateTo('inicio')}
         backLabel={t('common.back')}
         rightSlot={
-          hasUnread ? (
+          <div className="flex items-center gap-2">
             <SecondaryButton
-              onClick={() => void markAllNotificationsRead().catch(() => undefined)}
+              onClick={() => openProfileSection('preferences')}
               className="min-h-[38px] px-3 text-[13px]"
+              aria-label={t('notifications.preferencesAction')}
             >
-              {t('notifications.markAllRead')}
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {t('notifications.preferencesAction')}
+              </span>
             </SecondaryButton>
-          ) : undefined
+
+            {hasUnread && (
+              <SecondaryButton
+                onClick={() => void handleMarkAllRead()}
+                disabled={isMarkingAll}
+                className="min-h-[38px] px-3 text-[13px]"
+              >
+                {isMarkingAll ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{t('notifications.markAllRead')}</span>
+              </SecondaryButton>
+            )}
+          </div>
         }
       />
 
-      {notifications.length === 0 ? (
+      {/* Filter bar: status toggle + role-authorized categories */}
+      <div className="mb-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div
+            role="tablist"
+            aria-label={t('notifications.filterStatusLabel')}
+            className="inline-flex items-center rounded-[10px] border border-[#E7E9ED] bg-white p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!unreadOnly}
+              onClick={() => setUnreadOnly(false)}
+              className={`rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                !unreadOnly
+                  ? 'bg-[#17191C] text-white'
+                  : 'text-[#667085] hover:text-[#17191C]'
+              }`}
+            >
+              {t('notifications.filterAll')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={unreadOnly}
+              onClick={() => setUnreadOnly(true)}
+              className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                unreadOnly
+                  ? 'bg-[#17191C] text-white'
+                  : 'text-[#667085] hover:text-[#17191C]'
+              }`}
+            >
+              <span>{t('notifications.filterUnread')}</span>
+              {unreadNotificationsCount > 0 && (
+                <span
+                  className={`text-[12px] tabular-nums ${
+                    unreadOnly ? 'text-white/80' : 'text-[#2F80ED]'
+                  }`}
+                >
+                  {unreadNotificationsCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory(null);
+                setUnreadOnly(false);
+              }}
+              className="text-[13px] font-medium text-[#2F80ED] hover:underline cursor-pointer"
+            >
+              {t('notifications.clearFilters')}
+            </button>
+          )}
+        </div>
+
+        {/* Role-authorized category filter bar */}
+        <div
+          className="flex items-center gap-1.5 overflow-x-auto pb-1"
+          role="group"
+          aria-label={t('notifications.filterCategoryLabel')}
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedCategory(null)}
+            className={`shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+              selectedCategory === null
+                ? 'border-[#17191C] bg-[#17191C] text-white'
+                : 'border-[#E7E9ED] bg-white text-[#475467] hover:border-[#D0D5DD] hover:text-[#17191C]'
+            }`}
+          >
+            {t('notifications.categoryAll')}
+          </button>
+
+          {allowedCategories.map((category) => {
+            const active = selectedCategory === category;
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setSelectedCategory(category)}
+                className={`shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#17191C] bg-[#17191C] text-white'
+                    : 'border-[#E7E9ED] bg-white text-[#475467] hover:border-[#D0D5DD] hover:text-[#17191C]'
+                }`}
+              >
+                {t(`notifications.categories.${category}`)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Error state */}
+      {notificationsError && (
+        <div
+          role="alert"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#E5484D]/25 bg-[#FEF3F2] px-4 py-3 text-[13px] text-[#B42318]"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{notificationsError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              void fetchNotifications({
+                category: selectedCategory,
+                unreadOnly,
+                append: false,
+              })
+            }
+            className="inline-flex items-center gap-1.5 font-semibold text-[#B42318] hover:underline cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t('common.retry')}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Initial loading skeleton */}
+      {isNotificationsLoading && notifications.length === 0 ? (
+        <div
+          aria-busy="true"
+          className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]"
+        >
+          {[0, 1, 2, 3].map((idx) => (
+            <div key={idx} className="flex items-start gap-3.5 px-4 py-4 animate-pulse">
+              <div className="h-9 w-9 shrink-0 rounded-[10px] bg-[#F2F4F7]" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-44 rounded bg-[#F2F4F7]" />
+                <div className="h-3.5 w-3/4 rounded bg-[#F2F4F7]" />
+              </div>
+              <div className="h-3 w-12 rounded bg-[#F2F4F7]" />
+            </div>
+          ))}
+        </div>
+      ) : notifications.length === 0 ? (
         <div className="mx-auto max-w-[500px]">
           <EmptyState
             icon={<Bell className="h-5 w-5" />}
-            title={t('notifications.emptyTitle')}
-            description={t('notifications.emptyDesc')}
+            title={
+              hasActiveFilter
+                ? t('notifications.emptyFilteredTitle')
+                : t('notifications.emptyTitle')
+            }
+            description={
+              hasActiveFilter
+                ? t('notifications.emptyFilteredDesc')
+                : t('notifications.emptyDesc')
+            }
             action={
-              <SecondaryButton onClick={() => navigateTo('inicio')}>
-                {t('pos.backHomeBtn')}
-              </SecondaryButton>
+              hasActiveFilter ? (
+                <SecondaryButton
+                  onClick={() => {
+                    setSelectedCategory(null);
+                    setUnreadOnly(false);
+                  }}
+                >
+                  {t('notifications.clearFilters')}
+                </SecondaryButton>
+              ) : (
+                <SecondaryButton onClick={() => navigateTo('inicio')}>
+                  {t('pos.backHomeBtn')}
+                </SecondaryButton>
+              )
             }
           />
         </div>
@@ -94,71 +453,51 @@ export function NotificationsScreen() {
 
             return (
               <section key={group.key} aria-label={group.label}>
-                <h2 className="mb-2.5 text-[13px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
+                <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
                   {group.label}
                 </h2>
                 <div className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]">
                   {list.map((notification) => {
-                    const isWarning =
-                      notification.type === 'low_stock' ||
-                      notification.type === 'out_of_stock';
+                    const visual = getNotificationVisual(notification);
+                    const Icon = visual.icon;
                     const isUnread = !notification.read;
+
                     return (
                       <div
                         key={notification.id}
-                        role={isUnread ? 'button' : undefined}
-                        tabIndex={isUnread ? 0 : undefined}
-                        onClick={
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => openNotificationTarget(notification)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            openNotificationTarget(notification);
+                          }
+                        }}
+                        className={`group flex items-start gap-3.5 px-4 py-3.5 transition-colors cursor-pointer ${
                           isUnread
-                            ? () =>
-                                void markNotificationRead(notification.id).catch(
-                                  () => undefined
-                                )
-                            : undefined
-                        }
-                        onKeyDown={
-                          isUnread
-                            ? (event) => {
-                                if (event.key === 'Enter' || event.key === ' ') {
-                                  event.preventDefault();
-                                  void markNotificationRead(notification.id).catch(
-                                    () => undefined
-                                  );
-                                }
-                              }
-                            : undefined
-                        }
-                        className={`flex items-start gap-3 px-4 py-3.5 transition-colors ${
-                          isUnread
-                            ? 'bg-[#2F80ED]/[0.04] hover:bg-[#2F80ED]/[0.07] cursor-pointer'
-                            : 'bg-white'
+                            ? 'bg-[#2F80ED]/[0.03] hover:bg-[#2F80ED]/[0.06]'
+                            : 'bg-white hover:bg-[#F9FAFB]'
                         }`}
                       >
                         <span
-                          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${
-                            isWarning
-                              ? 'bg-[#F5A524]/15 text-[#A86804]'
-                              : 'bg-[#16A36A]/10 text-[#16A36A]'
-                          }`}
+                          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${visual.toneCls}`}
                           aria-hidden="true"
                         >
-                          {isWarning ? (
-                            <AlertTriangle className="h-4 w-4" />
-                          ) : (
-                            <CheckCircle2 className="h-4 w-4" />
-                          )}
+                          <Icon className="h-4 w-4" />
                         </span>
+
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
+                          <div className="flex items-baseline justify-between gap-3">
                             <div className="flex min-w-0 items-center gap-2">
                               {isUnread && (
                                 <span
                                   className="h-2 w-2 shrink-0 rounded-full bg-[#2F80ED]"
-                                  aria-hidden="true"
+                                  aria-label={t('notifications.unreadIndicator')}
                                 />
                               )}
                               <p
-                                className={`truncate text-[15px] text-[#17191C] ${
+                                className={`truncate text-[14px] text-[#17191C] ${
                                   isUnread ? 'font-semibold' : 'font-medium'
                                 }`}
                               >
@@ -169,9 +508,54 @@ export function NotificationsScreen() {
                               {formatTimeShort(notification.createdAt, timezone)}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[13px] leading-relaxed text-[#667085]">
+
+                          <p className="mt-0.5 text-[13px] leading-relaxed text-[#475467]">
                             {notification.description}
                           </p>
+
+                          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#667085]">
+                            <div className="flex items-center gap-2">
+                              <span>
+                                {t(`notifications.categories.${notification.category}`)}
+                              </span>
+                              {notification.isMandatory && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="font-medium text-[#2F80ED]">
+                                    {t('notifications.mandatoryLabel')}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                              {isUnread && (
+                                <button
+                                  type="button"
+                                  disabled={markingId === notification.id}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    void handleMarkSingleRead(notification.id);
+                                  }}
+                                  className="inline-flex items-center gap-1 text-[12px] font-medium text-[#475467] hover:text-[#17191C] cursor-pointer"
+                                >
+                                  {markingId === notification.id ? (
+                                    <Loader2
+                                      className="h-3 w-3 animate-spin"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <Check className="h-3 w-3" aria-hidden="true" />
+                                  )}
+                                  <span>{t('notifications.markReadAction')}</span>
+                                </button>
+                              )}
+                              <ChevronRight
+                                className="h-3.5 w-3.5 text-[#98A2B3] transition-transform group-hover:translate-x-0.5"
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </div>
                         </div>
                       </div>
                     );
@@ -180,6 +564,27 @@ export function NotificationsScreen() {
               </section>
             );
           })}
+
+          {notificationsHasMore && (
+            <div className="flex justify-center pt-2">
+              <SecondaryButton
+                onClick={() =>
+                  void fetchNotifications({
+                    category: selectedCategory,
+                    unreadOnly,
+                    append: true,
+                  })
+                }
+                disabled={isNotificationsLoading}
+                className="min-h-[40px] px-5 text-[13px]"
+              >
+                {isNotificationsLoading && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                )}
+                <span>{t('notifications.loadMore')}</span>
+              </SecondaryButton>
+            </div>
+          )}
         </div>
       )}
     </div>

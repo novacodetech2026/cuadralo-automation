@@ -63,7 +63,7 @@ Note on remote-only file:
 
 ## 5. Verification Summary (Local `/app/applet`)
 
-- **Regression Test Suite (`bun test`)**: `119 pass / 0 fail` (`18,015` assertions) across all 12 active test files, including:
+- **Regression Test Suite (`bun test`)**: `125 pass / 0 fail` (`18,685` assertions) across all 13 active test files, including:
   - 60/60 deterministic AI scenarios and isolated PostgreSQL (PGlite) checks for migrations `20261209000000` and `20261210000000` (`tests/ai_comprehensive_fixes.test.ts`).
   - Voice & microphone pipeline tests (`tests/voice_microphone.test.ts`) covering real `ffmpeg`-encoded WebM/Opus, MP4/AAC, M4A, and WAV Base64 roundtrips, HTTPS/iframe permission checks, `metadata.json` microphone permission, spoken number parsing, 8-language voice localization, and transcription-first Edge Function routing.
   - Unified voice & text conversational flow tests (`tests/conversational_flow.test.ts`) covering explicit audio/image/document partitioning, contextual references (`"solo el total"`, `"ese producto"`, `"el primero"`, `"sí"`, `"no"`, `"mejor siete"`), intent switching, robotic voice preamble stripping across 8 languages, voice sale regressions, and isolated PostgreSQL (PGlite) verification of `public.ai_inventory_summary` (exact counts, accent-insensitive category filter, RBAC, multi-tenant isolation, and `anon`/`PUBLIC` revoke).
@@ -75,8 +75,16 @@ Note on remote-only file:
     - Strict employee rejection on `ai_business_metrics`, `expenses`, `sales` of other users, `sale_audit_logs`, price overrides, stock adjustments, product edits, and owner-only PIN actions (`archive_product`, `restore_archived_product`).
     - Automatic invalidation trigger on `public.business_members` cancelling unauthorized pending `ai_actions`, staged `ai_import_jobs`, and manager keys in `ai_conversations.memory` immediately upon role downgrade or membership removal.
     - Deterministic server-side AI refusals for employee cost/margin/financial/expense prompts while preserving operational inventory queries, catalog-priced sales, and `"Mejor nueve."` quick edits.
-- **Additional Voice, Conversational Flow, FASE 1 & FASE 2 Files**:
+  - **FASE 3 Integral Notification System (`tests/notifications_system_phase3.test.ts`)**: 6/6 behavioral tests (`126` assertions) in real PostgreSQL (PGlite) + repository/i18n checks verifying:
+    - Stateful stock transition machine (`public.product_alert_states`: `ok` / `low_stock` / `out_of_stock`) confirming exact behavior: `6 -> 4` emits `low_stock`, `4 -> 3` does NOT repeat, `3 -> 0` emits `out_of_stock`, `0 -> 20` resets to `ok`, and `20 -> 4` emits a fresh `low_stock` alert.
+    - Database-level idempotency (`uq_notifications_business_dedup_key`) preventing duplicates on retried sales, adjustments, imports, and password notices.
+    - Real backend event triggers & RPC notifications for Inventory (`low_stock`, `out_of_stock`, `inventory_adjusted`, `inventory_import_completed`, `inventory_import_failed`), Sales (`sale_completed`, `sale_updated`, `sale_voided`, plus sanitized employee-own `recipient_only` sale receipts), Finances (`expense_created`, `expense_updated`, `expense_deleted`), Team (`team_member_joined`, `team_role_changed`, `team_member_removed`), and Security (`security_pin_changed`, `security_password_changed`, `security_critical_role_change`).
+    - Subscription category (`subscription_renewal_upcoming`, `subscription_payment_failed`, `subscription_plan_changed`, `subscription_expired`) architecturally wired in schema, RBAC (`owner_only`), preferences, UI, and 8 locales with **zero fabricated events** (pending live billing/Stripe webhook integration).
+    - Server-side role-capped preferences (`public.notification_preferences`, `get_notification_preferences`, `upsert_notification_preferences`) enforced directly inside RLS and RPCs while keeping mandatory security alerts (`is_mandatory = true`) unmutable.
+    - Category filtering, unread-only filtering, pagination (`offset`/`limit`), category-scoped `mark_all_notifications_read`, and 100% 8-language i18n parity (`es`, `en`, `pt`, `fr`, `it`, `de`, `nl`, `ht`).
+- **Additional Voice, Conversational Flow, FASE 1, FASE 2 & FASE 3 Files**:
   - `metadata.json` (`requestFramePermissions: ["microphone"]`)
+  - `src/types/cuadralo.ts`
   - `src/services/audioRecorderService.ts`
   - `src/services/supabaseStorageService.ts`
   - `src/repositories/notificationRepository.ts`
@@ -84,12 +92,14 @@ Note on remote-only file:
   - `src/utils/reports.ts`
   - `src/store/CuadraloContext.tsx`
   - `src/screens/NotificationsScreen.tsx`
+  - `src/screens/ProfileScreen.tsx`
   - `src/screens/InventoryScreen.tsx`
   - `src/screens/ProductDetailScreen.tsx`
   - `src/screens/AddProductScreen.tsx`
   - `src/screens/EditProductScreen.tsx`
   - `src/screens/AdjustInventoryScreen.tsx`
   - `src/screens/ReportesScreen.tsx`
+  - `src/i18n/locales/{es,en,pt,fr,it,de,nl,ht}.ts`
   - `supabase/functions/cuadralo-ai/index.ts`
   - `supabase/functions/cuadralo-ai/nlu.ts`
   - `supabase/functions/cuadralo-ai/i18n.ts`
@@ -97,10 +107,12 @@ Note on remote-only file:
   - `supabase/migrations/20261212000000_ai_inventory_summary_rpc.sql`
   - `supabase/migrations/20261213000000_p0_notifications_rls_per_user_reads.sql`
   - `supabase/migrations/20261214000000_p0_employee_financial_isolation_and_rbac.sql`
+  - `supabase/migrations/20261215000000_notifications_v2_categories_dedup_preferences.sql`
   - `tests/voice_microphone.test.ts`
   - `tests/conversational_flow.test.ts`
   - `tests/notifications_p0_security.test.ts`
   - `tests/employee_financial_security_phase2.test.ts`
+  - `tests/notifications_system_phase3.test.ts`
 - **Reconciled P0 Files**:
   - `supabase/tests/p0_04_legacy.sql` (`sha256: cca9aed09cdcca79ac8791e043a986976233d5355223eaff1f2d6f8d115addf9`)
   - `tests/concurrent-sales.py` (`sha256: d6f9ade27a36c2306ba7ff81f42e4d9e1f0345a04381fca5348e506f99467fef`)
@@ -120,10 +132,16 @@ Choose either option:
 ### Step B — Apply Migrations & Deploy Edge Function to Supabase (`xtumewhjfajrwgadzysi`)
 Once GitHub `main` contains all SQL migrations and the updated `supabase/functions/cuadralo-ai/` directory:
 
-1. Apply pending migrations in chronological order (FASE 1 then FASE 2):
+1. Apply pending migrations in strict chronological order (FASE 1 -> FASE 2 -> FASE 3):
    - `20261213000000_p0_notifications_rls_per_user_reads.sql`
    - `20261214000000_p0_employee_financial_isolation_and_rbac.sql`
+   - `20261215000000_notifications_v2_categories_dedup_preferences.sql`
 2. Deploy the hardened Edge Function `cuadralo-ai` immediately alongside the FASE 2 migration so `index.ts` queries `public.product_costs` (vault) and enforces server-side employee guards.
-3. Deploy the frontend bundle using `get_business_products`, `update_business_product`, and role-aware context/UI guards.
-4. Post-deployment live verification (staging/production): validate Realtime WAL payloads and multi-role JWT subscriptions (`owner`, `admin`, `employee`) directly against the live Supabase Realtime server.
+3. Deploy the frontend bundle with FASE 3 notifications UI, role-filtered preferences (`Configuración -> Preferencias -> Notificaciones`), and Realtime subscriptions on `notifications`, `notification_reads`, and `notification_preferences`.
+4. **Pending External Integration & Live Verification Caveats**:
+   - **Subscription / Billing Events**: Schema, `owner_only` RBAC, preferences, UI, and 8-language strings are ready, but real emission of `subscription_*` alerts awaits Stripe/billing webhook integration (zero fake alerts are emitted).
+   - **Live Multi-Role Realtime Check**: Validate live Supabase Realtime WAL payloads and preference/read broadcasts simultaneously across `owner`, `admin`, and `employee` JWT sessions on staging before promoting to production.
+5. **Non-Regressive Rollback Notes**:
+   - FASE 3 preserves backwards-compatible 3-arg calls to `get_user_notifications`, 1-arg calls to `mark_all_notifications_read`, and all FASE 1/FASE 2 policy and vault invariants. If rolling back the frontend, the FASE 3 database schema remains forward- and backward-compatible with FASE 1/FASE 2 clients without dropping historical notification rows.
+
 

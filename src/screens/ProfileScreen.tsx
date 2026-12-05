@@ -99,6 +99,10 @@ export function ProfileScreen() {
     revokeOtherSessions,
     updateCurrentBusinessDetails,
     updateUserPreferences,
+    notificationPreferences,
+    updateNotificationPreferences,
+    profileSection,
+    setProfileSection,
     getAccountDeletionEligibility,
     deleteOwnAccount,
     getOwnerPinStatus,
@@ -110,7 +114,8 @@ export function ProfileScreen() {
   const manager =
     businessMembership?.role === 'owner' || businessMembership?.role === 'admin';
 
-  const [activeSection, setActiveSection] = useState<AccountSectionId>('profile');
+  const activeSection = profileSection;
+  const setActiveSection = setProfileSection;
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<{
     tone: 'success' | 'error';
@@ -201,6 +206,20 @@ export function ProfileScreen() {
   const [prefCurrencyCode, setPrefCurrencyCode] = useState(
     displayPreferences.showCurrencyCode
   );
+  const [catInventory, setCatInventory] = useState(
+    notificationPreferences?.inventory ?? true
+  );
+  const [catSales, setCatSales] = useState(notificationPreferences?.sales ?? true);
+  const [catFinances, setCatFinances] = useState(
+    notificationPreferences?.finances ?? manager
+  );
+  const [catTeam, setCatTeam] = useState(notificationPreferences?.team ?? true);
+  const [catSecurity, setCatSecurity] = useState(
+    notificationPreferences?.security ?? true
+  );
+  const [catSubscription, setCatSubscription] = useState(
+    notificationPreferences?.subscription ?? owner
+  );
 
   useEffect(() => {
     setPrefLanguage(userLanguage);
@@ -213,6 +232,16 @@ export function ProfileScreen() {
     displayPreferences.compactMode,
     displayPreferences.showCurrencyCode,
   ]);
+
+  useEffect(() => {
+    if (!notificationPreferences) return;
+    setCatInventory(notificationPreferences.inventory);
+    setCatSales(notificationPreferences.sales);
+    setCatFinances(notificationPreferences.finances);
+    setCatTeam(notificationPreferences.team);
+    setCatSecurity(notificationPreferences.security);
+    setCatSubscription(notificationPreferences.subscription);
+  }, [notificationPreferences]);
 
   // 8. Zona de peligro state
   const [deletionEligibility, setDeletionEligibility] =
@@ -534,6 +563,16 @@ export function ProfileScreen() {
             showCurrencyCode: prefCurrencyCode,
           },
         });
+        if (currentBusiness?.id) {
+          await updateNotificationPreferences({
+            inventory: prefNotifications && catInventory,
+            sales: prefNotifications && catSales,
+            finances: manager && prefNotifications && catFinances,
+            team: prefNotifications && catTeam,
+            security: prefNotifications && catSecurity,
+            subscription: owner && prefNotifications && catSubscription,
+          });
+        }
       },
       t('account.preferencesSection.savedSuccess')
     );
@@ -1757,23 +1796,162 @@ export function ProfileScreen() {
                   </span>
                 </label>
 
-                <label className="flex items-start gap-3 rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-4 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={prefNotifications}
-                    onChange={(e) => setPrefNotifications(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#2F80ED]"
-                  />
-                  <div className="min-w-0">
-                    <span className="flex items-center gap-1.5 text-[14px] font-medium text-[#17191C]">
-                      <Bell className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
-                      {t('account.preferencesSection.notificationsLabel')}
-                    </span>
-                    <span className="mt-0.5 block text-[12px] text-[#667085]">
-                      {t('account.preferencesSection.notificationsHint')}
-                    </span>
-                  </div>
-                </label>
+                <div className="rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] overflow-hidden">
+                  <label className="flex items-start gap-3 p-4 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={prefNotifications}
+                      onChange={(e) => setPrefNotifications(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 accent-[#2F80ED]"
+                    />
+                    <div className="min-w-0">
+                      <span className="flex items-center gap-1.5 text-[14px] font-medium text-[#17191C]">
+                        <Bell className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
+                        {t('account.preferencesSection.notificationsLabel')}
+                      </span>
+                      <span className="mt-0.5 block text-[12px] text-[#667085]">
+                        {t('account.preferencesSection.notificationsHint')}
+                      </span>
+                    </div>
+                  </label>
+
+                  {currentBusiness && (
+                    <div className="border-t border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]">
+                      <div className="px-4 py-2.5">
+                        <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
+                          {t('notifications.prefsSectionTitle')}
+                        </p>
+                      </div>
+
+                      {/* Inventory (all roles) */}
+                      <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
+                        <div className="min-w-0">
+                          <span className="block text-[13px] font-medium text-[#17191C]">
+                            {t('notifications.categories.inventory')}
+                          </span>
+                          <span className="mt-0.5 block text-[12px] text-[#667085]">
+                            {manager
+                              ? t('notifications.prefsInventoryManagerHint')
+                              : t('notifications.prefsInventoryEmployeeHint')}
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          disabled={!prefNotifications}
+                          checked={prefNotifications && catInventory}
+                          onChange={(e) => setCatInventory(e.target.checked)}
+                          className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                        />
+                      </label>
+
+                      {/* Sales (all roles: managers see business sales; employees see only own sales) */}
+                      <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
+                        <div className="min-w-0">
+                          <span className="block text-[13px] font-medium text-[#17191C]">
+                            {t('notifications.categories.sales')}
+                          </span>
+                          <span className="mt-0.5 block text-[12px] text-[#667085]">
+                            {manager
+                              ? t('notifications.prefsSalesManagerHint')
+                              : t('notifications.prefsSalesEmployeeHint')}
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          disabled={!prefNotifications}
+                          checked={prefNotifications && catSales}
+                          onChange={(e) => setCatSales(e.target.checked)}
+                          className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                        />
+                      </label>
+
+                      {/* Finances (owner + admin only) */}
+                      {manager && (
+                        <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
+                          <div className="min-w-0">
+                            <span className="block text-[13px] font-medium text-[#17191C]">
+                              {t('notifications.categories.finances')}
+                            </span>
+                            <span className="mt-0.5 block text-[12px] text-[#667085]">
+                              {t('notifications.prefsFinancesHint')}
+                            </span>
+                          </div>
+                          <input
+                            type="checkbox"
+                            disabled={!prefNotifications}
+                            checked={prefNotifications && catFinances}
+                            onChange={(e) => setCatFinances(e.target.checked)}
+                            className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                          />
+                        </label>
+                      )}
+
+                      {/* Team (managers see team activity; employees see own account/role notices) */}
+                      <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
+                        <div className="min-w-0">
+                          <span className="block text-[13px] font-medium text-[#17191C]">
+                            {t('notifications.categories.team')}
+                          </span>
+                          <span className="mt-0.5 block text-[12px] text-[#667085]">
+                            {manager
+                              ? t('notifications.prefsTeamManagerHint')
+                              : t('notifications.prefsTeamEmployeeHint')}
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          disabled={!prefNotifications}
+                          checked={prefNotifications && catTeam}
+                          onChange={(e) => setCatTeam(e.target.checked)}
+                          className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                        />
+                      </label>
+
+                      {/* Security (mandatory critical alerts always remain active) */}
+                      <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
+                        <div className="min-w-0">
+                          <span className="block text-[13px] font-medium text-[#17191C]">
+                            {t('notifications.categories.security')}
+                          </span>
+                          <span className="mt-0.5 block text-[12px] text-[#667085]">
+                            {t('notifications.prefsSecurityHint')}
+                          </span>
+                          <span className="mt-1 block text-[11px] font-medium text-[#2F80ED]">
+                            {t('notifications.prefsMandatorySecurityNote')}
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          disabled={!prefNotifications}
+                          checked={prefNotifications && catSecurity}
+                          onChange={(e) => setCatSecurity(e.target.checked)}
+                          className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                        />
+                      </label>
+
+                      {/* Subscription (owner only) */}
+                      {owner && (
+                        <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
+                          <div className="min-w-0">
+                            <span className="block text-[13px] font-medium text-[#17191C]">
+                              {t('notifications.categories.subscription')}
+                            </span>
+                            <span className="mt-0.5 block text-[12px] text-[#667085]">
+                              {t('notifications.prefsSubscriptionHint')}
+                            </span>
+                          </div>
+                          <input
+                            type="checkbox"
+                            disabled={!prefNotifications}
+                            checked={prefNotifications && catSubscription}
+                            onChange={(e) => setCatSubscription(e.target.checked)}
+                            className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 <label className="flex items-start gap-3 rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-4 cursor-pointer">
                   <input
