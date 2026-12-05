@@ -398,10 +398,25 @@ export function detectPendingShortcut(text: string): 'confirm' | 'cancel' | 'non
   const words = norm.split(/\s+/).filter(Boolean);
   if (words.length > 8) return 'none';
 
-  // Strict guard: any digit or modification/adversative/payment/field cue across all 8 languages
+  // Strict guard: any digit, spoken number, or modification/adversative/payment/field cue across all 8 languages
   // MUST be handled as a modification or clarification, NEVER as a confirmation of old params
+  const AMBIGUOUS_ARTICLE_OR_PREP = new Set([
+    'de',
+    'un',
+    'una',
+    'um',
+    'uma',
+    'une',
+    'ein',
+    'een',
+    'yon',
+  ]);
+  const hasSpokenQuantityCue = words.some(
+    (w) => !AMBIGUOUS_ARTICLE_OR_PREP.has(w) && parseSpokenQuantityToken(w) !== null
+  );
   if (
     /\d/.test(norm) ||
+    hasSpokenQuantityCue ||
     /\b(pero|mejor|otro|otra|otros|otras|cambia|cambiar|cambiale|en vez|pon|ponlo|ponle|ponme|actualiza|edita|cantidad|precio|metodo|descuento|efectivo|tarjeta|transferencia|actually|instead|change|another|different|make it|set|price|quantity|discount|cash|card|transfer|but|muda|mudar|troca|outro|outra|preco|quantidade|dinheiro|cartao|mais|autre|modifie|modifier|prix|quantite|especes|carte|virement|ma|altro|altra|invece|cambia|prezzo|quantita|contanti|carta|bonifico|aber|stattdessen|andere|anderer|anderes|preis|menge|bargeld|karte|uberweisung|maar|wijzig|prijs|aantal|contant|kaart|overboeking|men|chanje|lot|pri|kantite|lajan|kat|transfe)\b/.test(
       norm
     )
@@ -780,6 +795,51 @@ export function inferExpenseCategory(text?: string | null): ExpenseCategory {
   return 'otros';
 }
 
+const ROBOTIC_VOICE_PREFIX_PATTERNS: RegExp[] = [
+  // ES
+  /^(?:he\s+(?:le[ií]do|recibido|revisado|escuchado)\s+(?:la\s+|tu\s+|el\s+)?(?:transcripci[oó]n|nota\s+de\s+voz|mensaje\s+de\s+voz|audio)(?:\s+que\s+(?:enviaste|mandaste))?\s*[:.,;-]\s*)/i,
+  /^(?:seg[uú]n|de\s+acuerdo\s+con|con\s+base\s+en)\s+(?:la\s+|tu\s+|el\s+)?(?:transcripci[oó]n|nota\s+de\s+voz|mensaje\s+de\s+voz|audio)\s*[,:;-]\s*/i,
+  /^(?:gracias\s+por\s+(?:tu\s+|la\s+|el\s+)?(?:nota\s+de\s+voz|mensaje\s+de\s+voz|audio)\s*[.,!:-]\s*)/i,
+  // EN
+  /^(?:i(?:'ve|\s+have)?\s+(?:read|received|reviewed|listened\s+to|heard)\s+(?:the\s+|your\s+)?(?:transcription|transcript|voice\s+note|voice\s+message|audio(?:\s+clip)?)\s*[:.,;-]\s*)/i,
+  /^(?:based\s+on|according\s+to)\s+(?:the\s+|your\s+)?(?:transcription|transcript|voice\s+note|voice\s+message|audio)\s*[,:;-]\s*/i,
+  // PT
+  /^(?:(?:eu\s+)?(?:li|recebi|ouvi)\s+(?:a\s+|sua\s+|o\s+|seu\s+)?(?:transcri[cç][aã]o|nota\s+de\s+voz|[aá]udio)\s*[:.,;-]\s*)/i,
+  /^(?:segundo|de\s+acordo\s+com)\s+(?:a\s+|sua\s+|o\s+|seu\s+)?(?:transcri[cç][aã]o|nota\s+de\s+voz|[aá]udio)\s*[,:;-]\s*/i,
+  // FR
+  /^(?:j'ai\s+(?:lu|re[cç]u|[eé]cout[eé])\s+(?:la\s+|votre\s+|ta\s+|le\s+|l')?(?:transcription|note\s+vocale|message\s+vocal|audio)\s*[:.,;-]\s*)/i,
+  /^(?:selon|d'apr[eè]s)\s+(?:la\s+|votre\s+|ta\s+|le\s+|l')?(?:transcription|note\s+vocale|message\s+vocal|audio)\s*[,:;-]\s*/i,
+  // IT
+  /^(?:ho\s+(?:letto|ricevuto|ascoltato)\s+(?:la\s+|il\s+|tuo\s+|tua\s+)?(?:trascrizione|nota\s+vocale|messaggio\s+vocale|audio)\s*[:.,;-]\s*)/i,
+  /^(?:secondo|in\s+base\s+a(?:lla)?)\s+(?:la\s+|tua\s+|il\s+|tuo\s+)?(?:trascrizione|nota\s+vocale|messaggio\s+vocale|audio)\s*[,:;-]\s*/i,
+  // DE
+  /^(?:ich\s+habe\s+(?:die\s+|deine\s+|ihre\s+|das\s+)?(?:transkription|sprachnachricht|audio)\s+(?:gelesen|geh[oö]rt|erhalten)\s*[:.,;-]\s*)/i,
+  /^(?:laut|gem[aä][sß])\s+(?:der\s+|deiner\s+|ihrer\s+)?(?:transkription|sprachnachricht|audio)\s*[,:;-]\s*/i,
+  // NL
+  /^(?:ik\s+heb\s+(?:de\s+|je\s+|uw\s+|het\s+)?(?:transcriptie|spraakbericht|audio)\s+(?:gelezen|beluisterd|ontvangen)\s*[:.,;-]\s*)/i,
+  /^(?:volgens|op\s+basis\s+van)\s+(?:de\s+|je\s+|uw\s+|het\s+)?(?:transcriptie|spraakbericht|audio)\s*[,:;-]\s*/i,
+  // HT
+  /^(?:mwen\s+(?:li|tande|resevwa)\s+(?:transkripsyon|n[oò]t\s+vokal|odyo)(?:\s+ou)?\s+(?:an|a)\s*[:.,;-]\s*)/i,
+  /^(?:dapre)\s+(?:transkripsyon|n[oò]t\s+vokal|odyo)(?:\s+ou)?\s+(?:an|a)\s*[,:;-]\s*/i,
+];
+
+export function stripRoboticVoiceMetaPhrases(text: string): string {
+  let result = String(text || '').trim();
+  if (!result) return '';
+  for (let pass = 0; pass < 2; pass++) {
+    let changed = false;
+    for (const pattern of ROBOTIC_VOICE_PREFIX_PATTERNS) {
+      const next = result.replace(pattern, '').trim();
+      if (next !== result && next.length > 0) {
+        result = next.charAt(0).toUpperCase() + next.slice(1);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return result;
+}
+
 export function sanitizeAssistantProse(text: string): string {
   if (!text) return '';
   let clean = text
@@ -794,6 +854,7 @@ export function sanitizeAssistantProse(text: string): string {
   if (clean.startsWith('{') && clean.endsWith('}')) {
     return '';
   }
+  clean = stripRoboticVoiceMetaPhrases(clean);
   return clean.replace(/\n{3,}/g, '\n\n').trim();
 }
 
@@ -1577,6 +1638,173 @@ export function isAudioAttachmentMeta(
   return resolveAudioAttachmentFormat(rawMime, fileName) !== null;
 }
 
+export type AIAttachmentCategory = 'audio' | 'image' | 'document';
+
+const IMAGE_EXT_REGEX = /\.(?:jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i;
+
+export function classifyAttachmentCategory(
+  rawMime?: string | null,
+  fileName?: string | null
+): AIAttachmentCategory {
+  if (isAudioAttachmentMeta(rawMime, fileName)) {
+    return 'audio';
+  }
+  const baseMime = String(rawMime || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (baseMime.startsWith('image/') || IMAGE_EXT_REGEX.test(String(fileName || '').trim())) {
+    return 'image';
+  }
+  return 'document';
+}
+
+export function partitionAttachments<
+  T extends { mime?: string | null; name?: string | null },
+>(items: T[]): { audio: T[]; images: T[]; documents: T[] } {
+  const audio: T[] = [];
+  const images: T[] = [];
+  const documents: T[] = [];
+  for (const item of items) {
+    const category = classifyAttachmentCategory(item.mime, item.name);
+    if (category === 'audio') audio.push(item);
+    else if (category === 'image') images.push(item);
+    else documents.push(item);
+  }
+  return { audio, images, documents };
+}
+
+const REVISION_NEW_INTENT_REGEX =
+  /\b(cuantos|cuantas|cuanto|lista|listar|muestra|mostrar|ensena|busca|buscar|crea|crear|agrega|agregar|nuevo|nueva|vendi|vende|vender|gasto|gaste|archiva|archivar|elimina|eliminar|borra|borrar|restaura|restaurar|inventario|catalogo|reporte|resumen|ventas|agotados|bajo|how\s+many|show|list|search|create|add|new|sold|sell|expense|archive|delete|restore|inventory|summary|report|quantos|quantas|mostrar|criar|vendi|despesa|combien|montre|liste|creer|vendu|depense|quanti|mostra|crea|venduto|spesa|wie\s+viele|zeige|liste|erstelle|verkauft|ausgabe|hoeveel|toon|maak|verkocht|uitgave|konbyen|montre|lis|kreye|vann|depans)\b/i;
+
+const REVISION_CUE_REGEX =
+  /\b(mejor|que\s+sean|que\s+sea|cambia(?:lo|la|le|r)?|pon(?:lo|la|le|me)?|en\s+vez|sino|hazlo|actually|instead|make\s+it|change(?:\s+it)?|set(?:\s+it)?|melhor|muda|troca|coloca|plutot|change|mets|meglio|cambia|metti|lieber|andere|mach|liever|wijzig|zet|pito|chanje|fe\s+l)\b/i;
+
+const REVISION_AMBIGUOUS_TOKENS = new Set([
+  'de',
+  'un',
+  'una',
+  'um',
+  'uma',
+  'une',
+  'ein',
+  'een',
+  'yon',
+  'set',
+]);
+
+function extractSingleRevisedQuantity(norm: string, allowUnitArticles = false): {
+  quantity: number | null;
+  ambiguous: boolean;
+} {
+  const tokens = norm.split(/\s+/).filter(Boolean);
+  const found: number[] = [];
+  for (const tok of tokens) {
+    if (!allowUnitArticles && REVISION_AMBIGUOUS_TOKENS.has(tok)) continue;
+    if (tok === 'de' || tok === 'set') continue;
+    if (/^\d+$/.test(tok)) {
+      const n = Number(tok);
+      if (Number.isSafeInteger(n) && n > 0 && n <= 100000) found.push(n);
+      continue;
+    }
+    const spoken = parseSpokenQuantityToken(tok);
+    if (spoken !== null) found.push(spoken);
+  }
+  if (found.length === 0) return { quantity: null, ambiguous: false };
+  if (found.length > 1) return { quantity: null, ambiguous: true };
+  return { quantity: found[0], ambiguous: false };
+}
+
+/**
+ * Resolves short contextual revisions on an active pending action card (both voice & text),
+ * e.g. "mejor siete", "que sean 7", "make it seven", "mejor por tarjeta", "mejor a 300".
+ * Strictly returns null on questions or new intents so intent switching is never hijacked.
+ */
+export function parsePendingActionQuickRevision(
+  text: string,
+  pendingKind: AIActionKind
+): Record<string, unknown> | null {
+  const raw = String(text || '').trim();
+  if (!raw || /[?¿]/.test(raw)) return null;
+  if (pendingKind === 'archive_product' || pendingKind === 'restore_product') return null;
+
+  const norm = normalizeForSearch(raw);
+  if (!norm) return null;
+  const words = norm.split(/\s+/).filter(Boolean);
+  if (words.length === 0 || words.length > 10) return null;
+
+  // Never hijack a new query or write intent
+  if (REVISION_NEW_INTENT_REGEX.test(norm)) return null;
+
+  const hasCue = REVISION_CUE_REGEX.test(norm);
+  const paymentMethod = extractPaymentMethodFromText(raw);
+
+  // Explicit price/amount pattern ("mejor a 300", "ponlo a RD$250", "change price to 450")
+  const explicitPriceMatch = raw.match(
+    /(?:\b(?:a|at|@|to|para|por|pour|f[uü]r|voor|pou|precio|price|pre[cç]o|prix|prezzo|preis|prijs|pri|monto|amount)\s*(?:a|to|de|:)?\s*)(?:RD\$|US\$|MX\$|COP\$|R\$|\$|€|£)?\s*(\d+(?:[.,]\d{1,2})?)\b/i
+  );
+  const explicitMoneyValue = explicitPriceMatch
+    ? Math.round(Number(explicitPriceMatch[1].replace(',', '.')) * 100) / 100
+    : null;
+
+  if (pendingKind === 'expense') {
+    if (!hasCue && explicitMoneyValue === null) return null;
+    if (explicitMoneyValue !== null && Number.isFinite(explicitMoneyValue) && explicitMoneyValue > 0) {
+      return { amount: explicitMoneyValue };
+    }
+    const qtyOnly = extractSingleRevisedQuantity(norm, false);
+    if (hasCue && qtyOnly.quantity !== null) {
+      return { amount: qtyOnly.quantity };
+    }
+    return null;
+  }
+
+  if (pendingKind === 'product' || pendingKind === 'edit_product') {
+    if (!hasCue && explicitMoneyValue === null) return null;
+    if (explicitMoneyValue !== null && Number.isFinite(explicitMoneyValue) && explicitMoneyValue >= 0) {
+      return { price: explicitMoneyValue };
+    }
+    return null;
+  }
+
+  if (pendingKind === 'stock') {
+    if (!hasCue && words.length > 2) return null;
+    const { quantity, ambiguous } = extractSingleRevisedQuantity(norm, hasCue);
+    if (!ambiguous && quantity !== null) {
+      return { quantity };
+    }
+    return null;
+  }
+
+  // pendingKind === 'sale'
+  const patch: Record<string, unknown> = {};
+  if (paymentMethod) {
+    patch.paymentMethod = paymentMethod;
+  }
+  if (explicitMoneyValue !== null && Number.isFinite(explicitMoneyValue) && explicitMoneyValue >= 0) {
+    patch.unitPrice = explicitMoneyValue;
+  } else {
+    // Strip payment words before checking for quantity so "kat" (Haitian Creole card/4) never collides
+    const withoutPayment = norm
+      .replace(
+        /\b(con|en|por|via|with|in|by|em|no|com|par|per|mit|met|ak)?\s*(efectivo|cash|contado|dinheiro|especes|contanti|bargeld|contant|lajan\s+kach|tarjeta|tarjetas|card|credit|debit|debito|credito|cartao|carte|carta|karte|kaart|kat|transferencia|transferencias|transfer|transf|virement|bonifico|overboeking|uberweisung|zelle|ach|sinpe|spei|pix|transfe)\b/g,
+        ' '
+      )
+      .replace(/\s+/g, ' ')
+      .trim();
+    const { quantity, ambiguous } = extractSingleRevisedQuantity(withoutPayment, hasCue);
+    if (ambiguous) return null;
+    if (quantity !== null && (hasCue || words.length <= 3 || Boolean(paymentMethod))) {
+      patch.quantity = quantity;
+    }
+  }
+
+  if (Object.keys(patch).length === 0) return null;
+  // Require either a revision cue, a payment method, or a very short numeric reply ("7", "siete", "siete unidades")
+  if (!hasCue && !paymentMethod && words.length > 2) return null;
+  return patch;
+}
+
 export function mergeTranscribedInstruction(
   typedText: string,
   transcriptions: string[],
@@ -1696,7 +1924,32 @@ export function resolveSaleFromPaymentReply(
 } | null {
   const paymentMethod = extractPaymentMethodFromText(currentText);
   if (!paymentMethod) return null;
-  if (/\d/.test(currentText)) return null;
+  if (/[?¿]/.test(currentText)) return null;
+
+  const norm = normalizeForSearch(currentText);
+  if (REVISION_NEW_INTENT_REGEX.test(norm)) return null;
+
+  // Detect optional single revised quantity (digit OR spoken number word, e.g. "mejor siete en efectivo")
+  const hasCue = REVISION_CUE_REGEX.test(norm);
+  const withoutPayment = norm
+    .replace(
+      /\b(con|en|por|via|with|in|by|em|no|com|par|per|mit|met|ak)?\s*(efectivo|cash|contado|dinheiro|especes|contanti|bargeld|contant|lajan\s+kach|tarjeta|tarjetas|card|credit|debit|debito|credito|cartao|carte|carta|karte|kaart|kat|transferencia|transferencias|transfer|transf|virement|bonifico|overboeking|uberweisung|zelle|ach|sinpe|spei|pix|transfe)\b/g,
+      ' '
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+  const revisedQtyCheck = extractSingleRevisedQuantity(withoutPayment, hasCue);
+  if (revisedQtyCheck.ambiguous) return null;
+  const revisedQty = revisedQtyCheck.quantity;
+
+  // Reject messages mentioning a custom price alongside payment (let LLM/tool handle price override cleanly)
+  if (
+    /(?:\b(?:a|at|@|precio|price|pre[cç]o|prix|prezzo|preis|prijs|pri)\s*(?:RD\$|US\$|MX\$|COP\$|R\$|\$|€|£)?\s*\d)/i.test(
+      currentText
+    )
+  ) {
+    return null;
+  }
 
   const lastAssistantMsg = [...previousMessages]
     .reverse()
@@ -1720,6 +1973,10 @@ export function resolveSaleFromPaymentReply(
           : {}),
       }));
     if (validItems.length > 0) {
+      if (revisedQty !== null) {
+        if (validItems.length !== 1) return null;
+        validItems[0] = { ...validItems[0], quantity: revisedQty };
+      }
       return { items: validItems, paymentMethod };
     }
   }
@@ -1740,7 +1997,12 @@ export function resolveSaleFromPaymentReply(
     if (!matched.exactMatch || !Number.isSafeInteger(quantity) || quantity <= 0) return null;
     items.push({ productId: matched.exactMatch.id, quantity });
   }
-  return items.length > 0 ? { items, paymentMethod } : null;
+  if (items.length === 0) return null;
+  if (revisedQty !== null) {
+    if (items.length !== 1) return null;
+    items[0] = { ...items[0], quantity: revisedQty };
+  }
+  return { items, paymentMethod };
 }
 
 export function validateAndHydrateProposal(params: {
