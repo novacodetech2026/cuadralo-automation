@@ -16,7 +16,6 @@ import { PlanComparisonTable } from './PlanComparisonTable';
 import { SubscriptionFaq } from './SubscriptionFaq';
 import { SubscriptionPlanCard } from './SubscriptionPlanCard';
 import { SubscriptionStatusCard } from './SubscriptionStatusCard';
-import { SubscriptionUsageCard } from './SubscriptionUsageCard';
 
 export function SubscriptionSection() {
   const { t } = useTranslation();
@@ -26,7 +25,6 @@ export function SubscriptionSection() {
     userLanguage,
     subscriptionPlans,
     entitlements,
-    isSubscriptionLoading,
     refreshSubscription,
     refreshSubscriptionPlans,
     startBusinessTrial,
@@ -98,7 +96,7 @@ export function SubscriptionSection() {
     isOwner &&
     sub != null &&
     !sub.trialUsed &&
-    (sub.status === 'inactive' || Boolean(entitlements?.isLegacyMigration));
+    sub.status === 'inactive' && !entitlements?.isLegacyMigration;
   const isPaidCheckoutPending =
     isOwner &&
     !canSwitchTrialPlan &&
@@ -254,22 +252,10 @@ export function SubscriptionSection() {
         isLegacyMigration={Boolean(entitlements?.isLegacyMigration)}
         isReadOnly={Boolean(entitlements?.isReadOnly)}
         isOwner={isOwner}
-        isLoading={isSubscriptionLoading}
         locale={locale}
-        onRefresh={() => void refreshSubscription()}
         onScrollToPlans={() => scrollToElement(plansSectionRef.current)}
-        onComparePlans={() => {
-          setComparisonExpanded(true);
-          requestAnimationFrame(() =>
-            scrollToElement(comparisonSectionRef.current)
-          );
-        }}
       />
 
-      {/* 2. Real-time Plan Usage Meters (Products, Team, Cuadralo AI) */}
-      {entitlements && (
-        <SubscriptionUsageCard usage={entitlements.usage} locale={locale} />
-      )}
 
       {!isOwner && (
         <p className="text-[12px] text-[#667085]">
