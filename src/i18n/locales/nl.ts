@@ -344,7 +344,7 @@ export const nl: TranslationDictionary = {
       security: 'Beveiliging',
       preferences: 'Voorkeuren',
       help: 'Hulp & juridisch',
-      danger: 'Gevarenzone',
+      danger: 'Accountbeheer',
     },
     profileSection: {
       title: 'Mijn profiel',
@@ -527,7 +527,7 @@ export const nl: TranslationDictionary = {
       ],
     },
     dangerSection: {
-      title: 'Gevarenzone',
+      title: 'Accountbeheer',
       subtitle: 'Permanente en onomkeerbare acties.',
       deleteTitle: 'Account permanent verwijderen',
       deleteDesc: 'Verwijdert je profiel, voorkeuren en bedrijven zonder andere leden.',
@@ -1043,7 +1043,7 @@ export const nl: TranslationDictionary = {
       },
       {
         heading: '4. Verwijdering',
-        body: 'Verwijder je account via Je account → Gevarenzone.',
+        body: 'Verwijder je account via Je account → Accountbeheer.',
       },
     ],
   },
