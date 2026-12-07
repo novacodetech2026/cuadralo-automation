@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { AlertCircle, Check, RefreshCw, Sparkles, WifiOff, X } from 'lucide-react';
 import {
@@ -98,8 +99,8 @@ function FloatingAI({ hidden }: { hidden: boolean }) {
     }
   }, [open, hidden]);
   if (hidden) return null;
-  return open ? (
-    <aside aria-label={t('ai.title')} className="fixed inset-x-2 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] flex h-[min(650px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-[#E7E9ED] bg-white shadow-2xl md:inset-x-auto md:right-6 md:bottom-6 md:w-[420px] lg:h-[min(850px,calc(100dvh-3rem))]">
+  return createPortal(open ? (
+    <aside aria-label={t('ai.title')} className="fixed inset-x-2 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[45] flex h-[min(650px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-[#E7E9ED] bg-white shadow-2xl md:inset-x-auto md:right-6 md:bottom-6 md:w-[420px] lg:h-[min(850px,calc(100dvh-3rem))]">
       <div className="flex shrink-0 justify-end border-b border-[#E7E9ED] px-2 py-1">
         <button type="button" onClick={() => setOpen(false)} aria-label={t('common.close')} className="grid h-9 w-9 place-items-center rounded-full text-[#526075] hover:bg-[#F7F8FA] focus-visible:ring-2 focus-visible:ring-[#2F80ED]"><X className="h-5 w-5" /></button>
       </div>
@@ -115,10 +116,10 @@ function FloatingAI({ hidden }: { hidden: boolean }) {
   ) : (
     <button type="button" aria-label={t('ai.title')} title={t('ai.title')} aria-expanded={false}
       onClick={() => setOpen(true)}
-      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 md:bottom-6 md:right-6">
+      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-[45] grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 md:bottom-6 md:right-6">
       <Sparkles className="h-6 w-6" aria-hidden="true" />
     </button>
-  );
+  ), document.body);
 }
 
 function CuadraloShell() {
@@ -266,7 +267,9 @@ function CuadraloShell() {
           className={`w-full ${
             activeRoute === 'inicio' && homeMobileTab === 'ai'
               ? 'pb-0 lg:pb-12'
-              : 'pb-24 md:pb-12'
+              : activeRoute === 'perfil'
+                ? 'pb-40 md:pb-24'
+                : 'pb-24 md:pb-12'
           }`}
         >
           <Suspense fallback={<ScreenFallback />}>
