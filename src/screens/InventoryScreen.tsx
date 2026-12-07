@@ -24,11 +24,23 @@ export function InventoryScreen() {
     currentBusiness,
     businessMembership,
     canViewFinancials,
+    entitlements,
+    isSubscriptionReadOnly,
+    openProfileSection,
     inventoryFilter,
     setInventoryFilter,
     openProductDetail,
     navigateTo,
   } = useCuadralo();
+
+  const isOwner = businessMembership?.role === 'owner';
+  const productMetric = entitlements?.usage.products;
+  const isProductLimitReached = Boolean(
+    productMetric &&
+      !productMetric.unlimited &&
+      (productMetric.overLimit || productMetric.remaining === 0)
+  );
+  const canAddProduct = canViewFinancials && !isSubscriptionReadOnly && !isProductLimitReached;
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -91,6 +103,7 @@ export function InventoryScreen() {
           canViewFinancials ? (
             products.length > 0 ? (
               <PrimaryButton
+                disabled={!canAddProduct}
                 onClick={() => navigateTo('agregar-producto')}
                 className="hidden md:inline-flex shrink-0 whitespace-nowrap"
               >
@@ -101,6 +114,7 @@ export function InventoryScreen() {
               </PrimaryButton>
             ) : (
               <SecondaryButton
+                disabled={!canAddProduct}
                 onClick={() => navigateTo('agregar-producto')}
                 className="hidden md:inline-flex shrink-0 whitespace-nowrap"
               >
@@ -113,6 +127,29 @@ export function InventoryScreen() {
           ) : undefined
         }
       />
+
+      {canViewFinancials && isProductLimitReached && !isSubscriptionReadOnly && (
+        <div
+          role="status"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#F59E0B]/35 bg-[#FFFBEB] px-4 py-3 text-[13px] text-[#78350F]"
+        >
+          <span>
+            {t('subscription.productLimitBanner', {
+              used: productMetric?.used ?? products.length,
+              limit: productMetric?.limit ?? 0,
+            })}
+          </span>
+          {isOwner && (
+            <button
+              type="button"
+              onClick={() => openProfileSection('billing')}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-[8px] bg-[#17191C] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#2C313A] cursor-pointer"
+            >
+              {t('subscription.viewPlansBtn')}
+            </button>
+          )}
+        </div>
+      )}
 
       {currentBusiness && ['owner','admin'].includes(businessMembership?.role || '') && <InventoryImport key={currentBusiness.id} businessId={currentBusiness.id} />}
 
@@ -129,7 +166,10 @@ export function InventoryScreen() {
           </p>
           {canViewFinancials && (
             <div className="mt-5 flex justify-center">
-              <PrimaryButton onClick={() => navigateTo('agregar-producto')}>
+              <PrimaryButton
+                disabled={!canAddProduct}
+                onClick={() => navigateTo('agregar-producto')}
+              >
                 <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
                   <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('dashboard.quickAddProduct')}</span>

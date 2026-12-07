@@ -1,7 +1,12 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { AlertCircle, Check, RefreshCw, WifiOff, X } from 'lucide-react';
-import { BottomNavigation, CuadraloLogoMark, DesktopSidebar } from './components/ui';
+import {
+  BottomNavigation,
+  CuadraloLogoMark,
+  DesktopSidebar,
+  ExpiredTrialBanner,
+} from './components/ui';
 import { CuadraloProvider, useCuadralo } from './store/CuadraloContext';
 import { i18n } from './i18n';
 import { HomeScreen } from './screens/HomeScreen';
@@ -211,6 +216,8 @@ function CuadraloShell() {
             </div>
           </div>
         )}
+
+        <ExpiredTrialBanner />
 
         <main
           className={`w-full ${

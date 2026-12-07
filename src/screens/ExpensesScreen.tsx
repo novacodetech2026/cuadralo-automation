@@ -12,6 +12,7 @@ export function ExpensesScreen() {
   const { t, i18n } = useTranslation();
   const {
     canViewFinancials,
+    isSubscriptionReadOnly,
     currentBusiness,
     expenses,
     navigateTo,
@@ -79,8 +80,9 @@ export function ExpensesScreen() {
         </div>
         <button
           type="button"
+          disabled={isSubscriptionReadOnly}
           onClick={() => navigateTo('registrar-gasto')}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#2F80ED] px-4 text-sm font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#2F80ED] px-4 text-sm font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
         >
           <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{t('expenses.newExpenseBtn')}</span>

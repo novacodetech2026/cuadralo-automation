@@ -55,6 +55,7 @@ export interface AISendMessagePayload {
   attachments: AIAttachment[];
   context?: AIQueryContext;
   conversationId?: string;
+  clientRequestId?: string;
 }
 
 export interface AISendMessageResult {
@@ -360,6 +361,12 @@ class SupabaseAIService extends UnconnectedAIService implements AIService {
       payload.attachments.map((a) => serializeAttachmentForAI(a, businessId))
     );
 
+    const clientRequestId =
+      payload.clientRequestId ||
+      (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+
     const { data, error } = await supabase.functions.invoke<AISendMessageResult>(
       'cuadralo-ai',
       {
@@ -367,6 +374,7 @@ class SupabaseAIService extends UnconnectedAIService implements AIService {
           businessId,
           text,
           conversationId: payload.conversationId,
+          clientRequestId,
           attachments,
           language: getActiveLanguage(),
         },
@@ -377,7 +385,7 @@ class SupabaseAIService extends UnconnectedAIService implements AIService {
       const context = (error as { context?: Response }).context;
       if (
         context instanceof Response &&
-        [400, 413, 415, 422, 502, 503, 504].includes(context.status)
+        [400, 402, 403, 413, 415, 422, 429, 502, 503, 504].includes(context.status)
       ) {
         try {
           const body = await context.clone().json();
@@ -414,6 +422,17 @@ class SupabaseAIService extends UnconnectedAIService implements AIService {
       }
     );
     if (error) {
+      const context = (error as { context?: Response }).context;
+      if (context instanceof Response && [400, 402, 403, 422, 429].includes(context.status)) {
+        try {
+          const errBody = await context.clone().json();
+          if (typeof errBody.error === 'string' && errBody.error.trim()) {
+            return { available: false, text: errBody.error };
+          }
+        } catch {
+          /* fallback */
+        }
+      }
       return mapInvokeError(error);
     }
     if (!data?.available || typeof data.text !== 'string') {

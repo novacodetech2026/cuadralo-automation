@@ -15,3 +15,9 @@ export { StatusBadge } from './StatusBadge';
 export { AIInsightCard } from './AIInsightCard';
 export { QuickAction } from './QuickAction';
 export { LoadingState } from './LoadingState';
+export {
+  ExpiredTrialBanner,
+  FeatureGate,
+  SubscriptionStatusBadge,
+  UsageProgressRow,
+} from './SubscriptionGate';

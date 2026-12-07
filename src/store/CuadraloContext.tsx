@@ -22,6 +22,7 @@ import {
   notificationRepository,
   productRepository,
   saleRepository,
+  subscriptionRepository,
 } from '../repositories';
 import { aiService, loadAIHistory } from '../services/aiService';
 import { authService } from '../services/authService';
@@ -40,6 +41,7 @@ import type {
   ArchiveProductResult,
   AuthUser,
   Business,
+  BusinessEntitlements,
   BusinessInvitationRecord,
   BusinessMembership,
   BusinessRole,
@@ -63,6 +65,7 @@ import type {
   OnboardingInventoryChoice,
   OwnerPinStatus,
   PaymentMethod,
+  PlanDowngradePreview,
   Product,
   ProfileSectionId,
   ReportPeriod,
@@ -72,6 +75,10 @@ import type {
   SaleMutationResult,
   SalesSummary,
   SetOwnerPinResult,
+  SubscriptionBillingInterval,
+  SubscriptionFeatureKey,
+  SubscriptionPlan,
+  SubscriptionPlanCode,
   TeamMemberRecord,
   UpdateExpenseInput,
   UpdateNotificationPreferencesInput,
@@ -85,6 +92,10 @@ import {
   getDateKeyInTimezone,
 } from '../utils/format';
 import { addDaysToDateKey, buildAIQueryContext, isActiveSale } from '../utils/reports';
+import {
+  hasFeatureEntitlement,
+  isReadOnlySubscription,
+} from '../utils/subscriptionEntitlements';
 
 interface AdjustInventoryResult {
   ok: boolean;
@@ -101,6 +112,25 @@ interface CuadraloContextValue {
   businessMembership: BusinessMembership | null;
   memberships: BusinessMembership[];
   canViewFinancials: boolean;
+  subscriptionPlans: SubscriptionPlan[];
+  entitlements: BusinessEntitlements | null;
+  isSubscriptionLoading: boolean;
+  isSubscriptionReadOnly: boolean;
+  canUseFeature: (featureKey: SubscriptionFeatureKey) => boolean;
+  refreshSubscriptionPlans: () => Promise<SubscriptionPlan[]>;
+  refreshSubscription: (businessIdOverride?: string) => Promise<BusinessEntitlements | null>;
+  startBusinessTrial: (
+    planCode: SubscriptionPlanCode,
+    billingInterval?: SubscriptionBillingInterval,
+    businessIdOverride?: string
+  ) => Promise<BusinessEntitlements>;
+  changeTrialPlan: (
+    planCode: SubscriptionPlanCode,
+    billingInterval?: SubscriptionBillingInterval
+  ) => Promise<BusinessEntitlements>;
+  getDowngradePreview: (
+    targetPlanCode: SubscriptionPlanCode
+  ) => Promise<PlanDowngradePreview | null>;
   onboardingState: UserProfileRecord | null;
   needsOnboarding: boolean;
   isAuthLoading: boolean;
@@ -470,8 +500,22 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
   const activeUserIdRef = useRef<string | null>(null);
   const activeBusinessIdRef = useRef<string | null>(null);
 
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
+  const [entitlements, setEntitlements] = useState<BusinessEntitlements | null>(null);
+  const [isSubscriptionLoading, setIsSubscriptionLoading] = useState(false);
+
   const canViewFinancials =
     businessMembership?.role === 'owner' || businessMembership?.role === 'admin';
+  const isSubscriptionReadOnly = useMemo(
+    () => isReadOnlySubscription(entitlements),
+    [entitlements]
+  );
+
+  const canUseFeature = useCallback(
+    (featureKey: SubscriptionFeatureKey) =>
+      hasFeatureEntitlement(entitlements, featureKey),
+    [entitlements]
+  );
 
   const userLanguage: AccountLanguage = profileRecord?.language ?? guestLanguage;
   const notificationPreference = profileRecord?.notificationPreference ?? true;
@@ -561,8 +605,103 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     setAiMessages([]);
     setTeamMembers([]);
     setBusinessInvitations([]);
+    setEntitlements(null);
     setDataLoadError(null);
   }, []);
+
+  const refreshSubscriptionPlans = useCallback(async (): Promise<SubscriptionPlan[]> => {
+    const plans = await subscriptionRepository.getSubscriptionPlans();
+    setSubscriptionPlans(plans);
+    return plans;
+  }, []);
+
+  const refreshSubscription = useCallback(
+    async (businessIdOverride?: string): Promise<BusinessEntitlements | null> => {
+      const targetBusinessId = businessIdOverride ?? activeBusinessIdRef.current ?? currentBusiness?.id;
+      if (!targetBusinessId) {
+        setEntitlements(null);
+        return null;
+      }
+      setIsSubscriptionLoading(true);
+      try {
+        const [loadedEntitlements, loadedPlans] = await Promise.all([
+          subscriptionRepository.getBusinessEntitlements(targetBusinessId),
+          subscriptionRepository.getSubscriptionPlans().catch(() => [] as SubscriptionPlan[]),
+        ]);
+        if (loadedPlans.length > 0) {
+          setSubscriptionPlans(loadedPlans);
+        }
+        if (activeBusinessIdRef.current === targetBusinessId || businessIdOverride) {
+          setEntitlements(loadedEntitlements);
+        }
+        return loadedEntitlements;
+      } catch {
+        return null;
+      } finally {
+        setIsSubscriptionLoading(false);
+      }
+    },
+    [currentBusiness?.id]
+  );
+
+  const startBusinessTrial = useCallback(
+    async (
+      planCode: SubscriptionPlanCode,
+      billingInterval: SubscriptionBillingInterval = 'monthly',
+      businessIdOverride?: string
+    ): Promise<BusinessEntitlements> => {
+      const targetBusinessId = businessIdOverride ?? currentBusiness?.id ?? activeBusinessIdRef.current;
+      if (!targetBusinessId) {
+        throw new Error(i18n.t('errors.businessNotFound'));
+      }
+      const idempotencyKey = `trial:${targetBusinessId}:${planCode}:${billingInterval}`;
+      const rpcResult = await subscriptionRepository.startBusinessTrial({
+        businessId: targetBusinessId,
+        planCode,
+        billingInterval,
+        idempotencyKey,
+      });
+      const updated = (await subscriptionRepository.getBusinessEntitlements(targetBusinessId)) ?? rpcResult;
+      if (activeBusinessIdRef.current === targetBusinessId || businessIdOverride) {
+        setEntitlements(updated);
+      }
+      return updated;
+    },
+    [currentBusiness?.id]
+  );
+
+  const changeTrialPlan = useCallback(
+    async (
+      planCode: SubscriptionPlanCode,
+      billingInterval?: SubscriptionBillingInterval
+    ): Promise<BusinessEntitlements> => {
+      const targetBusinessId = currentBusiness?.id ?? activeBusinessIdRef.current;
+      if (!targetBusinessId) {
+        throw new Error(i18n.t('errors.businessNotFound'));
+      }
+      const rpcResult = await subscriptionRepository.changeTrialPlan({
+        businessId: targetBusinessId,
+        planCode,
+        billingInterval,
+      });
+      const updated = (await subscriptionRepository.getBusinessEntitlements(targetBusinessId)) ?? rpcResult;
+      if (activeBusinessIdRef.current === targetBusinessId) {
+        setEntitlements(updated);
+      }
+      showFeedback(i18n.t('subscription.planUpdatedSuccess'));
+      return updated;
+    },
+    [currentBusiness?.id, showFeedback]
+  );
+
+  const getDowngradePreview = useCallback(
+    async (targetPlanCode: SubscriptionPlanCode): Promise<PlanDowngradePreview | null> => {
+      const targetBusinessId = currentBusiness?.id ?? activeBusinessIdRef.current;
+      if (!targetBusinessId) return null;
+      return subscriptionRepository.getDowngradePreview(targetBusinessId, targetPlanCode);
+    },
+    [currentBusiness?.id]
+  );
 
   const refreshNotificationsState = useCallback(async (businessId: string) => {
     try {
@@ -616,13 +755,34 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         notificationRepository.listByBusiness(businessId, { limit: NOTIFICATIONS_PAGE_SIZE, offset: 0 }),
         notificationRepository.getUnreadCount(businessId),
         notificationRepository.getPreferences(businessId, role),
-      ]).then(([loadedNotifications, loadedUnreadCount, loadedNotifPrefs]) => {
+        subscriptionRepository.getBusinessEntitlements(businessId).catch(() => null),
+        subscriptionRepository.getSubscriptionPlans().catch(() => [] as SubscriptionPlan[]),
+      ]).then(([loadedNotifications, loadedUnreadCount, loadedNotifPrefs, loadedEntitlements, loadedPlans]) => {
         if (activeBusinessIdRef.current !== businessId) return;
         setNotifications(loadedNotifications);
         setUnreadNotificationsCount(loadedUnreadCount);
         setNotificationPreferences(loadedNotifPrefs);
         setNotificationsHasMore(loadedNotifications.length >= NOTIFICATIONS_PAGE_SIZE);
         setNotificationsError(null);
+        if (loadedEntitlements) {
+          setEntitlements(loadedEntitlements);
+        }
+        if (loadedPlans.length > 0) {
+          setSubscriptionPlans(loadedPlans);
+        }
+        if (role === 'owner') {
+          void subscriptionRepository
+            .syncTrialNotifications(businessId)
+            .then((syncResult) => {
+              if (
+                activeBusinessIdRef.current === businessId &&
+                Boolean(syncResult.notificationId)
+              ) {
+                void refreshNotificationsState(businessId);
+              }
+            })
+            .catch(() => undefined);
+        }
       }).catch((error: unknown) => {
         if (activeBusinessIdRef.current !== businessId) return;
         setNotificationsError(error instanceof Error ? error.message : i18n.t('common.errorGeneric'));
@@ -631,7 +791,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       if (activeBusinessIdRef.current === businessId) setIsBusinessDataLoading(false);
       await secondary;
     },
-    []
+    [refreshNotificationsState]
   );
 
   const hydrateSessionForUser = useCallback(
@@ -1152,10 +1312,11 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         role,
       });
       setBusinessInvitations((prev) => prependUniqueById(prev, invite));
+      void refreshSubscription(currentBusiness.id);
       showFeedback(i18n.t('account.teamSection.inviteSentSuccess', { email: invite.email }));
       return invite;
     },
-    [currentBusiness, showFeedback]
+    [currentBusiness, refreshSubscription, showFeedback]
   );
 
   const resendInvitation = useCallback(
@@ -1174,9 +1335,10 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     async (invitationId: string): Promise<void> => {
       await businessRepository.cancelBusinessInvitation(invitationId);
       setBusinessInvitations((prev) => prev.filter((inv) => inv.id !== invitationId));
+      void refreshSubscription();
       showFeedback(i18n.t('account.teamSection.inviteCancelledSuccess'));
     },
-    [showFeedback]
+    [refreshSubscription, showFeedback]
   );
 
   const updateTeamMemberRole = useCallback(
@@ -1194,9 +1356,10 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     async (membershipId: string) => {
       await businessRepository.removeBusinessMember(membershipId);
       setTeamMembers((prev) => prev.filter((m) => m.id !== membershipId));
+      void refreshSubscription();
       showFeedback(i18n.t('account.teamSection.memberRemovedSuccess'));
     },
-    [showFeedback]
+    [refreshSubscription, showFeedback]
   );
 
   const transferOwnership = useCallback(
@@ -1776,11 +1939,12 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       if (createdProduct.stock <= createdProduct.minStock) {
         void refreshNotificationsState(currentBusiness.id);
       }
+      void refreshSubscription(currentBusiness.id);
 
       showFeedback(i18n.t('inventory.savedSuccess'));
       return createdProduct;
     },
-    [currentBusiness, refreshNotificationsState, showFeedback]
+    [currentBusiness, refreshNotificationsState, refreshSubscription, showFeedback]
   );
 
   const updateProduct = useCallback(
@@ -1883,12 +2047,13 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       setProducts((prev) => prev.filter((p) => p.id !== productId));
       setCart((prev) => prev.filter((item) => item.productId !== productId));
       setSelectedProductId((prev) => (prev === productId ? null : prev));
+      void refreshSubscription(businessId);
       navigateTo('inventario');
       showFeedback(i18n.t('inventory.deleteProduct.deletedSuccess'));
 
       return result;
     },
-    [businessMembership?.role, currentBusiness, navigateTo, showFeedback]
+    [businessMembership?.role, currentBusiness, navigateTo, refreshSubscription, showFeedback]
   );
 
   const restoreArchivedProduct = useCallback(
@@ -1921,11 +2086,12 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         if (activeBusinessIdRef.current === businessId) {
           setProducts(refreshed);
         }
+        void refreshSubscription(businessId);
       }
 
       return result;
     },
-    [businessMembership?.role, currentBusiness]
+    [businessMembership?.role, currentBusiness, refreshSubscription]
   );
 
   const adjustInventory = useCallback(
@@ -2821,6 +2987,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         if (!result.available) throw new Error(result.text);
         if (businessId) {
           applyAIActionOutcome(businessId, result);
+          void refreshSubscription(businessId);
         } else if (result.conversationId) {
           aiConversationRef.current = result.conversationId;
         }
@@ -2893,6 +3060,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       currentBusiness?.id,
       markAIExploredForChecklist,
       profileRecord,
+      refreshSubscription,
     ]
   );
 
@@ -3237,6 +3405,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         });
         if (scope !== aiScopeRef.current) return;
         applyAIActionOutcome(businessId, result);
+        void refreshSubscription(businessId);
         if (result.importJob) {
           const nextJob = result.importJob;
           setAiMessages((prev) =>
@@ -3267,7 +3436,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [applyAIActionOutcome, busyAIActionId, currentBusiness?.id, showFeedback]
+    [applyAIActionOutcome, busyAIActionId, currentBusiness?.id, refreshSubscription, showFeedback]
   );
 
   const cancelAIImport = useCallback(
@@ -3357,6 +3526,16 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       businessMembership,
       memberships,
       canViewFinancials,
+      subscriptionPlans,
+      entitlements,
+      isSubscriptionLoading,
+      isSubscriptionReadOnly,
+      canUseFeature,
+      refreshSubscriptionPlans,
+      refreshSubscription,
+      startBusinessTrial,
+      changeTrialPlan,
+      getDowngradePreview,
       onboardingState: profileRecord,
       needsOnboarding,
       isAuthLoading,
@@ -3491,6 +3670,16 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       businessMembership,
       memberships,
       canViewFinancials,
+      subscriptionPlans,
+      entitlements,
+      isSubscriptionLoading,
+      isSubscriptionReadOnly,
+      canUseFeature,
+      refreshSubscriptionPlans,
+      refreshSubscription,
+      startBusinessTrial,
+      changeTrialPlan,
+      getDowngradePreview,
       profileRecord,
       needsOnboarding,
       isAuthLoading,

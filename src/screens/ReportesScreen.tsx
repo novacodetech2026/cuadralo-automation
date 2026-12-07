@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
+  FeatureGate,
   PrimaryButton,
   SalesEvolutionChart,
   SecondaryButton,
@@ -44,6 +45,9 @@ export function ReportesScreen() {
   const { t, i18n } = useTranslation();
   const {
     canViewFinancials,
+    canUseFeature,
+    businessMembership,
+    openProfileSection,
     currentBusiness,
     sales,
     expenses,
@@ -51,6 +55,11 @@ export function ReportesScreen() {
     setReportPeriod,
     navigateTo,
   } = useCuadralo();
+
+  const canExportReport = canViewFinancials && canUseFeature('advanced_export');
+  const canViewAdvancedReports =
+    canViewFinancials && canUseFeature('advanced_reports');
+  const isOwner = businessMembership?.role === 'owner';
 
   const [showAllProducts, setShowAllProducts] = useState(false);
 
@@ -91,7 +100,7 @@ export function ReportesScreen() {
   }, [sales, expenses, reportPeriod, timezone, i18n.language]);
 
   const handleExportReport = () => {
-    if (!canViewFinancials) return;
+    if (!canExportReport) return;
     const businessName = currentBusiness?.name || 'Cuadralo';
     const currency = currentBusiness?.currency || 'DOP';
     const csv = buildFinancialReportCsv({
@@ -163,13 +172,27 @@ export function ReportesScreen() {
           </p>
         </div>
 
-        <SecondaryButton
-          onClick={handleExportReport}
-          className="self-start sm:self-auto shrink-0"
-        >
-          <Download className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
-          <span>{t('reports.exportBtn')}</span>
-        </SecondaryButton>
+        {canExportReport ? (
+          <SecondaryButton
+            onClick={handleExportReport}
+            className="self-start sm:self-auto shrink-0"
+          >
+            <Download className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+            <span>{t('reports.exportBtn')}</span>
+          </SecondaryButton>
+        ) : (
+          <SecondaryButton
+            onClick={() => {
+              if (isOwner) openProfileSection('billing');
+            }}
+            disabled={!isOwner}
+            title={t('subscription.gate.planRequiredTitle', { plan: 'Pro' })}
+            className="self-start sm:self-auto shrink-0 opacity-85"
+          >
+            <Lock className="h-4 w-4 shrink-0 text-[#667085]" aria-hidden="true" />
+            <span>{t('reports.exportBtn')}</span>
+          </SecondaryButton>
+        )}
       </header>
 
       <div className="mb-6">
@@ -285,7 +308,7 @@ export function ReportesScreen() {
                 {t('reports.topProductsTitle')}
               </h2>
 
-              {hasMoreProducts && (
+              {hasMoreProducts && canViewAdvancedReports && (
                 <button
                   type="button"
                   onClick={() => setShowAllProducts((prev) => !prev)}
@@ -342,65 +365,72 @@ export function ReportesScreen() {
             )}
           </section>
 
-          <section
-            aria-labelledby="payment-methods-heading"
-            className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white"
+          <FeatureGate
+            feature="advanced_reports"
+            requiredPlanLabel="Pro"
+            title={t('subscription.gate.advancedReportsTitle')}
+            description={t('subscription.gate.advancedReportsDesc')}
           >
-            <div className="border-b border-[#F0F2F5] px-5 py-4">
-              <h2
-                id="payment-methods-heading"
-                className="text-[16px] font-semibold text-[#17191C]"
-              >
-                {t('reports.paymentTitle')}
-              </h2>
-            </div>
+            <section
+              aria-labelledby="payment-methods-heading"
+              className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white"
+            >
+              <div className="border-b border-[#F0F2F5] px-5 py-4">
+                <h2
+                  id="payment-methods-heading"
+                  className="text-[16px] font-semibold text-[#17191C]"
+                >
+                  {t('reports.paymentTitle')}
+                </h2>
+              </div>
 
-            <div className="divide-y divide-[#F0F2F5]">
-              {reportData.paymentBreakdown.map((entry) => {
-                const Icon = PAYMENT_ICON[entry.method];
-                const barWidth =
-                  entry.total > 0 ? Math.max(entry.percentage, 3) : 0;
+              <div className="divide-y divide-[#F0F2F5]">
+                {reportData.paymentBreakdown.map((entry) => {
+                  const Icon = PAYMENT_ICON[entry.method];
+                  const barWidth =
+                    entry.total > 0 ? Math.max(entry.percentage, 3) : 0;
 
-                return (
-                  <div key={entry.method} className="px-5 py-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <Icon
-                          className="h-4 w-4 shrink-0 text-[#667085]"
-                          strokeWidth={1.85}
-                          aria-hidden="true"
-                        />
-                        <span className="text-[14px] sm:text-[15px] font-medium text-[#17191C]">
-                          {t(`pos.methods.${entry.method}`, {
-                            defaultValue: entry.method,
-                          })}
-                        </span>
-                        {entry.count > 0 && (
-                          <span className="text-[12px] text-[#667085] tabular-nums">
-                            · {Math.round(entry.percentage)}%
+                  return (
+                    <div key={entry.method} className="px-5 py-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Icon
+                            className="h-4 w-4 shrink-0 text-[#667085]"
+                            strokeWidth={1.85}
+                            aria-hidden="true"
+                          />
+                          <span className="text-[14px] sm:text-[15px] font-medium text-[#17191C]">
+                            {t(`pos.methods.${entry.method}`, {
+                              defaultValue: entry.method,
+                            })}
                           </span>
-                        )}
+                          {entry.count > 0 && (
+                            <span className="text-[12px] text-[#667085] tabular-nums">
+                              · {Math.round(entry.percentage)}%
+                            </span>
+                          )}
+                        </div>
+
+                        <span className="shrink-0 text-[14px] sm:text-[15px] font-semibold text-[#17191C] tabular-nums">
+                          {formatCurrency(entry.total)}
+                        </span>
                       </div>
 
-                      <span className="shrink-0 text-[14px] sm:text-[15px] font-semibold text-[#17191C] tabular-nums">
-                        {formatCurrency(entry.total)}
-                      </span>
-                    </div>
-
-                    <div
-                      aria-hidden="true"
-                      className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F0F2F5]"
-                    >
                       <div
-                        style={{ width: `${barWidth}%` }}
-                        className="h-full rounded-full bg-[#2F80ED] transition-all duration-200"
-                      />
+                        aria-hidden="true"
+                        className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F0F2F5]"
+                      >
+                        <div
+                          style={{ width: `${barWidth}%` }}
+                          className="h-full rounded-full bg-[#2F80ED] transition-all duration-200"
+                        />
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+                  );
+                })}
+              </div>
+            </section>
+          </FeatureGate>
         </div>
 
         <SalesHistorySection />

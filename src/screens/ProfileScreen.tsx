@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { HelpChat } from '../components/account/HelpChat';
+import { SubscriptionSection } from '../components/subscription/SubscriptionSection';
 import {
   currencies,
   deviceTimezone,
@@ -1466,39 +1467,8 @@ export function ProfileScreen() {
             </div>
           )}
 
-          {/* 4. SUSCRIPCIÓN Y FACTURACIÓN (Honest State Only) */}
-          {activeSection === 'billing' && (
-            <section className={cardCls}>
-              <div>
-                <h2 className="text-[17px] font-semibold text-[#17191C]">
-                  {t('account.billingSection.title')}
-                </h2>
-                <p className="mt-0.5 text-[13px] text-[#667085]">
-                  {t('account.billingSection.subtitle')}
-                </p>
-              </div>
-
-              <div className="rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[#667085]">
-                    {t('account.billingSection.statusLabel')}
-                  </span>
-                  <span className="text-[12px] font-semibold text-[#2F80ED]">
-                    {t('account.billingSection.statusBadge')}
-                  </span>
-                </div>
-                <p className="text-[15px] font-semibold text-[#17191C]">
-                  {t('account.billingSection.headline')}
-                </p>
-                <p className="text-[13px] leading-relaxed text-[#526075]">
-                  {t('account.billingSection.description')}
-                </p>
-                <p className="pt-1 text-[12px] font-medium text-[#667085]">
-                  {t('account.billingSection.honestNote')}
-                </p>
-              </div>
-            </section>
-          )}
+          {/* 4. SUSCRIPCIÓN Y FACTURACIÓN (S01 & S02) */}
+          {activeSection === 'billing' && <SubscriptionSection />}
 
           {/* 5. SEGURIDAD */}
           {activeSection === 'security' && (

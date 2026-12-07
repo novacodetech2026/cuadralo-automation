@@ -87,6 +87,46 @@ export function translateSupabaseError(
     return i18n.t('inventory.deleteProduct.errors.productArchived', { name });
   }
 
+  if (msg.includes('TRIAL_EXPIRED') || msg.includes('SUBSCRIPTION_READ_ONLY')) {
+    return i18n.t('subscription.expiredReadOnlyMessage');
+  }
+
+  if (msg.includes('PRODUCT_LIMIT_EXCEEDED')) {
+    const [, remaining = '0', requested = '1', limit = ''] = msg.split(':');
+    return Number(requested) > 1
+      ? i18n.t('subscription.errors.productLimitBatchExceeded', {
+          remaining,
+          requested,
+          limit,
+        })
+      : i18n.t('subscription.errors.productLimitExceeded', { limit });
+  }
+
+  if (msg.includes('TEAM_MEMBER_LIMIT_EXCEEDED')) {
+    const [, , , limit = ''] = msg.split(':');
+    return i18n.t('subscription.errors.teamMemberLimitExceeded', { limit });
+  }
+
+  if (msg.includes('AI_QUOTA_EXCEEDED')) {
+    return i18n.t('subscription.errors.aiQuotaExceeded');
+  }
+
+  if (msg.includes('FEATURE_NOT_IN_PLAN')) {
+    return i18n.t('subscription.errors.featureNotInPlan');
+  }
+
+  if (msg.includes('TRIAL_ALREADY_USED')) {
+    return i18n.t('subscription.errors.trialAlreadyUsed');
+  }
+
+  if (msg.includes('OWNER_TRIAL_LIMIT_REACHED')) {
+    return i18n.t('subscription.errors.ownerTrialLimitReached');
+  }
+
+  if (msg.includes('TRIAL_NOT_ACTIVE')) {
+    return i18n.t('subscription.errors.trialNotActive');
+  }
+
   if (msg.includes('FORBIDDEN_OWNER_ONLY')) {
     return i18n.t('inventory.deleteProduct.errors.ownerOnly');
   }

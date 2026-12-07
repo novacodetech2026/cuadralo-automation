@@ -3158,6 +3158,22 @@ export function translateActionError(errorMsg: string, language: AccountLanguage
   if (msg.includes('DUPLICATE_PRODUCT') || msg.includes('DUPLICATE_ACTIVE_PRODUCT')) {
     return tAi(language, 'prompt.duplicateProduct', { name: '' });
   }
+  if (msg.includes('TRIAL_EXPIRED') || msg.includes('SUBSCRIPTION_READ_ONLY')) {
+    return tAi(language, 'error.trialExpired');
+  }
+  if (msg.includes('PRODUCT_LIMIT_EXCEEDED')) {
+    const parts = msg.split(':');
+    return tAi(language, 'error.productLimitExceeded', {
+      remaining: parts[1] ?? '0',
+      limit: parts[3] ?? parts[2] ?? '',
+    });
+  }
+  if (msg.includes('FEATURE_NOT_IN_PLAN')) {
+    return tAi(language, 'error.featureNotInPlan');
+  }
+  if (msg.includes('AI_QUOTA_EXCEEDED')) {
+    return tAi(language, 'error.aiQuotaExceeded', { limit: '' });
+  }
   if (msg.includes('EXPIRED')) {
     return tAi(language, 'error.expired');
   }

@@ -1840,6 +1840,19 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== 'POST') return reply(405, { error: 'Method not allowed' });
 
+  let aiQuotaCleanup: (() => Promise<void>) | null = null;
+  const releaseAiQuota = async () => {
+    const fn = aiQuotaCleanup;
+    aiQuotaCleanup = null;
+    if (fn) {
+      try {
+        await fn();
+      } catch {
+        // Best-effort rollback on failure
+      }
+    }
+  };
+
   try {
     const auth = req.headers.get('Authorization') || '';
     if (!auth.startsWith('Bearer ')) return reply(401, { error: 'Authentication required' });
@@ -2719,6 +2732,62 @@ Deno.serve(async (req) => {
     // ─── STANDARD CHAT TURN ────────────────────────────────────────────────────
     const key = Deno.env.get('OPENAI_API') || Deno.env.get('OPENAI_API_KEY');
 
+    // FASE S02: Enforce active subscription/trial & monthly AI query quota atomically
+    // before invoking transcription or LLM. Manual spreadsheet imports skip AI quota
+    // (they are gated by `bulk_import` feature entitlement & product capacity in SQL).
+    const isManualBulkImport = body.importSource === 'manual';
+    if (!isManualBulkImport) {
+      const rawClientReqId =
+        typeof body.clientRequestId === 'string' ? body.clientRequestId.trim() : '';
+      const aiQuotaRequestId =
+        rawClientReqId.length >= 8 && rawClientReqId.length <= 128
+          ? rawClientReqId
+          : crypto.randomUUID();
+      try {
+        const quotaRes = await db.rpc('consume_subscription_quota', {
+          p_business_id: businessId,
+          p_feature_key: 'ai_queries',
+          p_request_id: aiQuotaRequestId,
+          p_amount: 1,
+        });
+        if (!quotaRes.error && quotaRes.data) {
+          if (quotaRes.data.allowed === false) {
+            const reason = String(quotaRes.data.reason || '');
+            if (reason === 'TRIAL_EXPIRED' || reason === 'SUBSCRIPTION_INACTIVE') {
+              return reply(402, {
+                error: tAi(lang, 'error.trialExpired'),
+                code: reason,
+              });
+            }
+            if (reason === 'AI_QUOTA_EXCEEDED') {
+              return reply(429, {
+                error: tAi(lang, 'error.aiQuotaExceeded', {
+                  limit: String(quotaRes.data.limit ?? ''),
+                }),
+                code: 'AI_QUOTA_EXCEEDED',
+                quota: quotaRes.data,
+              });
+            }
+            return reply(403, {
+              error: tAi(lang, 'error.featureNotInPlan'),
+              code: reason || 'FEATURE_NOT_IN_PLAN',
+            });
+          }
+          if (quotaRes.data.consumed === true) {
+            aiQuotaCleanup = async () => {
+              await db.rpc('release_subscription_quota', {
+                p_business_id: businessId,
+                p_feature_key: 'ai_queries',
+                p_request_id: aiQuotaRequestId,
+              });
+            };
+          }
+        }
+      } catch {
+        // Non-blocking fallback when 20261218000000 migration is not yet applied
+      }
+    }
+
     // 0. Explicitly partition attachments into audio, images, and documents FIRST.
     // Voice audio is transcribed via gpt-4o-mini-transcribe and treated identically to a user text turn,
     // never as a document attachment.
@@ -2735,6 +2804,7 @@ Deno.serve(async (req) => {
     let anyAudioCacheHit = false;
     if (audioAttachments.length > 0) {
       if (!key) {
+        await releaseAiQuota();
         return reply(503, { error: tAi(lang, 'error.audioTranscriptionFailed') });
       }
       for (const a of audioAttachments) {
@@ -2795,6 +2865,7 @@ Deno.serve(async (req) => {
           });
         } catch (err) {
           console.warn('audio_transcription_network_error', err);
+          await releaseAiQuota();
           const isTimeout = err instanceof DOMException && err.name === 'TimeoutError';
           return reply(isTimeout ? 504 : 502, {
             error: tAi(lang, 'error.audioTranscriptionFailed'),
@@ -2804,6 +2875,7 @@ Deno.serve(async (req) => {
         if (!trRes.ok) {
           const errStatus = trRes.status;
           console.warn('audio_transcription_failed', errStatus, audioFormat.canonicalMime);
+          await releaseAiQuota();
           if (errStatus === 400 || errStatus === 415) {
             return reply(415, { error: tAi(lang, 'error.audioFormatUnsupported') });
           }
@@ -2814,11 +2886,13 @@ Deno.serve(async (req) => {
         try {
           trJson = await trRes.json();
         } catch {
+          await releaseAiQuota();
           return reply(502, { error: tAi(lang, 'error.audioTranscriptionFailed') });
         }
 
         const transcript = typeof trJson.text === 'string' ? trJson.text.trim() : '';
         if (!transcript) {
+          await releaseAiQuota();
           return reply(422, { error: tAi(lang, 'error.audioInaudible') });
         }
         const reportedDurationMs =
@@ -3343,7 +3417,14 @@ Deno.serve(async (req) => {
         }
       );
       if (stageErr || !stagedJobId) {
-        return reply(503, { error: translateActionError(stageErr?.message || 'ERROR', lang) });
+        const errMsg = stageErr?.message || 'ERROR';
+        const statusCode =
+          errMsg.includes('TRIAL_EXPIRED') || errMsg.includes('SUBSCRIPTION_READ_ONLY')
+            ? 402
+            : errMsg.includes('FEATURE_NOT_IN_PLAN') || errMsg.includes('PRODUCT_LIMIT_EXCEEDED')
+              ? 403
+              : 503;
+        return reply(statusCode, { error: translateActionError(errMsg, lang) });
       }
       const preview = await loadImportJobPreview(db, String(stagedJobId), candidateFileName);
       if (!preview) return reply(503, { error: tAi(lang, 'error.generic') });
@@ -3896,6 +3977,7 @@ Deno.serve(async (req) => {
       const timeLeft = deadline - Date.now();
       if (timeLeft <= 500) {
         if (stagedProposal || stagedImportPreview) break;
+        await releaseAiQuota();
         return reply(504, { error: tAi(lang, 'error.generic') });
       }
 
@@ -3919,6 +4001,7 @@ Deno.serve(async (req) => {
 
       if (!openAiRes.ok) {
         if (stagedProposal || stagedImportPreview) break;
+        await releaseAiQuota();
         return reply(502, { error: tAi(lang, 'error.generic') });
       }
 
@@ -5003,6 +5086,9 @@ Deno.serve(async (req) => {
       // Non-blocking telemetry
     }
 
+    // Request succeeded; keep reserved quota committed
+    aiQuotaCleanup = null;
+
     return reply(200, {
       available: true,
       text: finalText,
@@ -5018,6 +5104,7 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     console.error('cuadralo_ai_error', err);
+    await releaseAiQuota();
     return reply(500, { error: 'Unable to process request right now.' });
   }
 });

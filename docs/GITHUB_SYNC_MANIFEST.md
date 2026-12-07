@@ -159,22 +159,36 @@ Once GitHub `main` contains all SQL migrations and the updated `supabase/functio
      - `src/App.tsx`, `vite.config.ts`, `src/store/CuadraloContext.tsx`, `src/screens/ProfileScreen.tsx`, `src/repositories/businessRepository.ts`, `src/types/cuadralo.ts`, `src/i18n/index.ts` (UPDATED)
      - `package.json`, `.github/workflows/ci.yml` (NEW CI), `tests/ai_conversational.test.ts` (FIXED), `tests/sales_management_and_ai.test.ts` (FIXED), `tests/conversational_flow.test.ts` (UPDATED), `tests/performance_scalability_phase5.test.ts` (NEW)
 
-1. Apply pending migrations in strict chronological order (FASE 1 -> FASE 2 -> FASE 3 -> FASE 4 -> FASE 5):
+1. Apply pending migrations in strict chronological order (FASE 1 -> FASE 2 -> FASE 3 -> FASE 4 -> FASE 5 -> FASE S01/S02):
    - `20261213000000_p0_notifications_rls_per_user_reads.sql`
    - `20261214000000_p0_employee_financial_isolation_and_rbac.sql`
    - `20261215000000_notifications_v2_categories_dedup_preferences.sql`
    - `20261216000000_ai_conversational_intelligence_memory_and_tools.sql`
    - `20261217000000_performance_indexes_telemetry_and_guardrails.sql`
-2. Deploy the Edge Function `cuadralo-ai` (`supabase functions deploy cuadralo-ai`) including `optimizer.ts`, `prompt.ts`, `memory.ts`, `nlu.ts`, and `index.ts`.
+   - `20261218000000_subscriptions_entitlements_and_quotas.sql` (NEW in FASE S01 & S02; 100% additive & idempotent; seeds Starter/Pro/Business plans in USD cents, backfills pre-existing businesses with `access_mode = 'legacy_migration'`, defaults `subscription_rollout_config.enforce_for_new_businesses = false` for zero-downtime rollout until frontend + Edge Function are deployed)
+2. Deploy the Edge Function `cuadralo-ai` (`supabase functions deploy cuadralo-ai`) including `optimizer.ts`, `prompt.ts`, `memory.ts`, `nlu.ts`, `i18n.ts`, and `index.ts` (atomic `consume_subscription_quota` / `release_subscription_quota` with `clientRequestId` idempotency and 8-language 402/403/429 responses).
 3. Run the live OpenAI provider check on staging with a real `OPENAI_API_KEY` before promoting to production:
    - `RUN_LIVE_LLM_TESTS=1 OPENAI_API_KEY=... bun test tests/ai_conversational_intelligence_phase4.test.ts`
-4. Deploy the code-split frontend bundle (`npm run build`) and verify lazy route loading, `default_payment_method` owner-only setting in `ProfileScreen`, and live multi-role Realtime subscriptions on staging.
-5. **Pending External Integration & Live Verification Caveats**:
+4. Deploy the code-split frontend bundle (`npm run build`) and verify lazy route loading, `default_payment_method` owner-only setting in `ProfileScreen`, onboarding Step 5 (`BusinessOnboardingScreen`), `Configuración → Suscripción` (`SubscriptionSection`), and live multi-role Realtime subscriptions on staging.
+5. Once migration, Edge Function, and frontend are live and verified in staging, activate strict new-business trial enforcement via service role (`UPDATE public.subscription_rollout_config SET enforce_for_new_businesses = true WHERE id = 1;`).
+6. **FASE S01 & S02 Summary (`tests/subscriptions_s01_s02.test.ts` — 15/15 passed, 190 assertions in real PostgreSQL PGlite; Full Regression Suite: 176 pass / 1 skip / 0 fail, 20,756 assertions across 18 files)**:
+   - **New files**:
+     - `supabase/migrations/20261218000000_subscriptions_entitlements_and_quotas.sql`
+     - `src/utils/subscriptionEntitlements.ts`
+     - `src/repositories/subscriptionRepository.ts`
+     - `src/components/ui/SubscriptionGate.tsx`
+     - `src/components/subscription/SubscriptionSection.tsx`
+     - `tests/subscriptions_s01_s02.test.ts`
+   - **Updated files**:
+     - `src/types/cuadralo.ts`, `src/repositories/index.ts`, `src/components/ui/index.ts`, `src/services/supabaseErrors.ts`, `src/services/aiService.ts`, `src/store/CuadraloContext.tsx`, `src/App.tsx`, `src/screens/ProfileScreen.tsx`, `src/screens/BusinessOnboardingScreen.tsx`, `src/screens/ReportesScreen.tsx`, `src/screens/InventoryScreen.tsx`, `src/screens/ExpensesScreen.tsx`, `src/components/InventoryImport.tsx`, `src/i18n/locales/{es,en,pt,fr,it,de,nl,ht}.ts`
+     - `supabase/functions/cuadralo-ai/{i18n.ts,nlu.ts,index.ts}`
+7. **Pending External Integration & Live Verification Caveats**:
+   - **Stripe Billing (Future S03/S04)**: Schema columns (`stripe_customer_id`, `stripe_subscription_id`, `stripe_price_id_monthly`, `stripe_price_id_annual`) are prepared, but zero Stripe keys, zero card forms, zero webhooks, and zero fake paid subscriptions exist in S01/S02.
    - **Live OpenAI Provider Verification**: Local sandbox has no `OPENAI_API_KEY`; live GPT conversational naturalness, `gpt-4o-mini-transcribe` latency, prompt prefix cache hit rates, and real end-to-end provider latency must be verified in staging before production rollout.
-   - **Subscription / Billing Events**: Schema, `owner_only` RBAC, preferences, UI, and 8-language strings are ready, but real emission of `subscription_*` alerts awaits Stripe/billing webhook integration (zero fake alerts are emitted).
    - **Live Multi-Role Realtime Check**: Validate live Supabase Realtime WAL payloads, debounced refreshes, and JWT-refresh channel stability simultaneously across `owner`, `admin`, and `employee` sessions on staging before promoting to production.
-6. **Non-Regressive Rollback Notes**:
-   - FASE 4 & FASE 5 are strictly additive (`20261217000000` only adds composite indexes and isolated telemetry/dedup/rate-limit tables & RPCs, with non-blocking telemetry writes in `cuadralo-ai`). Rolling back the Edge Function or frontend bundle requires zero destructive schema changes and preserves all historical commercial data, security policies, and prior phases.
+8. **Non-Regressive Rollback Notes**:
+   - FASE 4, FASE 5, and FASE S01/S02 are strictly additive (`20261218000000` backfills existing businesses into `legacy_migration` and defaults `enforce_for_new_businesses = false`). Rolling back the Edge Function or frontend bundle requires zero destructive schema changes and preserves all historical commercial data, security policies, and prior phases.
+
 
 
 

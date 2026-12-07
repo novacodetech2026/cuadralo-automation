@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CuadraloLogoMark } from '../components/ui';
-import { i18n, languages, type AccountLanguage } from '../i18n';
+import { getLocaleForLanguage, i18n, languages, type AccountLanguage } from '../i18n';
 import { timezoneLabel } from '../i18n/account';
 import { localizedCountryName, localizedCountryOptions } from '../i18n/countries';
 import { businessRepository } from '../repositories';
@@ -33,12 +33,19 @@ import type {
   BusinessType,
   OnboardingFocusArea,
   OnboardingInventoryChoice,
+  SubscriptionBillingInterval,
+  SubscriptionPlan,
+  SubscriptionPlanCode,
 } from '../types/cuadralo';
 import {
   clampOnboardingStep,
   resolveHydratedOnboardingStep,
   type OnboardingHydrationTracker,
 } from '../utils/onboardingNavigation';
+import {
+  computeAnnualMonthlyEquivalentCents,
+  formatUsdCents,
+} from '../utils/subscriptionEntitlements';
 
 export const BUSINESS_TYPE_OPTIONS: Array<{
   id: BusinessType;
@@ -167,6 +174,10 @@ export function BusinessOnboardingScreen() {
     saveOnboardingStep,
     saveOnboardingBusiness,
     finishOnboarding,
+    subscriptionPlans,
+    entitlements,
+    refreshSubscriptionPlans,
+    startBusinessTrial,
     signOut,
   } = useCuadralo();
 
@@ -235,8 +246,32 @@ export function BusinessOnboardingScreen() {
       () => draft.inventoryChoice || 'add_first_product'
     );
 
+  // Step 5 — Plan selection & 7-day trial
+  const [selectedPlanCode, setSelectedPlanCode] = useState<SubscriptionPlanCode>(
+    () => draft.selectedPlanCode || 'pro'
+  );
+  const [selectedBillingInterval, setSelectedBillingInterval] =
+    useState<SubscriptionBillingInterval>(
+      () => draft.selectedBillingInterval || 'monthly'
+    );
+  const [isLoadingPlans, setIsLoadingPlans] = useState(false);
+
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (subscriptionPlans.length === 0) {
+      setIsLoadingPlans(true);
+      void refreshSubscriptionPlans()
+        .catch(() => undefined)
+        .finally(() => setIsLoadingPlans(false));
+    }
+  }, [refreshSubscriptionPlans, subscriptionPlans.length]);
+
+  const sortedPlans = useMemo(
+    () => [...subscriptionPlans].sort((a, b) => a.sortOrder - b.sortOrder),
+    [subscriptionPlans]
+  );
 
   // Hydrate saved step at most once per authenticated user session so manual
   // back/forward navigation is never overridden by state updates.
@@ -376,15 +411,12 @@ export function BusinessOnboardingScreen() {
     setErrorMessage(null);
     setIsSaving(true);
     try {
-      if (inventoryChoice === 'add_first_product') {
-        await finishOnboarding({
-          targetRoute: 'agregar-producto',
-          inventoryChoice: 'add_first_product',
-        });
-      } else {
-        await saveOnboardingStep(5, { inventoryChoice: 'configure_later' });
-        setStep(5);
-      }
+      await saveOnboardingStep(5, {
+        inventoryChoice,
+        selectedPlanCode,
+        selectedBillingInterval,
+      });
+      setStep(5);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : t('onboarding.errors.saveFailed')
@@ -399,7 +431,24 @@ export function BusinessOnboardingScreen() {
     setErrorMessage(null);
     setIsSaving(true);
     try {
-      await finishOnboarding({ targetRoute: 'inicio' });
+      const businessId = currentBusiness?.id ?? draft.businessId;
+      if (
+        businessId &&
+        (!entitlements ||
+          (entitlements.subscription.status === 'inactive' &&
+            !entitlements.subscription.trialUsed))
+      ) {
+        await startBusinessTrial(
+          selectedPlanCode,
+          selectedBillingInterval,
+          businessId
+        );
+      }
+      await finishOnboarding({
+        targetRoute:
+          inventoryChoice === 'add_first_product' ? 'agregar-producto' : 'inicio',
+        inventoryChoice,
+      });
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : t('onboarding.errors.saveFailed')
@@ -1084,70 +1133,232 @@ export function BusinessOnboardingScreen() {
 
             {step === 5 && (
               <div className="space-y-6">
-                <div className="flex flex-col items-center text-center space-y-3 pt-2">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#CFE2FF] bg-[#EAF3FF] text-[#2F80ED] shadow-[0_10px_28px_-10px_rgba(47,128,237,0.45)]">
-                    <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+                <div className="space-y-2 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#CFE2FF] bg-[#EAF3FF] text-[#2F80ED]">
+                    <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                   </div>
-                  <h1 className="text-[28px] sm:text-[30px] font-semibold tracking-[-0.03em] text-[#17191C]">
-                    {t('onboarding.readyTitle', {
+                  <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-[#17191C]">
+                    {t('subscription.onboarding.title')}
+                  </h1>
+                  <p className="mx-auto max-w-[500px] text-[14px] leading-relaxed text-[#526075]">
+                    {t('subscription.onboarding.subtitle', {
                       business: currentBusiness?.name || businessName,
                     })}
-                  </h1>
-                  <p className="max-w-[460px] text-[14px] leading-relaxed text-[#526075]">
-                    {t('onboarding.readySubtitle', {
-                      currency: currentBusiness?.currency || currency,
-                      timezone: timezoneLabel(
-                        currentBusiness?.timezone || timezone,
-                        userLanguage
-                      ),
-                    })}
+                  </p>
+                  <p className="text-[13px] font-medium text-[#1D64D8]">
+                    {t('subscription.trialNoCardNote')}
                   </p>
                 </div>
 
-                <div className="rounded-[16px] border border-[#E6EAF2] bg-[#F8FAFC] p-4 sm:p-5 space-y-3.5">
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#64748B]">
-                        {t('roles.owner')}
-                      </p>
-                      <p className="mt-0.5 text-[14px] font-semibold text-[#17191C]">
-                        {displayName.trim() || profile.fullName || authUser?.email}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#64748B]">
-                        {t('onboarding.commercialName')}
-                      </p>
-                      <p className="mt-0.5 text-[14px] font-semibold text-[#17191C]">
-                        {currentBusiness?.name || businessName} ·{' '}
-                        {getBusinessTypeLabel(
-                          currentBusiness?.businessType || businessType
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#64748B]">
-                        {t('onboarding.countryLabel')} · {t('onboarding.mainCurrencyLabel')}
-                      </p>
-                      <p className="mt-0.5 text-[14px] font-semibold text-[#17191C]">
-                        {localizedCountryName(
-                          currentBusiness?.country || country,
-                          userLanguage
-                        )}{' '}
-                        · {currentBusiness?.currency || currency}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#64748B]">
-                        {t('onboarding.focusTitle')}
-                      </p>
-                      <p className="mt-0.5 text-[14px] font-semibold text-[#17191C]">
-                        {focusAreas
-                          .map((id) => t(`onboarding.focusAreas.${id}.label`))
-                          .join(', ')}
-                      </p>
-                    </div>
+                {/* Billing interval toggle */}
+                <div className="flex justify-center">
+                  <div
+                    role="group"
+                    aria-label={t('subscription.billingIntervalLabel')}
+                    className="inline-flex rounded-[11px] border border-[#DCE2EC] bg-[#F1F5F9] p-1"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBillingInterval('monthly')}
+                      className={`rounded-[8px] px-4 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer ${
+                        selectedBillingInterval === 'monthly'
+                          ? 'bg-white text-[#17191C] shadow-xs'
+                          : 'text-[#526075] hover:text-[#17191C]'
+                      }`}
+                    >
+                      {t('subscription.interval.monthly')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBillingInterval('annual')}
+                      className={`rounded-[8px] px-4 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer ${
+                        selectedBillingInterval === 'annual'
+                          ? 'bg-white text-[#17191C] shadow-xs'
+                          : 'text-[#526075] hover:text-[#17191C]'
+                      }`}
+                    >
+                      {t('subscription.interval.annualSave20')}
+                    </button>
                   </div>
+                </div>
+
+                {/* Plans rendered strictly from backend subscription_plans */}
+                {isLoadingPlans && sortedPlans.length === 0 ? (
+                  <div className="flex items-center justify-center gap-2 py-8 text-[13px] text-[#526075]">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>{t('common.loading')}</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                    {sortedPlans.map((plan: SubscriptionPlan) => {
+                      const selected = selectedPlanCode === plan.code;
+                      const locale = getLocaleForLanguage(userLanguage);
+                      const monthlyEquiv = computeAnnualMonthlyEquivalentCents(
+                        plan.annualPriceCents
+                      );
+                      const prodFeature = plan.features.products;
+                      const teamFeature = plan.features.team_members;
+                      const aiFeature = plan.features.ai_queries;
+
+                      return (
+                        <button
+                          key={plan.code}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPlanCode(plan.code);
+                            setErrorMessage(null);
+                          }}
+                          aria-pressed={selected}
+                          className={`flex flex-col justify-between rounded-[14px] border p-4 text-left transition-all cursor-pointer ${
+                            selected
+                              ? 'border-[#2F80ED] bg-[#EAF3FF]/65 shadow-[0_0_0_1px_rgba(47,128,237,0.2)]'
+                              : 'border-[#E4E9F1] bg-white hover:border-[#CBD5E1]'
+                          }`}
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[15px] font-semibold text-[#17191C]">
+                                {plan.name}
+                              </span>
+                              {plan.code === 'pro' && (
+                                <span className="rounded-[6px] bg-[#EAF3FF] px-2 py-0.5 text-[10px] font-semibold text-[#1D64D8]">
+                                  {t('common.recommended')}
+                                </span>
+                              )}
+                            </div>
+
+                            <div>
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-[22px] font-bold tracking-[-0.02em] text-[#17191C] tabular-nums">
+                                  {formatUsdCents(
+                                    selectedBillingInterval === 'annual'
+                                      ? monthlyEquiv
+                                      : plan.monthlyPriceCents,
+                                    locale
+                                  )}
+                                </span>
+                                <span className="text-[11px] text-[#64748B]">
+                                  {t('subscription.perMonth')}
+                                </span>
+                              </div>
+                              {selectedBillingInterval === 'annual' && (
+                                <p className="mt-0.5 text-[11px] font-medium text-[#15803D]">
+                                  {t('subscription.billedAnnuallyTotal', {
+                                    total: formatUsdCents(
+                                      plan.annualPriceCents,
+                                      locale
+                                    ),
+                                    discount: plan.annualDiscountPercentage,
+                                  })}
+                                </p>
+                              )}
+                            </div>
+
+                            <ul className="space-y-1.5 text-[12px] text-[#334155]">
+                              {prodFeature && (
+                                <li className="flex items-start gap-1.5">
+                                  <Check
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2F80ED]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {prodFeature.unlimited
+                                      ? t('subscription.planHighlights.productsUnlimited')
+                                      : t('subscription.planHighlights.productsLimited', {
+                                          count: prodFeature.limit ?? 0,
+                                        })}
+                                  </span>
+                                </li>
+                              )}
+                              {teamFeature && (
+                                <li className="flex items-start gap-1.5">
+                                  <Check
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2F80ED]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {teamFeature.unlimited
+                                      ? t('subscription.planHighlights.teamUnlimited')
+                                      : t('subscription.planHighlights.teamLimited', {
+                                          count: teamFeature.limit ?? 1,
+                                        })}
+                                  </span>
+                                </li>
+                              )}
+                              {aiFeature && (
+                                <li className="flex items-start gap-1.5">
+                                  <Check
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2F80ED]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {aiFeature.unlimited
+                                      ? t('subscription.planHighlights.aiUnlimited')
+                                      : t('subscription.planHighlights.aiLimited', {
+                                          count: aiFeature.limit ?? 0,
+                                        })}
+                                  </span>
+                                </li>
+                              )}
+                              {plan.features.advanced_reports?.enabled && (
+                                <li className="flex items-start gap-1.5">
+                                  <Check
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2F80ED]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {t('subscription.planHighlights.advancedReports')}
+                                  </span>
+                                </li>
+                              )}
+                              {plan.features.bulk_import?.enabled && (
+                                <li className="flex items-start gap-1.5">
+                                  <Check
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2F80ED]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {t('subscription.planHighlights.bulkImport')}
+                                  </span>
+                                </li>
+                              )}
+                              {plan.features.priority_support?.enabled && (
+                                <li className="flex items-start gap-1.5">
+                                  <Check
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2F80ED]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {t('subscription.planHighlights.prioritySupport')}
+                                  </span>
+                                </li>
+                              )}
+                            </ul>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="rounded-[12px] border border-[#E6EAF2] bg-[#F8FAFC] px-4 py-3 text-[12px] text-[#526075] flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <strong className="text-[#17191C]">
+                      {currentBusiness?.name || businessName}
+                    </strong>{' '}
+                    ·{' '}
+                    {localizedCountryName(
+                      currentBusiness?.country || country,
+                      userLanguage
+                    )}{' '}
+                    · {currentBusiness?.currency || currency}
+                  </span>
+                  <span>
+                    {timezoneLabel(
+                      currentBusiness?.timezone || timezone,
+                      userLanguage
+                    )}
+                  </span>
                 </div>
 
                 {errorMessage && (
@@ -1175,14 +1386,14 @@ export function BusinessOnboardingScreen() {
 
                   <button
                     type="button"
-                    disabled={isSaving}
+                    disabled={isSaving || sortedPlans.length === 0}
                     onClick={() => void handleEnterCuadralo()}
                     className="inline-flex flex-1 min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
                     {isSaving && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
                     )}
-                    <span>{t('onboarding.enterDashboardBtn')}</span>
+                    <span>{t('subscription.startFreeTrialBtn')}</span>
                     {!isSaving && <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
                   </button>
                 </div>
