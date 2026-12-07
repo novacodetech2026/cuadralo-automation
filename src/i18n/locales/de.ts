@@ -344,7 +344,7 @@ export const de: TranslationDictionary = {
       security: 'Sicherheit',
       preferences: 'Präferenzen',
       help: 'Hilfe & Rechtliches',
-      danger: 'Gefahrenzone',
+      danger: 'Kontoverwaltung',
     },
     profileSection: {
       title: 'Mein Profil',
@@ -527,7 +527,7 @@ export const de: TranslationDictionary = {
       ],
     },
     dangerSection: {
-      title: 'Gefahrenzone',
+      title: 'Kontoverwaltung',
       subtitle: 'Endgültige und unumkehrbare Kontoaktionen.',
       deleteTitle: 'Mein Konto dauerhaft löschen',
       deleteDesc: 'Löscht Profil, Präferenzen und Geschäfte ohne weitere Mitglieder.',
@@ -1043,7 +1043,7 @@ export const de: TranslationDictionary = {
       },
       {
         heading: '4. Kontolöschung',
-        body: 'Löschen Sie Ihr Konto direkt unter Ihr Konto → Gefahrenzone.',
+        body: 'Löschen Sie Ihr Konto direkt unter Ihr Konto → Kontoverwaltung.',
       },
     ],
   },
