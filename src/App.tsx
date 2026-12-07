@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
-import { AlertCircle, Check, RefreshCw, WifiOff, X } from 'lucide-react';
+import { AlertCircle, Check, RefreshCw, Sparkles, WifiOff, X } from 'lucide-react';
 import {
+  AIInsightCard,
   BottomNavigation,
   CuadraloLogoMark,
   DesktopSidebar,
@@ -75,6 +76,48 @@ function ScreenFallback() {
       <CuadraloLogoMark className="h-10 w-10 animate-pulse motion-reduce:animate-none" />
       <p className="text-[13px] font-medium text-[#526075]">{t('common.loading')}</p>
     </div>
+  );
+}
+
+function FloatingAI({ hidden }: { hidden: boolean }) {
+  const { t } = useTranslation();
+  const {
+    aiMessages, isSendingAI, busyAIActionId, sendAIMessage,
+    confirmAIAction, cancelAIAction, editAIAction, executeOwnerPinAIAction,
+    selectAIImportMode, reviseAIImport, confirmAIImport, cancelAIImport,
+    clearAIConversation,
+  } = useCuadralo();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (open && !hidden) {
+      const closeOnEscape = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') setOpen(false);
+      };
+      window.addEventListener('keydown', closeOnEscape);
+      return () => window.removeEventListener('keydown', closeOnEscape);
+    }
+  }, [open, hidden]);
+  if (hidden) return null;
+  return open ? (
+    <aside aria-label={t('ai.title')} className="fixed inset-x-2 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] flex h-[min(650px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-[#E7E9ED] bg-white shadow-2xl md:inset-x-auto md:right-6 md:bottom-6 md:w-[420px] lg:h-[min(850px,calc(100dvh-3rem))]">
+      <div className="flex shrink-0 justify-end border-b border-[#E7E9ED] px-2 py-1">
+        <button type="button" onClick={() => setOpen(false)} aria-label={t('common.close')} className="grid h-9 w-9 place-items-center rounded-full text-[#526075] hover:bg-[#F7F8FA] focus-visible:ring-2 focus-visible:ring-[#2F80ED]"><X className="h-5 w-5" /></button>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <AIInsightCard messages={aiMessages} isSending={isSendingAI} busyActionId={busyAIActionId}
+          onSendMessage={sendAIMessage} onConfirmAction={confirmAIAction} onCancelAction={cancelAIAction}
+          onEditAction={editAIAction} onExecuteOwnerPinAction={executeOwnerPinAIAction}
+          onSelectImportMode={selectAIImportMode} onReviseImport={reviseAIImport}
+          onConfirmImport={confirmAIImport} onCancelImport={cancelAIImport}
+          onClearConversation={clearAIConversation} mobileFullHeight />
+      </div>
+    </aside>
+  ) : (
+    <button type="button" aria-label={t('ai.title')} title={t('ai.title')} aria-expanded={false}
+      onClick={() => setOpen(true)}
+      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 md:bottom-6 md:right-6">
+      <Sparkles className="h-6 w-6" aria-hidden="true" />
+    </button>
   );
 }
 
@@ -250,6 +293,8 @@ function CuadraloShell() {
           </button>
         </div>
       )}
+
+      <FloatingAI key={currentBusiness.id} hidden={activeRoute === 'inicio'} />
 
       <BottomNavigation
         activeTab={activeTab}
