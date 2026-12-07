@@ -344,7 +344,7 @@ export const it: TranslationDictionary = {
       security: 'Sicurezza',
       preferences: 'Preferenze',
       help: 'Aiuto e note legali',
-      danger: 'Zona pericolosa',
+      danger: 'Gestione account',
     },
     profileSection: {
       title: 'Il mio profilo',
@@ -527,7 +527,7 @@ export const it: TranslationDictionary = {
       ],
     },
     dangerSection: {
-      title: 'Zona pericolosa',
+      title: 'Gestione account',
       subtitle: 'Azioni permanenti e irreversibili.',
       deleteTitle: 'Elimina definitivamente il mio account',
       deleteDesc: 'Rimuove profilo, preferenze e attività in cui sei l’unico membro.',
@@ -1043,7 +1043,7 @@ export const it: TranslationDictionary = {
       },
       {
         heading: '4. Eliminazione account',
-        body: 'Puoi eliminare il tuo account in Il tuo account → Zona pericolosa.',
+        body: 'Puoi eliminare il tuo account in Il tuo account → Gestione account.',
       },
     ],
   },
