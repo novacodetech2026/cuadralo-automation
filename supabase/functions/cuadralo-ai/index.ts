@@ -3870,7 +3870,7 @@ Deno.serve(async (req) => {
       for (const r of rows) {
         if (r?.id) {
           consultedProductsMap.set(r.id, r);
-          if (Number.isFinite(Number(r.price))) {
+          if (r.price != null && Number.isFinite(Number(r.price))) {
             consultedPricesList.push({
               productId: r.id,
               productName: r.name,
@@ -4143,8 +4143,18 @@ Deno.serve(async (req) => {
             if (r.error) {
               result = { error: 'QUERY_FAILED' };
             } else {
-              const rows = (r.data || []) as CatalogProduct[];
-              cache.upsert(rows);
+              // Alert RPC rows are projections, not complete catalog products.
+              // Hydrate from the authorized active catalog before caching or rendering prices.
+              const alertRows = (r.data || []) as Array<{ id: string }>;
+              const hydrated = await fetchActiveProductsByIds(
+                db, businessId, alertRows.map((row) => row.id), isFinancialManager, cache
+              );
+              const byId = new Map(hydrated.map((product) => [product.id, product]));
+              const rows = alertRows.flatMap((row) => {
+                const product = byId.get(row.id);
+                return product && Number(product.stock) <= Number(product.min_stock ?? 0)
+                  ? [product] : [];
+              });
               recordConsulted(rows.slice(0, 6));
               if (rows.length > 0) {
                 orderedListedProducts = rows.slice(0, 12);
