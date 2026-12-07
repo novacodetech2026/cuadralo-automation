@@ -33,13 +33,13 @@ export function InventoryImport({businessId}:{businessId:string}) {
   const storagePath=businessId+'/ai/'+crypto.randomUUID()+'.'+ext;
   const uploaded=await supabase.storage.from('ai-attachments').upload(storagePath,file,{contentType:mime});
   if(uploaded.error)throw uploaded.error;
-  const r=await supabase.functions.invoke('cuadralo-ai',{body:{businessId,text:'Preparar importación de inventario',importMode:mode,attachments:[{name:file.name,mime,storagePath}]}});
+  const r=await supabase.functions.invoke('cuadralo-ai',{body:{businessId,text:'Preparar importación de inventario',importMode:mode,importSource:'manual',attachments:[{name:file.name,mime,storagePath}]}});
   if(r.error){const ctx=(r.error as {context?:Response}).context; if(ctx instanceof Response){const b=await ctx.json().catch(()=>null);if(b?.error)throw Error(b.error);}throw r.error;}
   if(!r.data?.importJob?.id)throw Error(tr("No se recibió la importación"));
   await load(r.data.importJob.id);
  }
  async function save(){if(!supabase||!job)return;const r=await supabase.rpc('revise_inventory_import',{p_job:job.id,p_rows:rows.map(({name,barcode,price,quantity})=>({name,barcode,price,quantity}))});if(r.error)throw r.error;await load(job.id);}
- async function confirm(){if(!supabase||!job||dirty||job.status!=='ready')return;if(!window.confirm(tr("¿Confirmar esta importación? Se modificarán las existencias según la modalidad seleccionada.")))return;const r=await supabase.rpc('confirm_inventory_import',{p_job:job.id});if(r.error)throw r.error;await load(job.id);window.location.reload();}
+ async function confirm(){if(!supabase||!job||dirty||!rows.length||job.status!=='ready')return;if(!window.confirm(tr("¿Confirmar esta importación? Se modificarán las existencias según la modalidad seleccionada.")))return;const r=await supabase.rpc('confirm_inventory_import',{p_job:job.id});if(r.error)throw r.error;await load(job.id);window.location.reload();}
  const edit=(i:number,key:'name'|'barcode'|'price'|'quantity',value:string)=>{setRows(old=>old.map((r,k)=>k===i?{...r,[key]:value}:r));setDirty(true);};
  const button='inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2 text-sm font-semibold text-[#344054] transition hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 disabled:opacity-50 disabled:cursor-not-allowed';
  const primary='inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] bg-[#2F80ED] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1D64D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 disabled:opacity-50 disabled:cursor-not-allowed';
