@@ -4068,9 +4068,7 @@ Deno.serve(async (req) => {
               result = { error: 'QUERY_FAILED' };
             } else {
               recordConsulted(listed.products.slice(0, 8));
-              if (listed.products.length > 0) {
-                orderedListedProducts = listed.products.slice(0, 12);
-              }
+              orderedListedProducts = listed.products.slice(0, 12);
               latestQueryTopic = 'inventory_list';
               result = {
                 products: listed.products.map(toProductSnapshot),
@@ -4139,33 +4137,33 @@ Deno.serve(async (req) => {
               }
             }
           } else if (fnName === 'get_inventory_alerts') {
-            const r = await db.rpc('ai_inventory_alerts', { p_business: businessId });
-            if (r.error) {
+            // Use the paginated catalog RPC: alert projections have neither prices nor exact totals.
+            const listed = await listCatalogRpc(db, businessId, cache, {
+              stockFilter: 'attention',
+              includeArchived: false,
+              limit: 25,
+              offset: 0,
+            });
+            if (listed.error) {
               result = { error: 'QUERY_FAILED' };
             } else {
-              // Alert RPC rows are projections, not complete catalog products.
-              // Hydrate from the authorized active catalog before caching or rendering prices.
-              const alertRows = (r.data || []) as Array<{ id: string }>;
-              const hydrated = await fetchActiveProductsByIds(
-                db, businessId, alertRows.map((row) => row.id), isFinancialManager, cache
-              );
-              const byId = new Map(hydrated.map((product) => [product.id, product]));
-              const rows = alertRows.flatMap((row) => {
-                const product = byId.get(row.id);
-                return product && Number(product.stock) <= Number(product.min_stock ?? 0)
-                  ? [product] : [];
-              });
-              recordConsulted(rows.slice(0, 6));
-              if (rows.length > 0) {
-                orderedListedProducts = rows.slice(0, 12);
-              }
+              const rows = listed.products;
+              recordConsulted(rows.slice(0, 8));
+              orderedListedProducts = rows.slice(0, 12);
               latestQueryTopic = 'inventory_alerts';
               result = {
-                status: rows.length === 0 ? 'empty' : 'ok',
-                products: rows,
-                limit: 50,
+                status: listed.totalCount === 0 ? 'empty' : 'ok',
+                products: rows.map(toProductSnapshot),
+                totalCount: listed.totalCount,
+                returnedCount: rows.length,
+                limit: listed.limit,
+                offset: listed.offset,
+                hasMore: listed.hasMore,
               };
-              usedTools.push({ tool: fnName, summary: `${rows.length} alert(s)` });
+              usedTools.push({
+                tool: fnName,
+                summary: `${rows.length}/${listed.totalCount} alert(s)`,
+              });
             }
           } else if (fnName === 'get_notifications') {
             const safeLimit = Math.min(Math.max(Math.round(Number(args.limit ?? 15)), 1), 50);
