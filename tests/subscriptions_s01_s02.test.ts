@@ -318,7 +318,7 @@ describe('FASE S01 & S02 — Subscriptions, 7-Day Free Trial, Entitlements, Quot
 
     // Apply S01/S02 migration AND re-apply to verify 100% idempotency
     const s01s02Sql = readMigration(
-      '20261218000000_subscriptions_entitlements_and_quotas.sql'
+      '20261219000000_subscriptions_entitlements_and_quotas.sql'
     );
     await db.exec(s01s02Sql);
     await db.exec(s01s02Sql);

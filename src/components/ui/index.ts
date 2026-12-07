@@ -21,3 +21,5 @@ export {
   SubscriptionStatusBadge,
   UsageProgressRow,
 } from './SubscriptionGate';
+export { SubscriptionLimitDialog } from '../subscription/SubscriptionLimitDialog';
+

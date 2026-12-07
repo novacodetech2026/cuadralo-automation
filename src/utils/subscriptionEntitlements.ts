@@ -4,6 +4,20 @@ import type {
   SubscriptionResourceUsage,
 } from '../types/cuadralo';
 
+export type SubscriptionUsageTone =
+  | 'unlimited'
+  | 'normal'
+  | 'warning'
+  | 'near_limit'
+  | 'danger';
+
+export interface TrialProgressSnapshot {
+  totalDays: number;
+  elapsedDays: number;
+  daysRemaining: number;
+  percentElapsed: number;
+}
+
 /**
  * Format an integer USD cent value cleanly for billing display (independent of business currency).
  * Example: 999 -> "$9.99", 9590 -> "$95.90".
@@ -43,6 +57,87 @@ export function computeAnnualMonthlyEquivalentCents(annualPriceCents: number): n
 }
 
 /**
+ * Calculate annual savings in cents directly from backend monthly and annual prices.
+ * Starter: 999*12 - 9590 = 2398 ($23.98)
+ * Pro:     1999*12 - 19190 = 4798 ($47.98)
+ * Business: 3999*12 - 38390 = 9598 ($95.98)
+ */
+export function computeAnnualSavingsCents(
+  monthlyPriceCents: number,
+  annualPriceCents: number
+): number {
+  if (!Number.isFinite(monthlyPriceCents) || !Number.isFinite(annualPriceCents)) {
+    return 0;
+  }
+  return Math.max(0, Math.round(monthlyPriceCents * 12 - annualPriceCents));
+}
+
+/**
+ * Compute bounded progress metrics for a trial window.
+ */
+export function computeTrialProgress(
+  trialStartedAt: string | null | undefined,
+  trialEndsAt: string | null | undefined,
+  fallbackTotalDays = 7,
+  nowMs: number = Date.now()
+): TrialProgressSnapshot {
+  const dayMs = 86_400_000;
+  const startMs = trialStartedAt ? new Date(trialStartedAt).getTime() : NaN;
+  const endMs = trialEndsAt ? new Date(trialEndsAt).getTime() : NaN;
+
+  if (Number.isNaN(endMs)) {
+    const safeTotal = Math.max(1, fallbackTotalDays);
+    return {
+      totalDays: safeTotal,
+      elapsedDays: 0,
+      daysRemaining: safeTotal,
+      percentElapsed: 0,
+    };
+  }
+
+  const effectiveStartMs = Number.isNaN(startMs)
+    ? endMs - Math.max(1, fallbackTotalDays) * dayMs
+    : startMs;
+  const totalMs = Math.max(dayMs, endMs - effectiveStartMs);
+  const totalDays = Math.max(1, Math.round(totalMs / dayMs));
+  const remainingMs = Math.max(0, endMs - nowMs);
+  const daysRemaining =
+    remainingMs <= 0 ? 0 : Math.min(totalDays, Math.ceil(remainingMs / dayMs));
+  const elapsedMs = Math.min(totalMs, Math.max(0, nowMs - effectiveStartMs));
+  const percentElapsed = Math.min(
+    100,
+    Math.max(0, Math.round((elapsedMs / totalMs) * 100))
+  );
+  const elapsedDays = Math.max(0, totalDays - daysRemaining);
+
+  return {
+    totalDays,
+    elapsedDays,
+    daysRemaining,
+    percentElapsed,
+  };
+}
+
+/**
+ * Format an ISO date cleanly using the user's locale without inventing dates when null.
+ */
+export function formatSubscriptionDate(
+  iso: string | null | undefined,
+  locale = 'es-DO'
+): string {
+  if (!iso) return '—';
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+    }).format(parsed);
+  } catch {
+    return parsed.toISOString().slice(0, 10);
+  }
+}
+
+/**
  * Determine if a business has active access to a specific feature based on backend entitlements.
  */
 export function hasFeatureEntitlement(
@@ -78,7 +173,7 @@ export function isFeatureInPlan(
 
 /**
  * Returns usage ratio in [0, 100] ONLY for finite-limit resources.
- * Never returns a percentage for unlimited resources (per S02 UX rules).
+ * Never returns a percentage for unlimited resources (per S02/S03 UX rules).
  */
 export function getUsagePercentage(
   usage: SubscriptionResourceUsage | null | undefined
@@ -90,18 +185,27 @@ export function getUsagePercentage(
 }
 
 /**
- * Returns warning severity for a bounded resource usage meter.
+ * Returns 4-tier warning severity for a bounded resource usage meter (S03.03):
+ * - unlimited: no limit
+ * - normal: < 80%
+ * - warning: 80% - 94.99%
+ * - near_limit: 95% - 99.99%
+ * - danger: >= 100% or overLimit
  */
 export function getUsageTone(
   usage: SubscriptionResourceUsage | null | undefined
-): 'unlimited' | 'normal' | 'warning' | 'danger' {
+): SubscriptionUsageTone {
   if (!usage || usage.unlimited || usage.limit === null || usage.limit <= 0) {
     return 'unlimited';
   }
   if (usage.overLimit || usage.used >= usage.limit) {
     return 'danger';
   }
-  if (usage.used / usage.limit >= 0.8) {
+  const ratio = usage.used / usage.limit;
+  if (ratio >= 0.95) {
+    return 'near_limit';
+  }
+  if (ratio >= 0.8) {
     return 'warning';
   }
   return 'normal';

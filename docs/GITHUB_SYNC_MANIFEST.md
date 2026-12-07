@@ -159,35 +159,50 @@ Once GitHub `main` contains all SQL migrations and the updated `supabase/functio
      - `src/App.tsx`, `vite.config.ts`, `src/store/CuadraloContext.tsx`, `src/screens/ProfileScreen.tsx`, `src/repositories/businessRepository.ts`, `src/types/cuadralo.ts`, `src/i18n/index.ts` (UPDATED)
      - `package.json`, `.github/workflows/ci.yml` (NEW CI), `tests/ai_conversational.test.ts` (FIXED), `tests/sales_management_and_ai.test.ts` (FIXED), `tests/conversational_flow.test.ts` (UPDATED), `tests/performance_scalability_phase5.test.ts` (NEW)
 
-1. Apply pending migrations in strict chronological order (FASE 1 -> FASE 2 -> FASE 3 -> FASE 4 -> FASE 5 -> FASE S01/S02):
+1. Apply pending migrations in strict chronological order (FASE 1 -> FASE 2 -> FASE 3 -> FASE 4 -> FASE 5 -> FASE S01/S02 -> FASE S03 V01–V06):
    - `20261213000000_p0_notifications_rls_per_user_reads.sql`
    - `20261214000000_p0_employee_financial_isolation_and_rbac.sql`
    - `20261215000000_notifications_v2_categories_dedup_preferences.sql`
    - `20261216000000_ai_conversational_intelligence_memory_and_tools.sql`
    - `20261217000000_performance_indexes_telemetry_and_guardrails.sql`
-   - `20261218000000_subscriptions_entitlements_and_quotas.sql` (NEW in FASE S01 & S02; 100% additive & idempotent; seeds Starter/Pro/Business plans in USD cents, backfills pre-existing businesses with `access_mode = 'legacy_migration'`, defaults `subscription_rollout_config.enforce_for_new_businesses = false` for zero-downtime rollout until frontend + Edge Function are deployed)
-2. Deploy the Edge Function `cuadralo-ai` (`supabase functions deploy cuadralo-ai`) including `optimizer.ts`, `prompt.ts`, `memory.ts`, `nlu.ts`, `i18n.ts`, and `index.ts` (atomic `consume_subscription_quota` / `release_subscription_quota` with `clientRequestId` idempotency and 8-language 402/403/429 responses).
+   - `20261219000000_subscriptions_entitlements_and_quotas.sql` (FASE S01 & S02; renamed from `20261218000000` per V01 to eliminate timestamp collision with `fix/ai-bulk-operations`; 100% additive & idempotent; seeds Starter/Pro/Business plans in USD cents, backfills pre-existing businesses with `access_mode = 'legacy_migration'`, defaults `subscription_rollout_config.enforce_for_new_businesses = false` for zero-downtime rollout until frontend + Edge Function are deployed)
+   - `20261219010000_subscriptions_v04_v06_quota_recovery_and_scheduled_alerts.sql` (NEW in FASE S03 V04 & V06; 100% additive & idempotent; adds `finalized_at`, `stale_after`, `release_reason` to `subscription_usage_reservations`, `finalize_subscription_quota`, `service_role`-only `recover_abandoned_subscription_quota_reservations`, and `service_role`-only `process_scheduled_trial_notifications` — **zero `pg_cron` jobs auto-activated in production**)
+2. Deploy the Edge Function `cuadralo-ai` (`supabase functions deploy cuadralo-ai`) including `optimizer.ts`, `prompt.ts`, `memory.ts`, `nlu.ts`, `i18n.ts`, and `index.ts` (atomic `consume_subscription_quota` / `finalize_subscription_quota` / `release_subscription_quota` with `clientRequestId` idempotency and 8-language 402/403/429 responses).
 3. Run the live OpenAI provider check on staging with a real `OPENAI_API_KEY` before promoting to production:
    - `RUN_LIVE_LLM_TESTS=1 OPENAI_API_KEY=... bun test tests/ai_conversational_intelligence_phase4.test.ts`
-4. Deploy the code-split frontend bundle (`npm run build`) and verify lazy route loading, `default_payment_method` owner-only setting in `ProfileScreen`, onboarding Step 5 (`BusinessOnboardingScreen`), `Configuración → Suscripción` (`SubscriptionSection`), and live multi-role Realtime subscriptions on staging.
-5. Once migration, Edge Function, and frontend are live and verified in staging, activate strict new-business trial enforcement via service role (`UPDATE public.subscription_rollout_config SET enforce_for_new_businesses = true WHERE id = 1;`).
-6. **FASE S01 & S02 Summary (`tests/subscriptions_s01_s02.test.ts` — 15/15 passed, 190 assertions in real PostgreSQL PGlite; Full Regression Suite: 176 pass / 1 skip / 0 fail, 20,756 assertions across 18 files)**:
-   - **New files**:
-     - `supabase/migrations/20261218000000_subscriptions_entitlements_and_quotas.sql`
-     - `src/utils/subscriptionEntitlements.ts`
-     - `src/repositories/subscriptionRepository.ts`
-     - `src/components/ui/SubscriptionGate.tsx`
-     - `src/components/subscription/SubscriptionSection.tsx`
-     - `tests/subscriptions_s01_s02.test.ts`
-   - **Updated files**:
-     - `src/types/cuadralo.ts`, `src/repositories/index.ts`, `src/components/ui/index.ts`, `src/services/supabaseErrors.ts`, `src/services/aiService.ts`, `src/store/CuadraloContext.tsx`, `src/App.tsx`, `src/screens/ProfileScreen.tsx`, `src/screens/BusinessOnboardingScreen.tsx`, `src/screens/ReportesScreen.tsx`, `src/screens/InventoryScreen.tsx`, `src/screens/ExpensesScreen.tsx`, `src/components/InventoryImport.tsx`, `src/i18n/locales/{es,en,pt,fr,it,de,nl,ht}.ts`
-     - `supabase/functions/cuadralo-ai/{i18n.ts,nlu.ts,index.ts}`
+4. Deploy the code-split frontend bundle (`npm run build`) and verify lazy route loading, `default_payment_method` owner-only setting in `ProfileScreen`, redesigned onboarding Step 5 (`BusinessOnboardingScreen`), redesigned `Configuración → Suscripción` (`SubscriptionSection` + 10 modular components), `ExpiredTrialBanner` / `SubscriptionLimitDialog`, and live multi-role Realtime subscriptions on staging.
+5. Once migrations, Edge Function, and frontend are live and verified in staging:
+   - Activate strict new-business trial enforcement via service role: `UPDATE public.subscription_rollout_config SET enforce_for_new_businesses = true WHERE id = 1;`
+   - Adjust `max_trials_per_owner` dynamically in `public.subscription_rollout_config` if desired (read dynamically by `start_subscription_trial`).
+   - Optionally schedule the commented `pg_cron` jobs in `20261219010000` (`process_scheduled_trial_notifications(200)` hourly and `recover_abandoned_subscription_quota_reservations(600, 500)` every 15 minutes) ONLY after staging verification.
+6. **FASE S01, S02 & S03 Summary (`tests/subscriptions_s01_s02.test.ts` — 15/15 passed + `tests/subscriptions_s03.test.ts` — 9/9 passed = 24/24 subscription tests, 322 assertions in real PostgreSQL PGlite; Full Regression Suite: 185 pass / 1 skip / 0 fail, 22,552 assertions across 19 files)**:
+   - **S01 & S02 Base Files**:
+     - `supabase/migrations/20261219000000_subscriptions_entitlements_and_quotas.sql` (renamed from `20261218000000`)
+     - `src/utils/subscriptionEntitlements.ts`, `src/repositories/subscriptionRepository.ts`, `src/components/ui/SubscriptionGate.tsx`, `src/components/subscription/SubscriptionSection.tsx`, `tests/subscriptions_s01_s02.test.ts`
+   - **S03 & V01–V06 New Files**:
+     - `supabase/migrations/20261219010000_subscriptions_v04_v06_quota_recovery_and_scheduled_alerts.sql`
+     - `src/components/subscription/BillingIntervalToggle.tsx`
+     - `src/components/subscription/TrialProgress.tsx`
+     - `src/components/subscription/SubscriptionStatusCard.tsx`
+     - `src/components/subscription/SubscriptionUsageCard.tsx`
+     - `src/components/subscription/SubscriptionPlanCard.tsx`
+     - `src/components/subscription/PlanComparisonTable.tsx`
+     - `src/components/subscription/DowngradePreview.tsx`
+     - `src/components/subscription/ChangePlanDialog.tsx`
+     - `src/components/subscription/SubscriptionLimitDialog.tsx`
+     - `src/components/subscription/SubscriptionFaq.tsx`
+     - `src/components/subscription/index.ts`
+     - `tests/subscriptions_s03.test.ts`
+   - **S03 & V01–V06 Updated Files**:
+     - `src/utils/subscriptionEntitlements.ts`, `src/components/subscription/SubscriptionSection.tsx`, `src/components/ui/SubscriptionGate.tsx`, `src/components/ui/index.ts`, `src/screens/BusinessOnboardingScreen.tsx` (Step 5), `src/i18n/locales/{es,en,pt,fr,it,de,nl,ht}.ts` (full 8-language parity + all 8 FAQs), `supabase/functions/cuadralo-ai/index.ts` (V04 `finalizeAiQuota` only — zero conversational changes), `tests/subscriptions_s01_s02.test.ts` (migration filename reference).
 7. **Pending External Integration & Live Verification Caveats**:
-   - **Stripe Billing (Future S03/S04)**: Schema columns (`stripe_customer_id`, `stripe_subscription_id`, `stripe_price_id_monthly`, `stripe_price_id_annual`) are prepared, but zero Stripe keys, zero card forms, zero webhooks, and zero fake paid subscriptions exist in S01/S02.
+   - **Stripe Billing (Future S04)**: Schema columns (`stripe_customer_id`, `stripe_subscription_id`, `stripe_price_id_monthly`, `stripe_price_id_annual`) are prepared, but zero Stripe keys, zero card forms, zero webhooks, and zero fake paid subscriptions exist in S01–S03.
    - **Live OpenAI Provider Verification**: Local sandbox has no `OPENAI_API_KEY`; live GPT conversational naturalness, `gpt-4o-mini-transcribe` latency, prompt prefix cache hit rates, and real end-to-end provider latency must be verified in staging before production rollout.
    - **Live Multi-Role Realtime Check**: Validate live Supabase Realtime WAL payloads, debounced refreshes, and JWT-refresh channel stability simultaneously across `owner`, `admin`, and `employee` sessions on staging before promoting to production.
+   - **Visual Browser QA**: No headless browser (Playwright) is installed in this container; visual layout checks across 375px/390px/768px/1280px/1440px in light & dark modes should be confirmed in preview/staging.
 8. **Non-Regressive Rollback Notes**:
-   - FASE 4, FASE 5, and FASE S01/S02 are strictly additive (`20261218000000` backfills existing businesses into `legacy_migration` and defaults `enforce_for_new_businesses = false`). Rolling back the Edge Function or frontend bundle requires zero destructive schema changes and preserves all historical commercial data, security policies, and prior phases.
+   - FASE 4, FASE 5, FASE S01/S02, and FASE S03 (V01–V06) are strictly additive (`20261219000000` backfills existing businesses into `legacy_migration` and defaults `enforce_for_new_businesses = false`; `20261219010000` activates zero cron schedules automatically). Rolling back the Edge Function or frontend bundle requires zero destructive schema changes and preserves all historical commercial data, security policies, and prior phases.
+
 
 
 

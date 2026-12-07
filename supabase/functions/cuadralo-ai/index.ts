@@ -1841,14 +1841,28 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply(405, { error: 'Method not allowed' });
 
   let aiQuotaCleanup: (() => Promise<void>) | null = null;
+  let aiQuotaFinalize: (() => Promise<void>) | null = null;
   const releaseAiQuota = async () => {
     const fn = aiQuotaCleanup;
     aiQuotaCleanup = null;
+    aiQuotaFinalize = null;
     if (fn) {
       try {
         await fn();
       } catch {
         // Best-effort rollback on failure
+      }
+    }
+  };
+  const finalizeAiQuota = async () => {
+    const fn = aiQuotaFinalize;
+    aiQuotaCleanup = null;
+    aiQuotaFinalize = null;
+    if (fn) {
+      try {
+        await fn();
+      } catch {
+        // Non-blocking finalization (backwards compatible before 20261219010000)
       }
     }
   };
@@ -2781,10 +2795,17 @@ Deno.serve(async (req) => {
                 p_request_id: aiQuotaRequestId,
               });
             };
+            aiQuotaFinalize = async () => {
+              await db.rpc('finalize_subscription_quota', {
+                p_business_id: businessId,
+                p_feature_key: 'ai_queries',
+                p_request_id: aiQuotaRequestId,
+              });
+            };
           }
         }
       } catch {
-        // Non-blocking fallback when 20261218000000 migration is not yet applied
+        // Non-blocking fallback when 20261219000000 migration is not yet applied
       }
     }
 
@@ -5086,8 +5107,8 @@ Deno.serve(async (req) => {
       // Non-blocking telemetry
     }
 
-    // Request succeeded; keep reserved quota committed
-    aiQuotaCleanup = null;
+    // Request succeeded; finalize reserved quota so stale recovery never sweeps it
+    await finalizeAiQuota();
 
     return reply(200, {
       available: true,

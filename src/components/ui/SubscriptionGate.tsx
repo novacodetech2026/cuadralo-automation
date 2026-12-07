@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Crown, Lock, Sparkles } from 'lucide-react';
 import { useCuadralo } from '../../store/CuadraloContext';
@@ -11,6 +11,7 @@ import {
   getUsagePercentage,
   getUsageTone,
 } from '../../utils/subscriptionEntitlements';
+import { SubscriptionLimitDialog } from '../subscription/SubscriptionLimitDialog';
 
 export function SubscriptionStatusBadge({
   status,
@@ -23,7 +24,7 @@ export function SubscriptionStatusBadge({
 
   if (isLegacyMigration) {
     return (
-      <span className="inline-flex items-center rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-0.5 text-[12px] font-semibold text-[#475569]">
+      <span className="inline-flex items-center whitespace-nowrap rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-0.5 text-[12px] font-semibold text-[#475569]">
         {t('subscription.status.legacy_migration')}
       </span>
     );
@@ -35,19 +36,16 @@ export function SubscriptionStatusBadge({
     past_due: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
     expired: 'border-[#FECACA] bg-[#FEF2F2] text-[#B42328]',
     canceled: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]',
-    suspended: 'border-[#FECACA] bg-[#FEF2F2] text-[#B42328]',
+    suspended: 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]',
     inactive: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]',
     legacy_migration: 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]',
   };
 
-  const labelKey =
-    status === 'suspended' ? 'subscription.status.expired' : `subscription.status.${status}`;
-
   return (
     <span
-      className={`inline-flex items-center rounded-[6px] border px-2.5 py-0.5 text-[12px] font-semibold ${styles[status]}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-[6px] border px-2.5 py-0.5 text-[12px] font-semibold ${styles[status]}`}
     >
-      {t(labelKey)}
+      {t(`subscription.status.${status}`)}
     </span>
   );
 }
@@ -57,36 +55,48 @@ export function ExpiredTrialBanner() {
   const {
     isSubscriptionReadOnly,
     businessMembership,
+    entitlements,
     openProfileSection,
   } = useCuadralo();
 
   if (!isSubscriptionReadOnly) return null;
 
   const isOwner = businessMembership?.role === 'owner';
+  const status = entitlements?.subscription?.status ?? 'expired';
+  const isExpired = status === 'expired';
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-5 pt-4 md:px-8">
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#F59E0B]/35 bg-[#FFFBEB] px-4 py-3 text-[13px] text-[#78350F]"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#F59E0B]/40 bg-[#FFFBEB] px-4 py-3.5 text-[13px] text-[#78350F]"
       >
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
           <AlertTriangle
             className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]"
             aria-hidden="true"
           />
-          <p className="leading-snug">
-            {t('subscription.expiredReadOnlyMessage')}
-          </p>
+          <div className="space-y-0.5 leading-snug">
+            <p className="font-semibold text-[#78350F]">
+              {isExpired
+                ? t('subscription.expiredBannerTitle')
+                : t(`subscription.statusMessages.${status}`)}
+            </p>
+            <p className="text-[#92400E]">
+              {isExpired
+                ? t('subscription.expiredBannerDesc')
+                : t('subscription.expiredReadOnlyMessage')}
+            </p>
+          </div>
         </div>
         {isOwner && (
           <button
             type="button"
             onClick={() => openProfileSection('billing')}
-            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-[8px] bg-[#17191C] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#2C313A] transition-colors cursor-pointer"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-[10px] bg-[#17191C] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#2C313A] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]"
           >
             <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{t('subscription.managePlanBtn')}</span>
+            <span>{t('subscription.viewPlansBtn')}</span>
           </button>
         )}
       </div>
@@ -111,10 +121,12 @@ export function UsageProgressRow({
 
   const barColor =
     tone === 'danger'
-      ? 'bg-[#E5484D]'
-      : tone === 'warning'
-        ? 'bg-[#F59E0B]'
-        : 'bg-[#2F80ED]';
+      ? 'bg-[#DC2626]'
+      : tone === 'near_limit'
+        ? 'bg-[#EA580C]'
+        : tone === 'warning'
+          ? 'bg-[#D97706]'
+          : 'bg-[#2F80ED]';
 
   const countText = metric.unlimited
     ? `${metric.used}`
@@ -163,9 +175,15 @@ export function UsageProgressRow({
         </p>
       )}
 
-      {!metric.unlimited && !metric.overLimit && metric.remaining === 0 && (
-        <p className="text-[12px] font-medium text-[#B45309]">
+      {!metric.unlimited && !metric.overLimit && tone === 'danger' && (
+        <p className="text-[12px] font-medium text-[#B42328]">
           {t('subscription.limitReachedNotice')}
+        </p>
+      )}
+
+      {!metric.unlimited && tone === 'near_limit' && (
+        <p className="text-[12px] font-medium text-[#C2410C]">
+          {t('subscription.usage.nearLimitHint')}
         </p>
       )}
     </div>
@@ -177,6 +195,7 @@ interface FeatureGateProps {
   title?: string;
   description?: string;
   requiredPlanLabel?: string;
+  benefits?: string[];
   children: ReactNode;
   compact?: boolean;
 }
@@ -186,6 +205,7 @@ export function FeatureGate({
   title,
   description,
   requiredPlanLabel = 'Pro',
+  benefits,
   children,
   compact = false,
 }: FeatureGateProps) {
@@ -196,6 +216,7 @@ export function FeatureGate({
     businessMembership,
     openProfileSection,
   } = useCuadralo();
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   if (canUseFeature(feature)) {
     return <>{children}</>;
@@ -203,52 +224,91 @@ export function FeatureGate({
 
   const isOwner = businessMembership?.role === 'owner';
 
+  const resolvedTitle =
+    title ??
+    (isSubscriptionReadOnly
+      ? t('subscription.gate.readOnlyTitle')
+      : t('subscription.gate.planRequiredTitle', {
+          plan: requiredPlanLabel,
+        }));
+
+  const resolvedDescription =
+    description ??
+    (isSubscriptionReadOnly
+      ? t('subscription.expiredReadOnlyMessage')
+      : t('subscription.gate.planRequiredDesc', {
+          plan: requiredPlanLabel,
+        }));
+
   return (
-    <div
-      className={`rounded-[14px] border border-[#E7E9ED] bg-white ${
-        compact ? 'p-4' : 'p-6'
-      }`}
-    >
-      <div className="flex items-start gap-3.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E7E9ED] bg-[#F7F8FA] text-[#526075]">
-          {isSubscriptionReadOnly ? (
-            <Lock className="h-4.5 w-4.5" aria-hidden="true" />
-          ) : (
-            <Sparkles className="h-4.5 w-4.5 text-[#2F80ED]" aria-hidden="true" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 className="text-[15px] font-semibold text-[#17191C]">
-            {title ??
-              (isSubscriptionReadOnly
-                ? t('subscription.gate.readOnlyTitle')
-                : t('subscription.gate.planRequiredTitle', {
-                    plan: requiredPlanLabel,
-                  }))}
-          </h3>
-          <p className="text-[13px] leading-relaxed text-[#526075]">
-            {description ??
-              (isSubscriptionReadOnly
-                ? t('subscription.expiredReadOnlyMessage')
-                : t('subscription.gate.planRequiredDesc', {
-                    plan: requiredPlanLabel,
-                  }))}
-          </p>
-          {/* Never show upgrade CTA to employees or non-owner roles */}
-          {isOwner && (
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => openProfileSection('billing')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#2F80ED] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer"
-              >
-                <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('subscription.viewPlansBtn')}</span>
-              </button>
-            </div>
-          )}
+    <>
+      <div
+        className={`rounded-[14px] border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${
+          compact ? 'p-4' : 'p-6'
+        }`}
+      >
+        <div className="flex items-start gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E5E7EB] bg-[#F7F8FA] text-[#526075]">
+            {isSubscriptionReadOnly ? (
+              <Lock className="h-4.5 w-4.5" aria-hidden="true" />
+            ) : (
+              <Sparkles
+                className="h-4.5 w-4.5 text-[#2F80ED]"
+                aria-hidden="true"
+              />
+            )}
+          </div>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            {!isSubscriptionReadOnly && (
+              <span className="inline-flex items-center rounded-[6px] border border-[#CFE2FF] bg-[#EAF3FF] px-2 py-0.5 text-[11px] font-semibold text-[#1D64D8]">
+                {t('subscription.limitDialog.minPlanBadge', {
+                  plan: requiredPlanLabel,
+                })}
+              </span>
+            )}
+            <h3 className="text-[15px] font-semibold text-[#17191C]">
+              {resolvedTitle}
+            </h3>
+            <p className="text-[13px] leading-relaxed text-[#526075]">
+              {isOwner
+                ? resolvedDescription
+                : t('subscription.limitDialog.employeeMessage')}
+            </p>
+            {/* Never show upgrade CTA to employees or non-owner roles */}
+            {isOwner && (
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => openProfileSection('billing')}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]"
+                >
+                  <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('subscription.viewPlansBtn')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDialogOpen(true)}
+                  className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-[10px] border border-[#E5E7EB] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]"
+                >
+                  {t('subscription.limitDialog.learnMoreBtn')}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+
+      <SubscriptionLimitDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={resolvedTitle}
+        description={resolvedDescription}
+        requiredPlanLabel={requiredPlanLabel}
+        isOwner={isOwner}
+        isReadOnly={isSubscriptionReadOnly}
+        benefits={benefits}
+        onViewPlans={() => openProfileSection('billing')}
+      />
+    </>
   );
 }
