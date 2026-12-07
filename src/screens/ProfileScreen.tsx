@@ -1133,9 +1133,9 @@ export function ProfileScreen() {
                       className={inputCls}
                     >
                       <option value="">{t('financial.defaultPaymentNone')}</option>
-                      <option value="Efectivo">{t('paymentMethods.Efectivo')}</option>
-                      <option value="Transferencia">{t('paymentMethods.Transferencia')}</option>
-                      <option value="Tarjeta">{t('paymentMethods.Tarjeta')}</option>
+                      <option value="Efectivo">{t('pos.methods.Efectivo')}</option>
+                      <option value="Transferencia">{t('pos.methods.Transferencia')}</option>
+                      <option value="Tarjeta">{t('pos.methods.Tarjeta')}</option>
                     </select>
                   </label>
                   <p className="text-[12px] text-[#667085]">
