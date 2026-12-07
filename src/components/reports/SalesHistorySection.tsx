@@ -422,7 +422,11 @@ export function SalesHistorySection() {
                   return (
                     <tr
                       key={sale.id}
-                      className={`transition-colors hover:bg-[#FAFBFD] ${
+                      onClick={() => {
+                        setOpenMenuSaleId(null);
+                        setDetailSale(sale);
+                      }}
+                      className={`cursor-pointer transition-colors hover:bg-[#FAFBFD] ${
                         isVoided ? 'bg-[#FCFDFE]/70' : ''
                       }`}
                     >
@@ -599,7 +603,7 @@ export function SalesHistorySection() {
                 (firstItem ? productImageById.get(firstItem.productId) : null);
 
               return (
-                <div key={sale.id} className="space-y-2.5 px-4 py-4">
+                <div key={sale.id} className="space-y-2.5 px-4 py-4 cursor-pointer hover:bg-[#FAFBFD] transition-colors" onClick={() => setDetailSale(sale)}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -643,7 +647,7 @@ export function SalesHistorySection() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
                       onClick={() => setDetailSale(sale)}
