@@ -3,10 +3,8 @@ import {
   AlertTriangle,
   Ban,
   CheckCircle2,
-  Clock,
   Eye,
   FilterX,
-  History,
   Loader2,
   Lock,
   MoreHorizontal,
@@ -22,7 +20,6 @@ import { useCuadralo } from '../../store/CuadraloContext';
 import type {
   PaymentMethod,
   Sale,
-  SaleAuditLog,
   SaleStatus,
 } from '../../types/cuadralo';
 import {
@@ -63,7 +60,6 @@ export function SalesHistorySection() {
     businessMembership,
     updateSale,
     voidSale,
-    getSaleAuditLogs,
   } = useCuadralo();
 
   const timezone = currentBusiness?.timezone;
@@ -696,7 +692,6 @@ export function SalesHistorySection() {
             sales.find((s) => s.id === detailSale.id) ?? detailSale
           )}
           productImageById={productImageById}
-          getSaleAuditLogs={getSaleAuditLogs}
           onClose={() => setDetailSale(null)}
           canManage={canManageSales}
           onRequestEdit={(s) => {
@@ -733,14 +728,13 @@ export function SalesHistorySection() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Sale Detail & Audit Trail Modal                                            */
+/* Sale Detail Modal                                            */
 /* -------------------------------------------------------------------------- */
 
 function SaleDetailModal({
   sale,
   responsibleName,
   productImageById,
-  getSaleAuditLogs,
   onClose,
   canManage,
   onRequestEdit,
@@ -749,34 +743,17 @@ function SaleDetailModal({
   sale: Sale;
   responsibleName: string;
   productImageById: Map<string, string | null>;
-  getSaleAuditLogs: (saleId: string) => Promise<SaleAuditLog[]>;
   onClose: () => void;
   canManage: boolean;
   onRequestEdit: (sale: Sale) => void;
   onRequestVoid: (sale: Sale) => void;
 }) {
   const { t } = useTranslation();
-  const [auditLogs, setAuditLogs] = useState<SaleAuditLog[]>([]);
-  const [isLoadingAudit, setIsLoadingAudit] = useState(true);
 
   const status: SaleStatus = sale.status ?? 'completed';
   const locked = isSaleLocked(sale);
   const canMutate = canManage && status !== 'voided' && !locked;
 
-  useEffect(() => {
-    let mounted = true;
-    setIsLoadingAudit(true);
-    void getSaleAuditLogs(sale.id)
-      .then((logs) => {
-        if (mounted) setAuditLogs(logs);
-      })
-      .finally(() => {
-        if (mounted) setIsLoadingAudit(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [sale.id, getSaleAuditLogs]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -945,110 +922,7 @@ function SaleDetailModal({
             </div>
           )}
 
-          {/* Audit Trail */}
-          <div>
-            <div className="mb-2 flex items-center gap-1.5">
-              <History className="h-3.5 w-3.5 text-[#667085]" aria-hidden="true" />
-              <h4 className="text-[12.5px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
-                {t('reports.salesHistory.auditTitle')}
-              </h4>
-            </div>
 
-            {isLoadingAudit ? (
-              <div className="flex items-center gap-2 py-3 text-[13px] text-[#667085]">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>{t('reports.salesHistory.auditLoading')}</span>
-              </div>
-            ) : auditLogs.length === 0 ? (
-              <p className="text-[13px] text-[#667085]">
-                {t('reports.salesHistory.auditEmpty')}
-              </p>
-            ) : (
-              <ol className="space-y-2.5">
-                {auditLogs.map((log) => {
-                  const actionLabel =
-                    log.actionType === 'voided'
-                      ? t('reports.salesHistory.auditVoided')
-                      : log.actionType === 'edited'
-                        ? t('reports.salesHistory.auditEdited')
-                        : t('reports.salesHistory.auditCreated');
-                  const prevTotal =
-                    typeof log.previousValues?.total === 'number'
-                      ? Number(log.previousValues.total)
-                      : null;
-                  const nextTotal =
-                    typeof log.newValues?.total === 'number'
-                      ? Number(log.newValues.total)
-                      : null;
-                  const prevPay =
-                    typeof log.previousValues?.paymentMethod === 'string'
-                      ? log.previousValues.paymentMethod
-                      : typeof log.previousValues?.payment_method === 'string'
-                        ? log.previousValues.payment_method
-                        : null;
-                  const nextPay =
-                    typeof log.newValues?.paymentMethod === 'string'
-                      ? log.newValues.paymentMethod
-                      : typeof log.newValues?.payment_method === 'string'
-                        ? log.newValues.payment_method
-                        : null;
-
-                  return (
-                    <li
-                      key={log.id}
-                      className="rounded-[10px] border border-[#E7E9ED] bg-[#FAFBFD] px-3.5 py-2.5 text-[12.5px]"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#17191C]">
-                          {actionLabel}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[11.5px] text-[#667085] tabular-nums">
-                          <Clock className="h-3 w-3" aria-hidden="true" />
-                          {formatRelativeDateTime(log.changedAt)}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-[12px] text-[#526075]">
-                        {log.changedByName || t('reports.salesHistory.unknownUser')}
-                      </p>
-
-                      {log.actionType === 'edited' &&
-                        prevTotal !== null &&
-                        nextTotal !== null &&
-                        prevTotal !== nextTotal && (
-                          <p className="mt-1.5 text-[12px] text-[#526075] tabular-nums">
-                            {t('reports.salesHistory.auditPreviousTotal')}:{' '}
-                            <span className="font-medium text-[#17191C]">
-                              {formatCurrency(prevTotal)}
-                            </span>{' '}
-                            → {t('reports.salesHistory.auditNewTotal')}:{' '}
-                            <span className="font-semibold text-[#17191C]">
-                              {formatCurrency(nextTotal)}
-                            </span>
-                          </p>
-                        )}
-
-                      {log.actionType === 'edited' &&
-                        prevPay &&
-                        nextPay &&
-                        prevPay !== nextPay && (
-                          <p className="mt-1 text-[12px] text-[#526075]">
-                            {t('reports.salesHistory.auditPreviousPayment')}:{' '}
-                            {t(`pos.methods.${prevPay}`, { defaultValue: prevPay })} →{' '}
-                            {t(`pos.methods.${nextPay}`, { defaultValue: nextPay })}
-                          </p>
-                        )}
-
-                      {log.reason && (
-                        <p className="mt-1 text-[12px] text-[#667085]">
-                          {t('reports.salesHistory.auditReasonLabel')}: {log.reason}
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#F0F2F5] bg-[#FAFBFD] px-5 py-3">
