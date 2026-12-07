@@ -186,6 +186,7 @@ interface CuadraloContextValue {
     timezone?: string;
     language?: AccountLanguage;
     taxEnabled?: boolean; taxName?: string; taxRate?: number; taxInclusive?: boolean; discountsEnabled?: boolean;
+    defaultPaymentMethod?: PaymentMethod | null;
     logoFile?: File | null;
     removeLogo?: boolean;
   }) => Promise<Business>;
@@ -806,12 +807,28 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     };
   }, [hydrateSessionForUser]);
 
-  // Selective Supabase Realtime for active business products & notifications
+  // Keep latest authUser in a ref so JWT token refreshes do not tear down & recreate Realtime channels
+  const authUserRef = useRef<AuthUser | null>(authUser);
+  authUserRef.current = authUser;
+
+  // Selective Supabase Realtime for active business products & notifications (FASE 5: coalesced & storm-safe)
   useEffect(() => {
     const businessId = currentBusiness?.id;
-    if (!isSupabaseConfigured || !businessId) return;
+    const currentUserId = authUser?.id;
+    if (!isSupabaseConfigured || !businessId || !currentUserId) return;
 
-    const refreshProducts = () => {
+    let productsTimer: ReturnType<typeof setTimeout> | null = null;
+    let notificationsTimer: ReturnType<typeof setTimeout> | null = null;
+    let preferencesTimer: ReturnType<typeof setTimeout> | null = null;
+    let productsFetchInFlight = false;
+    let productsRefetchQueued = false;
+
+    const executeProductsRefresh = () => {
+      if (productsFetchInFlight) {
+        productsRefetchQueued = true;
+        return;
+      }
+      productsFetchInFlight = true;
       void productRepository
         .listByBusiness(businessId)
         .then((latestProducts) => {
@@ -836,23 +853,46 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
               .filter((item): item is CartItem => item !== null)
           );
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          productsFetchInFlight = false;
+          if (productsRefetchQueued && activeBusinessIdRef.current === businessId) {
+            productsRefetchQueued = false;
+            executeProductsRefresh();
+          }
+        });
+    };
+
+    const refreshProducts = () => {
+      if (productsTimer) clearTimeout(productsTimer);
+      productsTimer = setTimeout(() => {
+        productsTimer = null;
+        executeProductsRefresh();
+      }, 250);
     };
 
     const refreshNotifications = () => {
-      void refreshNotificationsState(businessId);
+      if (notificationsTimer) clearTimeout(notificationsTimer);
+      notificationsTimer = setTimeout(() => {
+        notificationsTimer = null;
+        void refreshNotificationsState(businessId);
+      }, 250);
     };
 
     const refreshPreferences = () => {
-      const role = businessMembership?.role ?? 'employee';
-      void notificationRepository
-        .getPreferences(businessId, role)
-        .then((prefs) => {
-          if (activeBusinessIdRef.current === businessId) {
-            setNotificationPreferences(prefs);
-          }
-        })
-        .catch(() => undefined);
+      if (preferencesTimer) clearTimeout(preferencesTimer);
+      preferencesTimer = setTimeout(() => {
+        preferencesTimer = null;
+        const role = businessMembership?.role ?? 'employee';
+        void notificationRepository
+          .getPreferences(businessId, role)
+          .then((prefs) => {
+            if (activeBusinessIdRef.current === businessId) {
+              setNotificationPreferences(prefs);
+            }
+          })
+          .catch(() => undefined);
+      }, 250);
     };
 
     const unsubProducts = productRepository.subscribeToBusinessProducts(
@@ -863,14 +903,14 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       notificationRepository.subscribeToBusinessNotifications(
         businessId,
         refreshNotifications,
-        authUser?.id,
+        currentUserId,
         refreshPreferences
       );
 
     let membershipChannel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
-    if (supabase && authUser?.id) {
+    if (supabase) {
       membershipChannel = supabase
-        .channel(`membership:${businessId}:${authUser.id}`)
+        .channel(`membership:${businessId}:${currentUserId}`)
         .on(
           'postgres_changes',
           {
@@ -879,14 +919,26 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
             table: 'business_members',
             filter: `business_id=eq.${businessId}`,
           },
-          () => {
-            void hydrateSessionForUser(authUser);
+          (payload) => {
+            const newUid = (payload.new as { user_id?: string } | null)?.user_id;
+            const oldUid = (payload.old as { user_id?: string } | null)?.user_id;
+            // Only re-hydrate session immediately if THIS user's membership changed (or payload omits user_id)
+            if (!newUid && !oldUid) {
+              if (authUserRef.current) void hydrateSessionForUser(authUserRef.current);
+              return;
+            }
+            if (newUid === currentUserId || oldUid === currentUserId) {
+              if (authUserRef.current) void hydrateSessionForUser(authUserRef.current);
+            }
           }
         )
         .subscribe();
     }
 
     return () => {
+      if (productsTimer) clearTimeout(productsTimer);
+      if (notificationsTimer) clearTimeout(notificationsTimer);
+      if (preferencesTimer) clearTimeout(preferencesTimer);
       unsubProducts();
       unsubNotifications();
       if (membershipChannel) {
@@ -896,7 +948,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
   }, [
     currentBusiness?.id,
     businessMembership?.role,
-    authUser,
+    authUser?.id,
     refreshNotificationsState,
     hydrateSessionForUser,
   ]);
@@ -1468,7 +1520,8 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       timezone?: string;
       language?: AccountLanguage;
       taxEnabled?: boolean; taxName?: string; taxRate?: number; taxInclusive?: boolean; discountsEnabled?: boolean;
-    logoFile?: File | null;
+      defaultPaymentMethod?: PaymentMethod | null;
+      logoFile?: File | null;
       removeLogo?: boolean;
     }): Promise<Business> => {
       if (!currentBusiness) {
@@ -1499,6 +1552,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
           language: updates.language,
           logoUrl: nextLogoUrl,
           taxEnabled: updates.taxEnabled, taxName: updates.taxName, taxRate: updates.taxRate, taxInclusive: updates.taxInclusive, discountsEnabled: updates.discountsEnabled,
+          defaultPaymentMethod: updates.defaultPaymentMethod,
         }
       );
 
@@ -2691,7 +2745,20 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
           }))
         );
         if (scope !== aiScopeRef.current) return;
-        setAiMessages(hydratedMessages);
+        // FASE 4: If a pending action was edited in-place across chat/voice turns, render only the latest card per actionId.
+        const latestIndexByActionId = new Map<string, number>();
+        hydratedMessages.forEach((m, idx) => {
+          if (m.pendingAction?.actionId) {
+            latestIndexByActionId.set(m.pendingAction.actionId, idx);
+          }
+        });
+        const dedupedHistory = hydratedMessages.map((m, idx) =>
+          m.pendingAction?.actionId &&
+          latestIndexByActionId.get(m.pendingAction.actionId) !== idx
+            ? { ...m, pendingAction: undefined }
+            : m
+        );
+        setAiMessages(dedupedHistory);
       })
       .catch(() => {
         if (scope === aiScopeRef.current) {
@@ -2774,12 +2841,18 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         };
 
         const transcribedText = result.transcription?.trim();
+        const nextActionId = result.pendingAction?.actionId;
         setAiMessages((prev) => [
-          ...prev.map((m) =>
-            m.id === userMessage.id && transcribedText && !m.text
-              ? { ...m, text: transcribedText }
-              : m
-          ),
+          ...prev.map((m) => {
+            let nextMsg =
+              m.id === userMessage.id && transcribedText && !m.text
+                ? { ...m, text: transcribedText }
+                : m;
+            if (nextActionId && nextMsg.pendingAction?.actionId === nextActionId) {
+              nextMsg = { ...nextMsg, pendingAction: undefined };
+            }
+            return nextMsg;
+          }),
           assistantMessage,
         ]);
       } catch (error) {

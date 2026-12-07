@@ -1,31 +1,77 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
-import { LegalScreen } from './screens/LegalScreen';
 import { AlertCircle, Check, RefreshCw, WifiOff, X } from 'lucide-react';
 import { BottomNavigation, CuadraloLogoMark, DesktopSidebar } from './components/ui';
 import { CuadraloProvider, useCuadralo } from './store/CuadraloContext';
 import { i18n } from './i18n';
 import { HomeScreen } from './screens/HomeScreen';
-import { NewSaleScreen } from './screens/NewSaleScreen';
-import { CheckoutScreen } from './screens/CheckoutScreen';
-import { SaleSuccessScreen } from './screens/SaleSuccessScreen';
-import { AddProductScreen } from './screens/AddProductScreen';
-import { InventoryScreen } from './screens/InventoryScreen';
-import { ProductDetailScreen } from './screens/ProductDetailScreen';
-import { EditProductScreen } from './screens/EditProductScreen';
-import { AdjustInventoryScreen } from './screens/AdjustInventoryScreen';
-import { NotificationsScreen } from './screens/NotificationsScreen';
-import { ExpensesScreen } from './screens/ExpensesScreen';
-import { ReportesScreen } from './screens/ReportesScreen';
-import { AddExpenseScreen } from './screens/AddExpenseScreen';
-import { ExpenseDetailScreen } from './screens/ExpenseDetailScreen';
-import { EditExpenseScreen } from './screens/EditExpenseScreen';
-import { ProfileScreen } from './screens/ProfileScreen';
-import { SupabaseConfigScreen } from './screens/SupabaseConfigScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { BusinessOnboardingScreen } from './screens/BusinessOnboardingScreen';
 import { FirstStepsGuide } from './components/ui/FirstStepsGuide';
 import { useMobileViewport } from './hooks/useMobileViewport';
+
+// FASE 5: Route-level code splitting for secondary screens (preserves instant first paint on Home & Auth)
+const LegalScreen = lazy(() =>
+  import('./screens/LegalScreen').then((m) => ({ default: m.LegalScreen }))
+);
+const NewSaleScreen = lazy(() =>
+  import('./screens/NewSaleScreen').then((m) => ({ default: m.NewSaleScreen }))
+);
+const CheckoutScreen = lazy(() =>
+  import('./screens/CheckoutScreen').then((m) => ({ default: m.CheckoutScreen }))
+);
+const SaleSuccessScreen = lazy(() =>
+  import('./screens/SaleSuccessScreen').then((m) => ({ default: m.SaleSuccessScreen }))
+);
+const AddProductScreen = lazy(() =>
+  import('./screens/AddProductScreen').then((m) => ({ default: m.AddProductScreen }))
+);
+const InventoryScreen = lazy(() =>
+  import('./screens/InventoryScreen').then((m) => ({ default: m.InventoryScreen }))
+);
+const ProductDetailScreen = lazy(() =>
+  import('./screens/ProductDetailScreen').then((m) => ({ default: m.ProductDetailScreen }))
+);
+const EditProductScreen = lazy(() =>
+  import('./screens/EditProductScreen').then((m) => ({ default: m.EditProductScreen }))
+);
+const AdjustInventoryScreen = lazy(() =>
+  import('./screens/AdjustInventoryScreen').then((m) => ({ default: m.AdjustInventoryScreen }))
+);
+const NotificationsScreen = lazy(() =>
+  import('./screens/NotificationsScreen').then((m) => ({ default: m.NotificationsScreen }))
+);
+const ExpensesScreen = lazy(() =>
+  import('./screens/ExpensesScreen').then((m) => ({ default: m.ExpensesScreen }))
+);
+const ReportesScreen = lazy(() =>
+  import('./screens/ReportesScreen').then((m) => ({ default: m.ReportesScreen }))
+);
+const AddExpenseScreen = lazy(() =>
+  import('./screens/AddExpenseScreen').then((m) => ({ default: m.AddExpenseScreen }))
+);
+const ExpenseDetailScreen = lazy(() =>
+  import('./screens/ExpenseDetailScreen').then((m) => ({ default: m.ExpenseDetailScreen }))
+);
+const EditExpenseScreen = lazy(() =>
+  import('./screens/EditExpenseScreen').then((m) => ({ default: m.EditExpenseScreen }))
+);
+const ProfileScreen = lazy(() =>
+  import('./screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen }))
+);
+const SupabaseConfigScreen = lazy(() =>
+  import('./screens/SupabaseConfigScreen').then((m) => ({ default: m.SupabaseConfigScreen }))
+);
+
+function ScreenFallback() {
+  const { t } = useTranslation();
+  return (
+    <div className="min-h-[50dvh] px-5 flex flex-col items-center justify-center gap-3 text-[#17191C]">
+      <CuadraloLogoMark className="h-10 w-10 animate-pulse motion-reduce:animate-none" />
+      <p className="text-[13px] font-medium text-[#526075]">{t('common.loading')}</p>
+    </div>
+  );
+}
 
 function CuadraloShell() {
   const { t } = useTranslation();
@@ -52,7 +98,11 @@ function CuadraloShell() {
   const { isKeyboardOpen } = useMobileViewport();
 
   if (!isSupabaseConfigured) {
-    return <SupabaseConfigScreen />;
+    return (
+      <Suspense fallback={<ScreenFallback />}>
+        <SupabaseConfigScreen />
+      </Suspense>
+    );
   }
 
   if (isAuthLoading) {
@@ -169,10 +219,9 @@ function CuadraloShell() {
               : 'pb-24 md:pb-12'
           }`}
         >
-          {/* Never render empty/stale financial totals as a successful query. */}
-          {dataLoadError && !['notificaciones', 'perfil'].includes(activeRoute)
-            ? null
-            : renderScreen()}
+          <Suspense fallback={<ScreenFallback />}>
+            {renderScreen()}
+          </Suspense>
         </main>
       </div>
 
@@ -217,7 +266,9 @@ export default function App() {
   return (
     <I18nextProvider i18n={i18n}>
       {hash === '#/terminos' || hash === '#/privacidad' ? (
-        <LegalScreen kind={hash === '#/terminos' ? 'terms' : 'privacy'} />
+        <Suspense fallback={<ScreenFallback />}>
+          <LegalScreen kind={hash === '#/terminos' ? 'terms' : 'privacy'} />
+        </Suspense>
       ) : (
         <CuadraloProvider>
           <CuadraloShell />

@@ -18,6 +18,7 @@ import type {
 
 interface BusinessRow {
   tax_enabled?: boolean; tax_name?: string; tax_rate?: number; tax_inclusive?: boolean; discounts_enabled?: boolean;
+  default_payment_method?: 'Efectivo' | 'Transferencia' | 'Tarjeta' | null;
   language?: AccountLanguage;
   id: string;
   name: string;
@@ -166,6 +167,7 @@ function mapBusiness(row: BusinessRow): Business {
     businessType: row.business_type ?? undefined,
     focusAreas: mapFocusAreas(row.focus_areas),
     taxEnabled: row.tax_enabled ?? false, taxName: row.tax_name ?? 'ITBIS', taxRate: Number(row.tax_rate ?? 18), taxInclusive: row.tax_inclusive ?? false, discountsEnabled: row.discounts_enabled ?? false,
+    defaultPaymentMethod: row.default_payment_method ?? null,
     createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -224,12 +226,24 @@ export const businessRepository = {
     const fullQuery = await client
       .from('businesses')
       .select(
-        'id, name, logo_url, currency, timezone, language, country, business_type, focus_areas, tax_enabled, tax_name, tax_rate, tax_inclusive, discounts_enabled, created_by, created_at, updated_at'
+        'id, name, logo_url, currency, timezone, language, country, business_type, focus_areas, tax_enabled, tax_name, tax_rate, tax_inclusive, discounts_enabled, default_payment_method, created_by, created_at, updated_at'
       )
       .eq('id', businessId)
       .maybeSingle();
 
     if (fullQuery.error && isMissingSchemaObjectError(fullQuery.error)) {
+      const midQuery = await client
+        .from('businesses')
+        .select(
+          'id, name, logo_url, currency, timezone, language, country, business_type, focus_areas, tax_enabled, tax_name, tax_rate, tax_inclusive, discounts_enabled, created_by, created_at, updated_at'
+        )
+        .eq('id', businessId)
+        .maybeSingle();
+
+      if (!midQuery.error) {
+        return midQuery.data ? mapBusiness(midQuery.data as BusinessRow) : null;
+      }
+
       const legacyQuery = await client
         .from('businesses')
         .select(
@@ -545,11 +559,15 @@ export const businessRepository = {
       logoUrl?: string | null;
       language?: AccountLanguage;
       taxEnabled?: boolean; taxName?: string; taxRate?: number; taxInclusive?: boolean; discountsEnabled?: boolean;
+      defaultPaymentMethod?: 'Efectivo' | 'Transferencia' | 'Tarjeta' | null;
     }
   ): Promise<Business> {
     const client = requireSupabase();
     const dbUpdates: Record<string, unknown> = {};
     for (const [key,column] of Object.entries({taxEnabled:'tax_enabled',taxName:'tax_name',taxRate:'tax_rate',taxInclusive:'tax_inclusive',discountsEnabled:'discounts_enabled'})) { const value=updates[key as keyof typeof updates]; if(value!==undefined) dbUpdates[column]=value; }
+    if (updates.defaultPaymentMethod !== undefined) {
+      dbUpdates.default_payment_method = updates.defaultPaymentMethod || null;
+    }
     if (updates.name !== undefined && updates.name.trim()) {
       dbUpdates.name = updates.name.trim();
     }
@@ -580,11 +598,26 @@ export const businessRepository = {
       .update(dbUpdates)
       .eq('id', businessId)
       .select(
-        'id, name, logo_url, currency, timezone, language, country, business_type, focus_areas, tax_enabled, tax_name, tax_rate, tax_inclusive, discounts_enabled, created_by, created_at, updated_at'
+        'id, name, logo_url, currency, timezone, language, country, business_type, focus_areas, tax_enabled, tax_name, tax_rate, tax_inclusive, discounts_enabled, default_payment_method, created_by, created_at, updated_at'
       )
       .single();
 
     if (fullQuery.error && isMissingSchemaObjectError(fullQuery.error)) {
+      if ('default_payment_method' in dbUpdates && updates.defaultPaymentMethod === null) {
+        const retryUpdates = { ...dbUpdates };
+        delete retryUpdates.default_payment_method;
+        const fallbackQuery = await client
+          .from('businesses')
+          .update(retryUpdates)
+          .eq('id', businessId)
+          .select(
+            'id, name, logo_url, currency, timezone, language, country, business_type, focus_areas, tax_enabled, tax_name, tax_rate, tax_inclusive, discounts_enabled, created_by, created_at, updated_at'
+          )
+          .single();
+        if (!fallbackQuery.error && fallbackQuery.data) {
+          return mapBusiness(fallbackQuery.data as BusinessRow);
+        }
+      }
       throw new Error(MIGRATION_0003_REQUIRED_ERROR);
     }
 

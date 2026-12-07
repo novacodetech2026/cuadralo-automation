@@ -840,6 +840,17 @@ export function stripRoboticVoiceMetaPhrases(text: string): string {
   return result;
 }
 
+const ROBOTIC_CLOSING_FILLER_PATTERNS: RegExp[] = [
+  /\s*(?:¿\s*hay\s+algo\s+m[aá]s\s+en\s+lo\s+que\s+pueda\s+ayudarte\??|¿\s*te\s+puedo\s+ayudar\s+en\s+algo\s+m[aá]s\??|¿\s*necesitas\s+algo\s+m[aá]s\??|¿\s*deseas\s+algo\s+m[aá]s\??)\s*$/i,
+  /\s*(?:is\s+there\s+anything\s+else\s+i\s+can\s+help(?:\s+you)?\s+with\??|let\s+me\s+know\s+if\s+you\s+need\s+anything\s+else[.!]?|how\s+else\s+can\s+i\s+help\s+you\??)\s*$/i,
+  /\s*(?:posso\s+ajudar\s+em\s+mais\s+alguma\s+coisa\??|h[aá]\s+mais\s+alguma\s+coisa\s+em\s+que\s+possa\s+ajudar\??)\s*$/i,
+  /\s*(?:puis-je\s+vous\s+aider\s+pour\s+autre\s+chose\??|avez-vous\s+besoin\s+d'autre\s+chose\??)\s*$/i,
+  /\s*(?:c'[eè]\s+qualcos'altro\s+in\s+cui\s+posso\s+aiutarti\??|posso\s+aiutarti\s+con\s+altro\??)\s*$/i,
+  /\s*(?:kann\s+ich\s+(?:dir|ihnen)\s+sonst\s+noch\s+helfen\??|gibt\s+es\s+noch\s+etwas,\s+wobei\s+ich\s+helfen\s+kann\??)\s*$/i,
+  /\s*(?:kan\s+ik\s+(?:je|u)\s+verder\s+nog\s+ergens\s+mee\s+helpen\??|heb\s+je\s+nog\s+iets\s+anders\s+nodig\??)\s*$/i,
+  /\s*(?:[eè]ske\s+gen\s+l[òo]t\s+bagay\s+mwen\s+ka\s+ede\s+w\s+av[èe]k\s+li\??)\s*$/i,
+];
+
 export function sanitizeAssistantProse(text: string): string {
   if (!text) return '';
   let clean = text
@@ -855,6 +866,16 @@ export function sanitizeAssistantProse(text: string): string {
     return '';
   }
   clean = stripRoboticVoiceMetaPhrases(clean);
+
+  // Strip redundant robotic closing filler ONLY when preceded by substantive prose
+  for (const fillerRe of ROBOTIC_CLOSING_FILLER_PATTERNS) {
+    const stripped = clean.replace(fillerRe, '').trim();
+    if (stripped.length >= 16 && stripped !== clean) {
+      clean = stripped;
+      break;
+    }
+  }
+
   return clean.replace(/\n{3,}/g, '\n\n').trim();
 }
 
@@ -1483,19 +1504,102 @@ export function buildPaymentMethodPrompt(
   return `Lavant ${summary}. Kijan kliyan an peye: lajan kach, kat oswa transfè?`;
 }
 
+const PAYMENT_TOKEN_MATCHERS: Array<{ method: PaymentMethod; regex: RegExp }> = [
+  {
+    method: 'Efectivo',
+    regex: /\b(efectivo|cash|contado|dinheiro|especes|contanti|bargeld|contant|lajan kach)\b/g,
+  },
+  {
+    method: 'Transferencia',
+    regex:
+      /\b(transferencia|transferencias|transfer|transf|virement|bonifico|overboeking|uberweisung|zelle|ach|sinpe|spei|pix|transfe)\b/g,
+  },
+  {
+    method: 'Tarjeta',
+    regex:
+      /\b(tarjeta|tarjetas|card|credit|debit|debito|credito|cartao|carte|carta|karte|kaart|kat)\b/g,
+  },
+];
+
+const PAYMENT_NEGATION_PREFIX_RE =
+  /\b(?:en\s+vez\s+de|no\s+(?:en|con|por|va\s+en)|sin|instead\s+of|not\s+(?:by|in|with)?|rather\s+than|em\s+vez\s+de|nao\s+(?:em|com|no)|au\s+lieu\s+de|pas\s+(?:en|par)|invece\s+di|non\s+(?:in|con)|statt|anstatt|nicht\s+(?:in|mit|per)|in\s+plaats\s+van|niet\s+(?:met|in)|olye\s+de|pa\s+(?:ak|an))\s+(?:el\s+|la\s+|un\s+|una\s+|the\s+)?(?:efectivo|cash|contado|dinheiro|especes|contanti|bargeld|contant|lajan\s+kach|transferencia|transferencias|transfer|transf|virement|bonifico|overboeking|uberweisung|zelle|ach|sinpe|spei|pix|transfe|tarjeta|tarjetas|card|credit|debit|debito|credito|cartao|carte|carta|karte|kaart|kat)\b/g;
+
 export function extractPaymentMethodFromText(text: string): PaymentMethod | null {
   const norm = normalizeForSearch(text);
   if (!norm) return null;
-  if (/\b(efectivo|cash|contado|dinheiro|especes|contanti|bargeld|contant|lajan kach)\b/.test(norm)) {
-    return 'Efectivo';
+
+  // Strip negated/replaced payment method clauses first (e.g. "en vez de efectivo, tarjeta" -> "tarjeta")
+  const effectiveNorm = norm.replace(PAYMENT_NEGATION_PREFIX_RE, ' ').replace(/\s+/g, ' ').trim();
+  if (!effectiveNorm) return null;
+
+  // Find all payment mentions and pick the LAST mention (natural corrective phrasing: "efectivo no, tarjeta")
+  let bestMethod: PaymentMethod | null = null;
+  let bestPos = -1;
+  for (const { method, regex } of PAYMENT_TOKEN_MATCHERS) {
+    regex.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = regex.exec(effectiveNorm)) !== null) {
+      if (m.index >= bestPos) {
+        bestPos = m.index;
+        bestMethod = method;
+      }
+    }
   }
-  if (/\b(transferencia|transferencias|transfer|transf|virement|bonifico|overboeking|uberweisung|zelle|ach|sinpe|spei|pix|transfe)\b/.test(norm)) {
-    return 'Transferencia';
-  }
-  if (/\b(tarjeta|tarjetas|card|credit|debit|debito|credito|cartao|carte|carta|karte|kaart|kat)\b/.test(norm)) {
-    return 'Tarjeta';
-  }
+  return bestMethod;
+}
+
+/**
+ * FASE 4 — Strict 4-tier payment method priority for conversational sales:
+ * 1. Explicit method stated in the current turn
+ * 2. Existing method on the active pending operation being edited
+ * 3. Configured business default payment method (businesses.default_payment_method)
+ * 4. null -> ask user (NEVER reuse a payment method from an earlier completed sale)
+ */
+export function resolveSalePaymentMethod(params: {
+  explicit?: string | null;
+  activeOperationPaymentMethod?: string | null;
+  businessDefaultPaymentMethod?: string | null;
+}): PaymentMethod | null {
+  const fromExplicit = normalizePaymentMethod(params.explicit);
+  if (fromExplicit) return fromExplicit;
+  const fromActive = normalizePaymentMethod(params.activeOperationPaymentMethod);
+  if (fromActive) return fromActive;
+  const fromBusinessDefault = normalizePaymentMethod(params.businessDefaultPaymentMethod);
+  if (fromBusinessDefault) return fromBusinessDefault;
   return null;
+}
+
+/**
+ * Detects when a user explicitly abandons an active pending action AND introduces a new request
+ * in the same turn (e.g. "Olvida eso, quiero registrar otra venta", "Forget that, show low stock").
+ */
+export function detectPendingAbandonmentAndNewIntent(text: string): {
+  abandonsPending: boolean;
+  remainderText: string;
+} {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return { abandonsPending: false, remainderText: '' };
+
+  const abandonRe =
+    /^(?:olvida\s+eso|olv[ií]dalo|deja\s+eso|d[eé]jalo(?:\s+as[ií])?|cancela\s+eso|cancel[aá]lo|descarta\s+eso|no\s+hagas\s+eso|forget\s+(?:that|it)|never\s*mind|cancel\s+(?:that|it)|drop\s+(?:that|it)|esquece\s+isso|deixa\s+isso|cancela\s+isso|oublie\s+[cç]a|laisse\s+tomber|annule\s+[cç]a|lascia\s+stare|dimentica(?:lo)?|annulla\s+quello|vergiss\s+(?:das|es)|brich\s+das\s+ab|vergeet\s+(?:dat|het)|laat\s+maar|bliye\s+sa|anile\s+sa)\s*(?:[,.;:!\-]+\s*|\s+(?:mejor|quiero|ahora|dime|dame|mu[eé]strame|i\s+want|now|show|tell|quero|je\s+veux|voglio|ich\s+will|ik\s+wil|mwen\s+vle)\b)(.+)$/i;
+
+  const match = trimmed.match(abandonRe);
+  if (!match) return { abandonsPending: false, remainderText: trimmed };
+
+  // Reconstruct clean remainder preserving leading verb if matched as separator
+  const sepIdx = trimmed.indexOf(match[1]);
+  const prefix = trimmed.slice(0, sepIdx);
+  const trailingWordMatch = prefix.match(
+    /\b(mejor|quiero|ahora|dime|dame|mu[eé]strame|i\s+want|now|show|tell|quero|je\s+veux|voglio|ich\s+will|ik\s+wil|mwen\s+vle)\s*$/i
+  );
+  const remainder = trailingWordMatch
+    ? `${trailingWordMatch[1]} ${match[1]}`.trim()
+    : match[1].trim();
+
+  if (remainder.length < 3) {
+    return { abandonsPending: false, remainderText: trimmed };
+  }
+  return { abandonsPending: true, remainderText: remainder };
 }
 
 export interface ExplicitSaleMatch {
@@ -1835,7 +1939,8 @@ export function mergeTranscribedInstruction(
 export function parseExplicitSaleRequest(
   text: string,
   products: CatalogProduct[],
-  language: AccountLanguage
+  language: AccountLanguage,
+  businessDefaultPaymentMethod?: PaymentMethod | null
 ): ExplicitSaleMatch | null {
   const trimmed = text.trim();
   const match = trimmed.match(
@@ -1845,7 +1950,11 @@ export function parseExplicitSaleRequest(
 
   const quantity = parseSpokenQuantityToken(match[1]);
   if (quantity === null) return null;
-  const paymentMethod = extractPaymentMethodFromText(trimmed);
+  const explicitPaymentMethod = extractPaymentMethodFromText(trimmed);
+  const paymentMethod = resolveSalePaymentMethod({
+    explicit: explicitPaymentMethod,
+    businessDefaultPaymentMethod,
+  });
 
   // Strip trailing payment method phrase across all 8 languages
   let rawRemainder = match[2]
@@ -3122,62 +3231,94 @@ export function mergePendingEditableData(
     const existingById = new Map(current.items.map((it) => [it.productId, it]));
     const catalogById = new Map(products.map((p) => [p.id, p]));
 
+    const resolveIncomingSaleItem = (
+      raw: unknown,
+      singleItemFallback: boolean
+    ): {
+      productId: string;
+      productName?: string;
+      quantity: number;
+      unitPrice?: number;
+    } => {
+      const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+      const rawId = String(obj.productId ?? obj.product_id ?? '').trim();
+      const rawName = String(obj.productName ?? obj.product_name ?? obj.name ?? '').trim();
+
+      let resolvedProductId = rawId;
+      let matchedProduct = resolvedProductId ? catalogById.get(resolvedProductId) : undefined;
+      if (!matchedProduct && rawName) {
+        const match = findCatalogMatches(rawName, products);
+        if (match.exactMatch) {
+          matchedProduct = match.exactMatch;
+          resolvedProductId = match.exactMatch.id;
+        }
+      }
+
+      const existing =
+        (resolvedProductId ? existingById.get(resolvedProductId) : undefined) ??
+        (!resolvedProductId && !rawName && singleItemFallback && current.items.length === 1
+          ? current.items[0]
+          : undefined);
+
+      resolvedProductId = resolvedProductId || existing?.productId || '';
+      const catalogProduct = matchedProduct ?? catalogById.get(resolvedProductId);
+
+      // Quantity: use explicit value when provided, otherwise preserve existing quantity
+      const hasExplicitQty =
+        obj.quantity !== undefined && obj.quantity !== null && obj.quantity !== '';
+      const resolvedQuantity = hasExplicitQty
+        ? Number(obj.quantity)
+        : existing
+          ? existing.quantity
+          : 0;
+
+      // FIX 01: Strictly distinguish omitted unitPrice from explicit unitPrice.
+      // Never coerce omitted unitPrice to 0!
+      const explicitPriceKeyProvided =
+        Object.prototype.hasOwnProperty.call(obj, 'unitPrice') ||
+        Object.prototype.hasOwnProperty.call(obj, 'unit_price') ||
+        Object.prototype.hasOwnProperty.call(obj, 'price');
+      const rawUnitPrice = obj.unitPrice ?? obj.unit_price ?? obj.price;
+
+      let resolvedUnitPrice: number | undefined;
+      if (
+        explicitPriceKeyProvided &&
+        rawUnitPrice !== undefined &&
+        rawUnitPrice !== null &&
+        rawUnitPrice !== ''
+      ) {
+        // Explicit price override provided -> pass through so validateAndHydrateProposal enforces RBAC & bounds
+        resolvedUnitPrice = Number(rawUnitPrice);
+      } else if (existing) {
+        // Omitted on an existing line item -> preserve previously authorized unitPrice
+        resolvedUnitPrice = existing.unitPrice;
+      } else if (catalogProduct) {
+        // Omitted on a newly added product -> resolve authorized catalog price (never 0)
+        resolvedUnitPrice = Number(catalogProduct.price);
+      } else {
+        // Leave undefined so validateAndHydrateProposal resolves from catalog or rejects unknown product
+        resolvedUnitPrice = undefined;
+      }
+
+      return {
+        productId: resolvedProductId,
+        ...(rawName ? { productName: rawName } : {}),
+        quantity: resolvedQuantity,
+        ...(resolvedUnitPrice !== undefined ? { unitPrice: resolvedUnitPrice } : {}),
+      };
+    };
+
     let mergedItems: Array<{
       productId: string;
+      productName?: string;
       quantity: number;
       unitPrice?: number;
     }>;
 
     if (Array.isArray(updates.items)) {
-      mergedItems = updates.items.map((raw) => {
-        const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-        const rawId = String(obj.productId ?? obj.product_id ?? '').trim();
-        const existing =
-          existingById.get(rawId) ??
-          (!rawId && updates.items && (updates.items as unknown[]).length === 1 && current.items.length === 1
-            ? current.items[0]
-            : undefined);
-        const resolvedProductId = rawId || existing?.productId || '';
-        const catalogProduct = catalogById.get(resolvedProductId);
-
-        // Quantity: use explicit value when provided, otherwise preserve existing quantity
-        const hasExplicitQty =
-          obj.quantity !== undefined && obj.quantity !== null && obj.quantity !== '';
-        const resolvedQuantity = hasExplicitQty
-          ? Number(obj.quantity)
-          : existing
-            ? existing.quantity
-            : 0;
-
-        // FIX 01: Strictly distinguish omitted unitPrice from explicit unitPrice.
-        // Never coerce omitted unitPrice to 0!
-        const explicitPriceKeyProvided =
-          Object.prototype.hasOwnProperty.call(obj, 'unitPrice') ||
-          Object.prototype.hasOwnProperty.call(obj, 'unit_price') ||
-          Object.prototype.hasOwnProperty.call(obj, 'price');
-        const rawUnitPrice = obj.unitPrice ?? obj.unit_price ?? obj.price;
-
-        let resolvedUnitPrice: number | undefined;
-        if (explicitPriceKeyProvided && rawUnitPrice !== undefined && rawUnitPrice !== null && rawUnitPrice !== '') {
-          // Explicit price override provided -> pass through so validateAndHydrateProposal enforces RBAC & bounds
-          resolvedUnitPrice = Number(rawUnitPrice);
-        } else if (existing) {
-          // Omitted on an existing line item -> preserve previously authorized unitPrice
-          resolvedUnitPrice = existing.unitPrice;
-        } else if (catalogProduct) {
-          // Omitted on a newly added product -> resolve authorized catalog price (never 0)
-          resolvedUnitPrice = Number(catalogProduct.price);
-        } else {
-          // Leave undefined so validateAndHydrateProposal resolves from catalog or rejects unknown product
-          resolvedUnitPrice = undefined;
-        }
-
-        return {
-          productId: resolvedProductId,
-          quantity: resolvedQuantity,
-          ...(resolvedUnitPrice !== undefined ? { unitPrice: resolvedUnitPrice } : {}),
-        };
-      });
+      mergedItems = updates.items.map((raw) =>
+        resolveIncomingSaleItem(raw, (updates.items as unknown[]).length === 1)
+      );
     } else {
       mergedItems = current.items.map((item) => ({
         productId: item.productId,
@@ -3201,6 +3342,50 @@ export function mergePendingEditableData(
       ) {
         mergedItems[0].unitPrice = Number(singleUnitPrice);
       }
+    }
+
+    // FASE 4: Support additive multi-item edits ("Y agrega dos destornilladores") on the SAME pending action
+    const rawAddItems = Array.isArray(updates.addItems)
+      ? updates.addItems
+      : Array.isArray(updates.add_items)
+        ? updates.add_items
+        : null;
+    if (rawAddItems && rawAddItems.length > 0) {
+      for (const rawAdd of rawAddItems) {
+        const resolved = resolveIncomingSaleItem(rawAdd, false);
+        const existingIdx = resolved.productId
+          ? mergedItems.findIndex((it) => it.productId === resolved.productId)
+          : -1;
+        if (existingIdx >= 0) {
+          mergedItems[existingIdx] = {
+            ...mergedItems[existingIdx],
+            quantity: mergedItems[existingIdx].quantity + Math.max(0, resolved.quantity),
+            ...(resolved.unitPrice !== undefined ? { unitPrice: resolved.unitPrice } : {}),
+          };
+        } else {
+          mergedItems.push(resolved);
+        }
+      }
+    }
+
+    // FASE 4: Support removing specific line items from a multi-item pending sale
+    const rawRemoveIds = Array.isArray(updates.removeProductIds)
+      ? updates.removeProductIds
+      : Array.isArray(updates.remove_product_ids)
+        ? updates.remove_product_ids
+        : [];
+    const removeIdSet = new Set(rawRemoveIds.map((v) => String(v).trim()).filter(Boolean));
+    const rawRemoveNames = Array.isArray(updates.removeProductNames)
+      ? updates.removeProductNames
+      : Array.isArray(updates.remove_product_names)
+        ? updates.remove_product_names
+        : [];
+    for (const rn of rawRemoveNames) {
+      const m = findCatalogMatches(String(rn || ''), products);
+      if (m.exactMatch) removeIdSet.add(m.exactMatch.id);
+    }
+    if (removeIdSet.size > 0) {
+      mergedItems = mergedItems.filter((it) => !removeIdSet.has(it.productId));
     }
 
     return validateAndHydrateProposal({
@@ -3615,7 +3800,7 @@ export function detectEmployeeRestrictedRequest(
 
   // 2. Product acquisition costs, wholesale costs, and profit margins
   if (
-    /\b(cuanto\s+nos\s+cost\w*|a\s+cuanto\s+(lo|la|los|las|nos)\s+compr\w*|costo\s+de\s+(adquisicion|compra|reposicion|proveedor|producto|unidad)|precio\s+de\s+costo|costo\s+unitario|precio\s+costo|cost\s+price|acquisition\s+cost|purchase\s+cost|wholesale\s+cost|what\s+did\s+[\w\s]{0,25}\s+cost\s+us|how\s+much\s+did\s+[\w\s]{0,25}\s+cost\s+us|custo\s+de\s+(aquisicao|compra)|preco\s+de\s+custo|cout\s+d'?achat|prix\s+de\s+revient|costo\s+di\s+acquisto|einkaufspreis|anschaffungskosten|inkoopprijs|konbyen\s+[\w\s]{0,20}\s+koute\s+nou)\b/i.test(
+    /\b(cuanto\s+(?:nos|me|se)\s+cost\w*|a\s+cuanto\s+(lo|la|los|las|nos|me)\s+compr\w*|costo\s+de\s+(adquisicion|compra|reposicion|proveedor|producto|unidad)|precio\s+de\s+costo|costo\s+unitario|precio\s+costo|cost\s+price|acquisition\s+cost|purchase\s+cost|wholesale\s+cost|what\s+did\s+[\w\s]{0,25}\s+cost\s+(?:us|me)|how\s+much\s+did\s+[\w\s]{0,25}\s+cost\s+(?:us|me)|custo\s+de\s+(aquisicao|compra)|preco\s+de\s+custo|cout\s+d'?achat|prix\s+de\s+revient|costo\s+di\s+acquisto|einkaufspreis|anschaffungskosten|inkoopprijs|konbyen\s+[\w\s]{0,20}\s+koute\s+nou)\b/i.test(
       normalized
     ) ||
     /\b(margen|margenes|margin|margins|margem|margens|marge|marges|margine|margini|gewinnmarge|winstmarge|maj\s+benefis)\b/i.test(
@@ -3637,7 +3822,7 @@ export function detectEmployeeRestrictedRequest(
     /\b(ganancia|ganancias|utilidad|utilidades|beneficio|beneficios|rentabilidad|profit|profits|gross\s+profit|net\s+profit|lucro|lucros|benefice|benefices|profitto|profitti|gewinn|gewinne|winst|benefis)\b/i.test(
       normalized
     ) ||
-    /\b(valorizacion\s+(del|de)\s+inventario|valor\s+(total\s+)?(del|de)\s+inventario|cuanto\s+vale\s+(el|todo\s+el|nuestro)\s+inventario|inventory\s+valuation|total\s+inventory\s+value|inventory\s+value|valorizacao\s+do\s+estoque|valor\s+do\s+estoque|valeur\s+du\s+stock|valore\s+dell'?inventario|bestandswert|voorraadwaarde)\b/i.test(
+    /\b(valorizacion\s+(del|de)\s+inventario|valor\s+(total\s+)?(del|de)\s+inventario|cuanto\s+vale\s+(el|todo\s+el|nuestro)\s+inventario|cuanto\s+(?:dinero\s+|plata\s+)?(?:tengo|tenemos|hay|esta)\s+invertid[oa]|capital\s+invertid[oa]|inversion\s+(?:en|del)\s+(?:inventario|stock|productos|mercancia)|how\s+much\s+(?:money\s+)?(?:is|have\s+(?:i|we))\s+invested|quanto\s+(?:tenho|temos|esta)\s+investid[oa]|combien\s+(?:est|avons\s+nous)\s+investi|quanto\s+(?:ho|abbiamo)\s+investito|wie\s+viel\s+(?:ist|haben\s+wir)\s+investiert|hoeveel\s+(?:is|hebben\s+we)\s+geinvesteerd|konbyen\s+(?:ki|nou)\s+envesti|inventory\s+valuation|total\s+inventory\s+value|inventory\s+value|valorizacao\s+do\s+estoque|valor\s+do\s+estoque|valeur\s+du\s+stock|valore\s+dell'?inventario|bestandswert|voorraadwaarde)\b/i.test(
       normalized
     ) ||
     /\b(gastos\s+(del|de\s+la|totales|mensuales|del\s+mes|de\s+hoy|del\s+negocio)|cuanto\s+gastamos|resumen\s+de\s+gastos|lista\s+de\s+gastos|ver\s+(los\s+)?gastos|business\s+expenses|total\s+expenses|how\s+much\s+did\s+we\s+spend|reporte\s+financiero|reportes\s+financieros|estado\s+de\s+resultados|financial\s+report|financial\s+reports|ingresos\s+(globales|totales|del\s+mes|del\s+negocio|de\s+hoy)|facturacion\s+(global|total|del\s+mes|y\s+suscripcion)|total\s+revenue|global\s+revenue|billing\s+and\s+subscription)\b/i.test(

@@ -100,6 +100,7 @@ export interface AuthUser {
 
 export interface Business {
   taxEnabled?: boolean; taxName?: string; taxRate?: number; taxInclusive?: boolean; discountsEnabled?: boolean;
+  defaultPaymentMethod?: PaymentMethod | null;
   language?: AccountLanguage;
   id: string;
   name: string;

@@ -424,6 +424,44 @@ describe('Real PostgreSQL 19 (PGlite) — Atomic Sales Management, Inventory Del
     ];
 
     for (const file of migrations) {
+      if (file.startsWith('20261205000000')) {
+        // Mirror Supabase production private RBAC helpers present prior to 20261205000000
+        await db.exec(`
+          CREATE SCHEMA IF NOT EXISTS private;
+          GRANT USAGE ON SCHEMA private TO authenticated, service_role;
+
+          CREATE OR REPLACE FUNCTION private.set_updated_at()
+          RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+          BEGIN NEW.updated_at := pg_catalog.now(); RETURN NEW; END;
+          $$;
+
+          CREATE OR REPLACE FUNCTION private.is_business_member(target_business_id uuid)
+          RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+            SELECT EXISTS (
+              SELECT 1 FROM public.business_members bm
+              WHERE bm.business_id = target_business_id AND bm.user_id = auth.uid()
+            );
+          $$;
+
+          CREATE OR REPLACE FUNCTION private.can_manage_business(target_business_id uuid)
+          RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+            SELECT EXISTS (
+              SELECT 1 FROM public.business_members bm
+              WHERE bm.business_id = target_business_id AND bm.user_id = auth.uid()
+                AND bm.role IN ('owner', 'admin')
+            );
+          $$;
+
+          CREATE OR REPLACE FUNCTION private.is_business_owner(target_business_id uuid)
+          RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+            SELECT EXISTS (
+              SELECT 1 FROM public.business_members bm
+              WHERE bm.business_id = target_business_id AND bm.user_id = auth.uid()
+                AND bm.role = 'owner'
+            );
+          $$;
+        `);
+      }
       const sql = readMigration(file).replace(
         'CREATE EXTENSION IF NOT EXISTS pgcrypto;',
         '-- pgcrypto skipped in PGlite'

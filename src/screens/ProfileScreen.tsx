@@ -148,9 +148,13 @@ export function ProfileScreen() {
   const [taxRate,setTaxRate]=useState('18');
   const [taxInclusive,setTaxInclusive]=useState(false);
   const [discountsEnabled,setDiscountsEnabled]=useState(false);
+  const [defaultPaymentMethod, setDefaultPaymentMethod] = useState<'' | 'Efectivo' | 'Transferencia' | 'Tarjeta'>(
+    currentBusiness?.defaultPaymentMethod || ''
+  );
 
   useEffect(() => {
     setTaxEnabled(currentBusiness?.taxEnabled ?? false); setTaxName(currentBusiness?.taxName ?? 'ITBIS'); setTaxRate(String(currentBusiness?.taxRate ?? 18)); setTaxInclusive(currentBusiness?.taxInclusive ?? false); setDiscountsEnabled(currentBusiness?.discountsEnabled ?? false);
+    setDefaultPaymentMethod(currentBusiness?.defaultPaymentMethod || '');
     setBizName(currentBusiness?.name || '');
     setBizType(currentBusiness?.businessType || 'otro');
     setBizCountry(currentBusiness?.country || '');
@@ -435,6 +439,7 @@ export function ProfileScreen() {
           currency: bizCurrency,
           timezone: bizTimezone,
           taxEnabled, taxName: taxName.trim() || 'ITBIS', taxRate: taxEnabled ? Number(taxRate) : (currentBusiness?.taxRate ?? 18), taxInclusive, discountsEnabled,
+          defaultPaymentMethod: defaultPaymentMethod || null,
         });
       },
       t('account.businessSection.savedSuccess')
@@ -1112,6 +1117,31 @@ export function ProfileScreen() {
                     ))}
                   </select>
                 </div>
+
+                {/* Default payment method (optional) */}
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label className="block text-[13px] font-medium text-[#17191C]">
+                    {t('financial.defaultPaymentLabel')}
+                    <select
+                      aria-label={t('financial.defaultPaymentLabel')}
+                      value={defaultPaymentMethod}
+                      onChange={(e) =>
+                        setDefaultPaymentMethod(
+                          e.target.value as '' | 'Efectivo' | 'Transferencia' | 'Tarjeta'
+                        )
+                      }
+                      className={inputCls}
+                    >
+                      <option value="">{t('financial.defaultPaymentNone')}</option>
+                      <option value="Efectivo">{t('paymentMethods.Efectivo')}</option>
+                      <option value="Transferencia">{t('paymentMethods.Transferencia')}</option>
+                      <option value="Tarjeta">{t('paymentMethods.Tarjeta')}</option>
+                    </select>
+                  </label>
+                  <p className="text-[12px] text-[#667085]">
+                    {t('financial.defaultPaymentHint')}
+                  </p>
+                </div>
               </fieldset>
 
               {owner && (
@@ -1125,6 +1155,7 @@ export function ProfileScreen() {
                       setBizCountry(currentBusiness?.country || '');
                       setBizCurrency(currentBusiness?.currency || 'DOP');
                       setBizTimezone(currentBusiness?.timezone || deviceTimezone());
+                      setDefaultPaymentMethod(currentBusiness?.defaultPaymentMethod || '');
                       setCountrySearch('');
                       setZoneSearch('');
                     }}

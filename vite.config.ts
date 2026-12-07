@@ -34,6 +34,21 @@ export default defineConfig(() => {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+              { name: 'vendor-supabase', test: /node_modules[\\/]@supabase[\\/]/, priority: 25 },
+              { name: 'vendor-i18n', test: /node_modules[\\/](i18next|react-i18next)[\\/]/, priority: 20 },
+              { name: 'vendor-ui', test: /node_modules[\\/](lucide-react|motion|framer-motion)[\\/]/, priority: 15 },
+              { name: 'i18n-locales', test: /src[\\/]i18n[\\/]locales[\\/]/, priority: 10 },
+            ],
+          },
+        },
+      },
+    },
     server: {
       allowedHosts: true as const,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

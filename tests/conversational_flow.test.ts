@@ -485,7 +485,7 @@ describe('Cuadralo AI Conversational Flow — Unified Voice & Text Context', () 
     expect(indexSrc).toContain('NEVER ask the user to upload a file');
     expect(indexSrc).toContain('NEVER ask for confirmation on read-only queries');
     expect(indexSrc).toContain('He leído la transcripción');
-    expect(indexSrc).toContain('nonAudioAttachments.length > 0 || text.length > 140 ? 10 : 6');
+    expect(indexSrc).toContain('routingPlan.toolBudget');
   });
 });
 

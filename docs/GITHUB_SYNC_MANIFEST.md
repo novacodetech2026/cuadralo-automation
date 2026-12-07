@@ -63,7 +63,7 @@ Note on remote-only file:
 
 ## 5. Verification Summary (Local `/app/applet`)
 
-- **Regression Test Suite (`bun test`)**: `125 pass / 0 fail` (`18,685` assertions) across all 13 active test files, including:
+- **Regression Test Suite (`npm run test` = `bun test tests/*.test.ts`)**: `161 pass / 1 skip (optional live OpenAI harness) / 0 fail` (`19,254` assertions) across ALL 17 automated test suites (including the 2 repaired legacy suites `tests/ai_conversational.test.ts` and `tests/sales_management_and_ai.test.ts` and the new FASE 5 benchmark suite `tests/performance_scalability_phase5.test.ts`), enforced via `.github/workflows/ci.yml`:
   - 60/60 deterministic AI scenarios and isolated PostgreSQL (PGlite) checks for migrations `20261209000000` and `20261210000000` (`tests/ai_comprehensive_fixes.test.ts`).
   - Voice & microphone pipeline tests (`tests/voice_microphone.test.ts`) covering real `ffmpeg`-encoded WebM/Opus, MP4/AAC, M4A, and WAV Base64 roundtrips, HTTPS/iframe permission checks, `metadata.json` microphone permission, spoken number parsing, 8-language voice localization, and transcription-first Edge Function routing.
   - Unified voice & text conversational flow tests (`tests/conversational_flow.test.ts`) covering explicit audio/image/document partitioning, contextual references (`"solo el total"`, `"ese producto"`, `"el primero"`, `"sí"`, `"no"`, `"mejor siete"`), intent switching, robotic voice preamble stripping across 8 languages, voice sale regressions, and isolated PostgreSQL (PGlite) verification of `public.ai_inventory_summary` (exact counts, accent-insensitive category filter, RBAC, multi-tenant isolation, and `anon`/`PUBLIC` revoke).
@@ -82,7 +82,15 @@ Note on remote-only file:
     - Subscription category (`subscription_renewal_upcoming`, `subscription_payment_failed`, `subscription_plan_changed`, `subscription_expired`) architecturally wired in schema, RBAC (`owner_only`), preferences, UI, and 8 locales with **zero fabricated events** (pending live billing/Stripe webhook integration).
     - Server-side role-capped preferences (`public.notification_preferences`, `get_notification_preferences`, `upsert_notification_preferences`) enforced directly inside RLS and RPCs while keeping mandatory security alerts (`is_mandatory = true`) unmutable.
     - Category filtering, unread-only filtering, pagination (`offset`/`limit`), category-scoped `mark_all_notifications_read`, and 100% 8-language i18n parity (`es`, `en`, `pt`, `fr`, `it`, `de`, `nl`, `ht`).
-- **Additional Voice, Conversational Flow, FASE 1, FASE 2 & FASE 3 Files**:
+  - **FASE 4 Conversational Intelligence, Hybrid Memory & Tools (`tests/ai_conversational_intelligence_phase4.test.ts`)**: 8/8 deterministic tests passed + 1 optional live OpenAI test skipped (`146` assertions) in real PostgreSQL (PGlite) + deterministic NLU/memory/prompt harness verifying:
+    - Manager-only server-side RPCs `public.ai_get_expenses` and `public.ai_compare_periods` (exact revenue/expense deltas & percentage changes, RBAC enforcement for `owner`/`admin`, strict rejection for `employee`/`outsider`, `anon`/`PUBLIC` revoked).
+    - Server-side 15-minute **inactivity** expiration on `ai_actions` (`GREATEST(created_at, COALESCE(updated_at, created_at)) < now() - interval '15 minutes'`) enforced inside both `confirm_ai_action` and `update_ai_action_payload`, while preserving FIX 08 idempotency and active-edit TTL refresh.
+    - Role-downgrade (`admin -> employee`) memory scrubbing across both PostgreSQL trigger (`private.invalidate_ai_state_on_membership_change`) and runtime sanitizer (`sanitizeMemoryForRole`).
+    - 20-turn and 50-turn multi-turn continuity with hybrid memory (16-turn recent window + progressive rolling summary + selective earlier-turn recall + explicit freshness guard + bounded prompt tokens).
+    - Multi-item conversational sales (`addItems` / `removeProductIds` / `removeProductNames`), 4-tier payment method priority (`explicit -> active pending -> businesses.default_payment_method -> ask user`, never reusing a prior completed sale), negated payment edits (`"En vez de efectivo, tarjeta"` -> `Tarjeta`), side questions during pending actions, abandonment + new intent (`"Olvida eso, quiero registrar otra venta"`), zero duplicate pending actions, and concurrent sales by two employees on the same product.
+    - Uncapped keyset-paginated inventory summary fallback tested across 25,000 products (zero truncation at 20,000, zero financial valuation leaked to employees), explicit error taxonomy (`empty`, `not_found`, `forbidden`, `temporary_error`, `incomplete_query`), robotic closing filler stripping, and 8-language prompt/tool matrix.
+    - **Deterministic fluency benchmark (PostgreSQL real + simulated LLM — NOT live OpenAI)**: `unnecessary_q=0`, `direct_resolution=100%`, `contextual_accuracy=100%`, `repeated_requests=0`, `duplicate_ops=0`, `fabricated=0`, `avg_latency_ms=4.29ms`, `avg_prompt_tokens=1,937`. Live OpenAI provider validation (`RUN_LIVE_LLM_TESTS=1`) is intentionally skipped locally because the sandbox has no `OPENAI_API_KEY` and must be executed in staging before production rollout.
+- **Additional Voice, Conversational Flow, FASE 1, FASE 2, FASE 3 & FASE 4 Files**:
   - `metadata.json` (`requestFramePermissions: ["microphone"]`)
   - `src/types/cuadralo.ts`
   - `src/services/audioRecorderService.ts`
@@ -101,18 +109,22 @@ Note on remote-only file:
   - `src/screens/ReportesScreen.tsx`
   - `src/i18n/locales/{es,en,pt,fr,it,de,nl,ht}.ts`
   - `supabase/functions/cuadralo-ai/index.ts`
+  - `supabase/functions/cuadralo-ai/memory.ts`
   - `supabase/functions/cuadralo-ai/nlu.ts`
+  - `supabase/functions/cuadralo-ai/prompt.ts` (NEW in FASE 4)
   - `supabase/functions/cuadralo-ai/i18n.ts`
   - `supabase/migrations/20261211000000_ai_audio_attachment_mime_types.sql`
   - `supabase/migrations/20261212000000_ai_inventory_summary_rpc.sql`
   - `supabase/migrations/20261213000000_p0_notifications_rls_per_user_reads.sql`
   - `supabase/migrations/20261214000000_p0_employee_financial_isolation_and_rbac.sql`
   - `supabase/migrations/20261215000000_notifications_v2_categories_dedup_preferences.sql`
+  - `supabase/migrations/20261216000000_ai_conversational_intelligence_memory_and_tools.sql` (NEW in FASE 4)
   - `tests/voice_microphone.test.ts`
   - `tests/conversational_flow.test.ts`
   - `tests/notifications_p0_security.test.ts`
   - `tests/employee_financial_security_phase2.test.ts`
   - `tests/notifications_system_phase3.test.ts`
+  - `tests/ai_conversational_intelligence_phase4.test.ts` (NEW in FASE 4)
 - **Reconciled P0 Files**:
   - `supabase/tests/p0_04_legacy.sql` (`sha256: cca9aed09cdcca79ac8791e043a986976233d5355223eaff1f2d6f8d115addf9`)
   - `tests/concurrent-sales.py` (`sha256: d6f9ade27a36c2306ba7ff81f42e4d9e1f0345a04381fca5348e506f99467fef`)
@@ -132,16 +144,38 @@ Choose either option:
 ### Step B — Apply Migrations & Deploy Edge Function to Supabase (`xtumewhjfajrwgadzysi`)
 Once GitHub `main` contains all SQL migrations and the updated `supabase/functions/cuadralo-ai/` directory:
 
-1. Apply pending migrations in strict chronological order (FASE 1 -> FASE 2 -> FASE 3):
+   - **FASE 5 Performance, Scalability, Token Optimization & Cost Guardrails (`tests/performance_scalability_phase5.test.ts`)**: 8/8 tests passed (`131` assertions) verifying:
+     - **Token & Prompt Optimization**: System prompt reduced from `1,937` to `696` tokens (`-64%`), with `645` tokens (`92.7%`) in a byte-identical static cacheable prefix (`CUADRALO_STATIC_SYSTEM_PROMPT`); FASE 4 deterministic fluency benchmark dropped from `1,937` -> `1,074` avg prompt tokens (`-44.6%`) with `100%` accuracy and `0` regressions; dynamic tool selection reduces total input tokens by `-64%` to `-68%` on Level 2 operational turns (`7–8` tools vs `22`), `0` LLM tokens on Level 1 deterministic turns, and `-26%` on Level 3 analytical/ambiguous turns while retaining all `22` tools; compact tool serialization reduces bloated tool JSON payloads by `-82.9%` (`13,165` -> `2,255` bytes).
+     - **Real PostgreSQL `EXPLAIN ANALYZE` (`20261217000000`)**: 6/6 operational queries hit the new FASE 5 composite indexes (`products_active_category`: `2.116ms Seq Scan + Sort` -> `0.096ms Index Scan`, `22x` faster; `sales_active_range`: `0.585ms` -> `0.149ms`; `expenses_category_range`: `0.485ms` -> `0.186ms`; `inventory_movements_recent`: `0.317ms` -> `0.092ms`; `notifications_category_feed`: `0.294ms` -> `0.112ms`; `sales_employee_own`: `0.180ms` -> `0.094ms`).
+     - **Per-Business Telemetry, Audio SHA-256 Dedup, Rate Limit & Cleanup**: Verified `ai_usage_events` (numeric-only, zero message text/PINs/secrets, manager-only `get_business_ai_usage_summary`), `lookup_ai_audio_transcript` / `store_ai_audio_transcript` (cross-user isolated), `check_ai_rate_limit` (generous burst allowed, scripted flood blocked with `retry_after_seconds`), and `service_role`-only `cleanup_expired_ai_transient_data`.
+     - **Frontend & Realtime**: Production main JS entry split from monolithic `1,844.19 kB` (`467.93 kB` gzip) down to `420.33 kB` (`86.59 kB` gzip) core + cacheable vendor/i18n chunks + 18 lazy route chunks; Realtime channels in `CuadraloContext.tsx` debounced/coalesced (`250ms` + in-flight guard), scoped to current user on `business_members`, and stabilized against JWT-refresh churn.
+     - **Default Payment Method UI & Owner-Only Guard**: Added optional `businesses.default_payment_method` setting inside existing owner-only Business Settings fieldset in `ProfileScreen.tsx` with 8-language parity and DB-enforced owner-only RLS.
+     - **Executed Local Scalability Benchmarks (PGlite WASM)**: 102 businesses multi-tenant isolation (`22.04ms` seed), `25,000` products exact `ai_inventory_summary` (`p50=59.54ms`, `p95=63.36ms`), `1,152` unread notifications exact server count (`p50=26.99ms`, `p95=30.95ms`), `20` concurrent sales on the same product (`p50=57.45ms`, `p95=93.04ms`, `p99=97.21ms`, exact stock deduction, `0` duplicates), and `50` / `100`-turn bounded conversation memory (`1,424` tokens constant at Turn 50 & Turn 100 with Turn-1 selective recall intact).
+   - **FASE 5 New & Updated Files**:
+     - `supabase/migrations/20261217000000_performance_indexes_telemetry_and_guardrails.sql` (NEW)
+     - `supabase/functions/cuadralo-ai/optimizer.ts` (NEW)
+     - `supabase/functions/cuadralo-ai/prompt.ts` (UPDATED)
+     - `supabase/functions/cuadralo-ai/index.ts` (UPDATED)
+     - `src/App.tsx`, `vite.config.ts`, `src/store/CuadraloContext.tsx`, `src/screens/ProfileScreen.tsx`, `src/repositories/businessRepository.ts`, `src/types/cuadralo.ts`, `src/i18n/index.ts` (UPDATED)
+     - `package.json`, `.github/workflows/ci.yml` (NEW CI), `tests/ai_conversational.test.ts` (FIXED), `tests/sales_management_and_ai.test.ts` (FIXED), `tests/conversational_flow.test.ts` (UPDATED), `tests/performance_scalability_phase5.test.ts` (NEW)
+
+1. Apply pending migrations in strict chronological order (FASE 1 -> FASE 2 -> FASE 3 -> FASE 4 -> FASE 5):
    - `20261213000000_p0_notifications_rls_per_user_reads.sql`
    - `20261214000000_p0_employee_financial_isolation_and_rbac.sql`
    - `20261215000000_notifications_v2_categories_dedup_preferences.sql`
-2. Deploy the hardened Edge Function `cuadralo-ai` immediately alongside the FASE 2 migration so `index.ts` queries `public.product_costs` (vault) and enforces server-side employee guards.
-3. Deploy the frontend bundle with FASE 3 notifications UI, role-filtered preferences (`Configuración -> Preferencias -> Notificaciones`), and Realtime subscriptions on `notifications`, `notification_reads`, and `notification_preferences`.
-4. **Pending External Integration & Live Verification Caveats**:
+   - `20261216000000_ai_conversational_intelligence_memory_and_tools.sql`
+   - `20261217000000_performance_indexes_telemetry_and_guardrails.sql`
+2. Deploy the Edge Function `cuadralo-ai` (`supabase functions deploy cuadralo-ai`) including `optimizer.ts`, `prompt.ts`, `memory.ts`, `nlu.ts`, and `index.ts`.
+3. Run the live OpenAI provider check on staging with a real `OPENAI_API_KEY` before promoting to production:
+   - `RUN_LIVE_LLM_TESTS=1 OPENAI_API_KEY=... bun test tests/ai_conversational_intelligence_phase4.test.ts`
+4. Deploy the code-split frontend bundle (`npm run build`) and verify lazy route loading, `default_payment_method` owner-only setting in `ProfileScreen`, and live multi-role Realtime subscriptions on staging.
+5. **Pending External Integration & Live Verification Caveats**:
+   - **Live OpenAI Provider Verification**: Local sandbox has no `OPENAI_API_KEY`; live GPT conversational naturalness, `gpt-4o-mini-transcribe` latency, prompt prefix cache hit rates, and real end-to-end provider latency must be verified in staging before production rollout.
    - **Subscription / Billing Events**: Schema, `owner_only` RBAC, preferences, UI, and 8-language strings are ready, but real emission of `subscription_*` alerts awaits Stripe/billing webhook integration (zero fake alerts are emitted).
-   - **Live Multi-Role Realtime Check**: Validate live Supabase Realtime WAL payloads and preference/read broadcasts simultaneously across `owner`, `admin`, and `employee` JWT sessions on staging before promoting to production.
-5. **Non-Regressive Rollback Notes**:
-   - FASE 3 preserves backwards-compatible 3-arg calls to `get_user_notifications`, 1-arg calls to `mark_all_notifications_read`, and all FASE 1/FASE 2 policy and vault invariants. If rolling back the frontend, the FASE 3 database schema remains forward- and backward-compatible with FASE 1/FASE 2 clients without dropping historical notification rows.
+   - **Live Multi-Role Realtime Check**: Validate live Supabase Realtime WAL payloads, debounced refreshes, and JWT-refresh channel stability simultaneously across `owner`, `admin`, and `employee` sessions on staging before promoting to production.
+6. **Non-Regressive Rollback Notes**:
+   - FASE 4 & FASE 5 are strictly additive (`20261217000000` only adds composite indexes and isolated telemetry/dedup/rate-limit tables & RPCs, with non-blocking telemetry writes in `cuadralo-ai`). Rolling back the Edge Function or frontend bundle requires zero destructive schema changes and preserves all historical commercial data, security policies, and prior phases.
+
+
 
 
