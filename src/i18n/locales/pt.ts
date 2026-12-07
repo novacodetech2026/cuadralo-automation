@@ -344,7 +344,7 @@ export const pt: TranslationDictionary = {
       security: 'Segurança',
       preferences: 'Preferências',
       help: 'Ajuda e legal',
-      danger: 'Zona de perigo',
+      danger: 'Gerenciamento da conta',
     },
     profileSection: {
       title: 'Meu perfil',
@@ -527,7 +527,7 @@ export const pt: TranslationDictionary = {
       ],
     },
     dangerSection: {
-      title: 'Zona de perigo',
+      title: 'Gerenciamento da conta',
       subtitle: 'Ações permanentes e irreversíveis na sua conta.',
       deleteTitle: 'Excluir minha conta permanentemente',
       deleteDesc: 'Remove seu perfil, preferências e qualquer negócio onde você seja o único membro. Esta ação não pode ser desfeita.',
@@ -1043,7 +1043,7 @@ export const pt: TranslationDictionary = {
       },
       {
         heading: '4. Exclusão e direitos',
-        body: 'Você pode atualizar seus dados ou excluir sua conta em Sua conta → Zona de perigo (transferindo antes a propriedade se houver equipe compartilhada).',
+        body: 'Você pode atualizar seus dados ou excluir sua conta em Sua conta → Gerenciamento da conta (transferindo antes a propriedade se houver equipe compartilhada).',
       },
     ],
   },
