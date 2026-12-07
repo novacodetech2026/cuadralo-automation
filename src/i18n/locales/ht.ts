@@ -344,7 +344,7 @@ export const ht: TranslationDictionary = {
       security: 'Sekirite',
       preferences: 'Preferans',
       help: 'Èd ak enfòmasyon legal',
-      danger: 'Zòn danje',
+      danger: 'Jesyon kont',
     },
     profileSection: {
       title: 'Pwofil mwen',
@@ -527,7 +527,7 @@ export const ht: TranslationDictionary = {
       ],
     },
     dangerSection: {
-      title: 'Zòn danje',
+      title: 'Jesyon kont',
       subtitle: 'Aksyon pèmanan ki pa ka defèt.',
       deleteTitle: 'Efase kont mwen nèt',
       deleteDesc: 'Efase pwofil ou, preferans ou ak tout biznis kote se ou sèl ki manm.',
@@ -1043,7 +1043,7 @@ export const ht: TranslationDictionary = {
       },
       {
         heading: '4. Efase kont',
-        body: 'Ou ka efase kont ou nan Kont ou → Zòn danje.',
+        body: 'Ou ka efase kont ou nan Kont ou → Jesyon kont.',
       },
     ],
   },
