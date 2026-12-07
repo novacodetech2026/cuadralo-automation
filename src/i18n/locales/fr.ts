@@ -344,7 +344,7 @@ export const fr: TranslationDictionary = {
       security: 'Sécurité',
       preferences: 'Préférences',
       help: 'Aide et mentions légales',
-      danger: 'Zone de danger',
+      danger: 'Gestion du compte',
     },
     profileSection: {
       title: 'Mon profil',
@@ -527,7 +527,7 @@ export const fr: TranslationDictionary = {
       ],
     },
     dangerSection: {
-      title: 'Zone de danger',
+      title: 'Gestion du compte',
       subtitle: 'Actions permanentes et irréversibles.',
       deleteTitle: 'Supprimer définitivement mon compte',
       deleteDesc: 'Supprime votre profil, préférences et toute entreprise dont vous êtes le seul membre.',
@@ -1043,7 +1043,7 @@ export const fr: TranslationDictionary = {
       },
       {
         heading: '4. Suppression de compte',
-        body: 'Supprimez votre compte depuis Votre compte → Zone de danger (après transfert de propriété si vous avez une équipe).',
+        body: 'Supprimez votre compte depuis Votre compte → Gestion du compte (après transfert de propriété si vous avez une équipe).',
       },
     ],
   },
