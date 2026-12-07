@@ -344,7 +344,7 @@ export const en: TranslationDictionary = {
       security: 'Security',
       preferences: 'Preferences',
       help: 'Help & legal',
-      danger: 'Danger zone',
+      danger: 'Account management',
     },
     profileSection: {
       title: 'My profile',
@@ -527,7 +527,7 @@ export const en: TranslationDictionary = {
       ],
     },
     dangerSection: {
-      title: 'Danger zone',
+      title: 'Account management',
       subtitle: 'Permanent and irreversible actions on your account.',
       deleteTitle: 'Permanently delete my account',
       deleteDesc: 'Deletes your login profile, preferences, and any business where you are the sole member. This action cannot be undone.',
@@ -1043,7 +1043,7 @@ export const en: TranslationDictionary = {
       },
       {
         heading: '4. Account Deletion & Rights',
-        body: 'You can update your details or permanently delete your account directly from Your account → Danger zone (transferring ownership first if you manage a shared business).',
+        body: 'You can update your details or permanently delete your account directly from Your account → Account management (transferring ownership first if you manage a shared business).',
       },
     ],
   },
