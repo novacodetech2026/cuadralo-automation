@@ -11,18 +11,16 @@ const spanish = {
       {heading:'Responsabilidad de los registros',body:'Cada comercio es responsable de verificar que los datos que registra en Cuadralo sean correctos y estén actualizados.',bullets:['Precios y cantidades disponibles en inventario.','Impuestos locales aplicables y comprobantes emitidos.','Roles y permisos asignados a los miembros del equipo.'],after:'Por ejemplo, si gestionas varios establecimientos, debes comprobar que los precios y las existencias registrados correspondan a sus operaciones.'},
       {heading:'Uso aceptable y seguridad',body:'Utiliza Cuadralo respetando los controles de acceso y la información de otros comercios. No está permitido:',bullets:['Intentar acceder a información de negocios para los que no tienes autorización.','Eludir o manipular los controles de acceso.','Utilizar automatizaciones abusivas contra el servicio.']},
       {heading:'Disponibilidad y soporte',body:'Trabajamos para mantener el servicio disponible de forma continua. Los análisis y las sugerencias generados con inteligencia artificial tienen carácter orientativo y requieren que el usuario los valide antes de aplicarlos a sus operaciones.'}
-    ],
-    pending:['[PENDIENTE: pagos, prueba gratuita, renovación, cancelación y reembolsos.]','[PENDIENTE: propiedad intelectual, suspensión y cierre del servicio, responsabilidades y límites.]','[PENDIENTE: cambios a los términos, notificación y fecha de entrada en vigor.]','[PENDIENTE: ley aplicable y resolución de controversias.]']
+    ]
   },
   privacy: {
     summary:['Guardamos datos de tu cuenta y de las operaciones de tu negocio.','Aplicamos controles de acceso por negocio y por rol.','La IA utiliza información autorizada para responder tus consultas.','Puedes actualizar tus datos o solicitar la eliminación de tu cuenta.'],
     sections:[
       {heading:'Datos que recopilamos',body:'Cuadralo almacena información de tu cuenta y de tu actividad comercial.',subheading:'Qué datos recopilamos',bullets:['Cuenta: nombre, correo electrónico, fotografía y preferencias.','Negocio: datos comerciales y catálogo de productos.','Operaciones: movimientos de inventario, ventas y gastos.']},
       {heading:'Aislamiento y protección',body:'La información comercial se almacena de forma separada por negocio. Utilizamos políticas de seguridad a nivel de fila (RLS) de Supabase y controles por rol para limitar el acceso a los datos según los permisos asignados.'},
-      {heading:'Inteligencia artificial y archivos',body:'Cuando utilizas Cuadralo AI o el asistente de ayuda, se envían los fragmentos de información y las métricas autorizadas que son necesarios para responder a tu consulta.',after:'El tratamiento específico de archivos adjuntos y la intervención de proveedores externos requieren información adicional en esta política.'},
+      {heading:'Inteligencia artificial y archivos',body:'Cuando utilizas Cuadralo AI o el asistente de ayuda, se envían los fragmentos de información y las métricas autorizadas que son necesarios para responder a tu consulta.'},
       {heading:'Eliminación y derechos',body:'Puedes actualizar tus datos o eliminar tu cuenta desde Tu cuenta → Administración de cuenta.',after:'Si administras un equipo compartido, debes transferir previamente la propiedad del negocio antes de eliminar tu cuenta.'}
-    ],
-    pending:['[PENDIENTE: finalidades del tratamiento, bases legales y categorías de destinatarios.]','[PENDIENTE: proveedores de IA, archivos, pagos, transferencias internacionales y con quién se comparten o no los datos.]','[PENDIENTE: retención, copias de seguridad, eliminación definitiva y procedimiento para ejercer derechos.]','[PENDIENTE: cookies, analítica, cambios de política y notificación.]']
+    ]
   }
 };
 type Section = {heading:string;body:string;subheading?:string;bullets?:string[];after?:string};
@@ -81,7 +79,6 @@ export function LegalScreen({ kind }: { kind: 'terms' | 'privacy' }) {
                 {s.after&&<p className={`mt-4 text-[15px] leading-relaxed ${muted}`}>{s.after}</p>}
               </section>;
             })}
-            {es&&<aside className={`rounded-xl border border-dashed p-5 border-[#BFDBFE] bg-[#F5F9FF] text-[#334155]`}><h2 className="font-semibold">Secciones propuestas · revisión pendiente</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm">{doc.pending.map(item=><li key={item}>{item}</li>)}</ul></aside>}
             <section className={`flex items-start gap-4 rounded-2xl border p-6 ${card}`}><Mail className={`h-6 w-6 shrink-0 ${accent}`}/><div className="min-w-0"><h2 className="text-lg font-semibold">{es?'¿Tienes dudas? Escríbenos':'Questions? Contact us'}</h2><p className={`mt-2 text-sm ${muted}`}>{t('legal.supportNotice').replace(/novacodetechllc@gmail\.com/gi, 'info@novacodetech.com')}</p><a href="mailto:info@novacodetech.com" className={`mt-2 block break-all text-sm font-semibold ${accent} ${link}`}>info@novacodetech.com</a></div></section>
           </article>
         </div>
