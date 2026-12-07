@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
-  ArrowLeftRight,
   Building2,
   CheckCircle2,
   Crown,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -28,11 +26,8 @@ interface SubscriptionStatusCardProps {
   isLegacyMigration: boolean;
   isReadOnly: boolean;
   isOwner: boolean;
-  isLoading: boolean;
   locale: string;
-  onRefresh: () => void;
   onScrollToPlans: () => void;
-  onComparePlans: () => void;
 }
 
 export function SubscriptionStatusCard({
@@ -42,11 +37,8 @@ export function SubscriptionStatusCard({
   isLegacyMigration,
   isReadOnly,
   isOwner,
-  isLoading,
   locale,
-  onRefresh,
   onScrollToPlans,
-  onComparePlans,
 }: SubscriptionStatusCardProps) {
   const { t } = useTranslation();
 
@@ -75,8 +67,6 @@ export function SubscriptionStatusCard({
   const planDisplayName =
     subscription?.planName ?? currentPlan?.name ?? t('subscription.noPlanSelected');
 
-  const secondaryBtnCls =
-    'inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#E5E7EB] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] disabled:opacity-50';
   const primaryBtnCls =
     'inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:opacity-50';
 
@@ -249,30 +239,8 @@ export function SubscriptionStatusCard({
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={onRefresh}
-            className={secondaryBtnCls}
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 shrink-0 ${isLoading ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span>{t('subscription.refreshBtn')}</span>
-          </button>
-
           {isOwner && (
             <>
-              <button
-                type="button"
-                onClick={onComparePlans}
-                className={secondaryBtnCls}
-              >
-                <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('subscription.comparePlansBtn')}</span>
-              </button>
-
               <button
                 type="button"
                 onClick={onScrollToPlans}
