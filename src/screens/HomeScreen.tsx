@@ -336,6 +336,7 @@ export function HomeScreen() {
   const { t } = useTranslation();
   const {
     isLoading,
+    dataLoadError,
     currentBusiness,
     canViewFinancials,
     userLanguage,
@@ -693,7 +694,7 @@ export function HomeScreen() {
           {/* 1. Financial KPIs: strict 2x2 on mobile/tablet/1024px, 1x4 on desktop xl */}
           {isLoading ? (
             <LoadingState variant="card" />
-          ) : canViewFinancials ? (
+          ) : dataLoadError ? null : canViewFinancials ? (
             <section
               aria-label={t('reports.title')}
               className="order-1 grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4"
@@ -884,7 +885,7 @@ export function HomeScreen() {
           </section>
 
           {/* 3. Business Performance Chart */}
-          {canViewFinancials && !isLoading && (
+          {canViewFinancials && !isLoading && !dataLoadError && (
             <div className="order-3">
               <RevenueExpensesChart points={chartSeries} compact={compact} />
             </div>
@@ -1034,7 +1035,7 @@ export function HomeScreen() {
           </section>
 
           {/* 5 (mobile) / 4 (desktop): Complementary Cards (Top Products & Payment Methods) */}
-          {canViewFinancials && !isLoading && (
+          {canViewFinancials && !isLoading && !dataLoadError && (
             <div className="order-5 lg:order-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
               {/* Top Products (first on mobile, second on md+ tablet/desktop) */}
               <section
