@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Lock, Plus, Receipt } from 'lucide-react';
+import { ChevronDown, Lock, Plus, Receipt } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ExpenseRow, PrimaryButton } from '../components/ui';
 import { useCuadralo } from '../store/CuadraloContext';
@@ -109,18 +109,21 @@ export function ExpensesScreen() {
 
         <label className="flex flex-col gap-1 text-xs text-[#667085]">
           {t('expenses.categoryLabel')}
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="min-h-11 rounded-xl border border-[#E7E9ED] bg-white px-3 text-sm text-[#17191C]"
-          >
-            <option value="">{t('expenses.allCategories')}</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {getExpenseCategoryMeta(c).label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="min-h-11 rounded-xl border border-[#E7E9ED] bg-white w-full appearance-none pl-3 pr-11 text-sm text-[#17191C]"
+            >
+              <option value="">{t('expenses.allCategories')}</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {getExpenseCategoryMeta(c).label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]" aria-hidden="true" />
+          </div>
         </label>
       </div>
 
