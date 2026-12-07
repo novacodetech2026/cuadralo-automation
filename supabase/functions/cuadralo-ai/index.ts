@@ -388,6 +388,18 @@ function extractImportRowsFromSheets(
       'precio',
       'price',
       'precioventa',
+      'preciodeventa',
+      'preciodeventadop',
+      'precioventadop',
+      'saleprice',
+      'sellingprice',
+      'precovenda',
+      'precodevenda',
+      'prixdevente',
+      'prezzodivendita',
+      'verkaufspreis',
+      'verkoopprijs',
+      'privant',
       'preciounitario',
       'unitprice',
       'pvp',
@@ -869,13 +881,13 @@ async function loadImportJobPreview(
       .maybeSingle(),
     db
       .from('ai_import_rows')
-      .select('row_index, name, barcode, price, quantity, matched_product_id, status, errors')
+      .select('row_number, name, barcode, price, quantity, matched_product_id, errors')
       .eq('job_id', jobId)
-      .order('row_index', { ascending: true })
-      .limit(100),
+      .order('row_number', { ascending: true })
+      .limit(2000),
   ]);
 
-  if (jobRes.error || !jobRes.data) return null;
+  if (jobRes.error || !jobRes.data || rowsRes.error) return null;
   const job = jobRes.data as {
     id: string;
     status: 'staged' | 'confirmed' | 'cancelled' | 'expired';
@@ -888,13 +900,13 @@ async function loadImportJobPreview(
       : job.status;
 
   const previewRows: AIImportRowPreview[] = (rowsRes.data || []).map((r: any) => ({
-    rowIndex: Number(r.row_index),
+    rowIndex: Number(r.row_number),
     name: String(r.name ?? ''),
     barcode: r.barcode ? String(r.barcode) : null,
     price: r.price !== null && r.price !== undefined ? Number(r.price) : null,
     quantity: r.quantity !== null && r.quantity !== undefined ? Number(r.quantity) : null,
     matchedProductId: r.matched_product_id ? String(r.matched_product_id) : null,
-    status: String(r.status ?? 'pending'),
+    status: Array.isArray(r.errors) && r.errors.length ? 'invalid' : 'pending',
     errors: Array.isArray(r.errors) ? r.errors.map(String) : [],
   }));
 
@@ -3324,7 +3336,7 @@ Deno.serve(async (req) => {
         'stage_inventory_import_for_user',
         {
           p_business: businessId,
-          p_conversation: cid,
+          p_conversation: body.importSource === 'manual' ? null : cid,
           p_hash: hash,
           p_mode: body.importMode,
           p_rows: candidateImportRows,
@@ -3335,6 +3347,10 @@ Deno.serve(async (req) => {
       }
       const preview = await loadImportJobPreview(db, String(stagedJobId), candidateFileName);
       if (!preview) return reply(503, { error: tAi(lang, 'error.generic') });
+      if (!preview.summary.total) return reply(422, { error: tAi(lang, 'error.importEmpty') });
+      if (body.importSource === 'manual') {
+        return reply(200, { available: true, importJob: preview });
+      }
 
       const msgText =
         preview.summary.invalid > 0
