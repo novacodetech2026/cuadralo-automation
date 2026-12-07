@@ -342,7 +342,7 @@ export const es = {
       security: 'Seguridad',
       preferences: 'Preferencias',
       help: 'Ayuda y legal',
-      danger: 'Zona de peligro',
+      danger: 'Administración de cuenta',
     },
     profileSection: {
       title: 'Mi perfil',
@@ -525,7 +525,7 @@ export const es = {
       ],
     },
     dangerSection: {
-      title: 'Zona de peligro',
+      title: 'Administración de cuenta',
       subtitle: 'Acciones permanentes e irreversibles sobre tu cuenta.',
       deleteTitle: 'Eliminar mi cuenta permanentemente',
       deleteDesc: 'Se eliminarán tu perfil de acceso, tus preferencias y cualquier negocio donde seas el único miembro. Esta acción no se puede deshacer.',
@@ -1041,7 +1041,7 @@ export const es = {
       },
       {
         heading: '4. Eliminación y derechos',
-        body: 'Puedes actualizar tus datos o eliminar tu cuenta directamente desde Tu cuenta → Zona de peligro (transfiriendo previamente la propiedad si administras un equipo compartido).',
+        body: 'Puedes actualizar tus datos o eliminar tu cuenta directamente desde Tu cuenta → Administración de cuenta (transfiriendo previamente la propiedad si administras un equipo compartido).',
       },
     ],
   },
