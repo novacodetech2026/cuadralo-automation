@@ -14,6 +14,9 @@ import { useCuadralo } from '../store/CuadraloContext';
 import type { InventoryFilter } from '../types/cuadralo';
 import { formatCurrency } from '../utils/format';
 
+const isLowStock = (product: { stock: number; minStock: number }) => product.stock > 0 && product.stock <= product.minStock;
+const isOutOfStock = (product: { stock: number }) => product.stock === 0;
+
 export function InventoryScreen() {
   const { t } = useTranslation();
   const {
@@ -40,10 +43,12 @@ export function InventoryScreen() {
 
   const metrics = useMemo(() => {
     let lowStockCount = 0;
+    let outOfStockCount = 0;
     let totalValue = 0;
 
     for (const product of products) {
-      if (product.stock <= product.minStock) {
+      if (isOutOfStock(product)) outOfStockCount += 1;
+      if (isLowStock(product)) {
         lowStockCount += 1;
       }
       totalValue += product.price * product.stock;
@@ -52,6 +57,7 @@ export function InventoryScreen() {
     return {
       totalProducts: products.length,
       lowStockCount,
+      outOfStockCount,
       totalValue,
     };
   }, [products]);
@@ -61,11 +67,11 @@ export function InventoryScreen() {
 
     return products.filter((product) => {
       if (inventoryFilter === 'low_stock') {
-        if (!(product.stock > 0 && product.stock <= product.minStock)) return false;
+        if (!isLowStock(product)) return false;
       } else if (inventoryFilter === 'out_of_stock') {
-        if (product.stock !== 0) return false;
+        if (!isOutOfStock(product)) return false;
       } else if (inventoryFilter === 'attention') {
-        if (product.stock > product.minStock) return false;
+        if (!isLowStock(product) && !isOutOfStock(product)) return false;
       }
 
       if (!query) return true;
@@ -138,18 +144,18 @@ export function InventoryScreen() {
           <section
             aria-label={t('dashboard.inventorySummaryTitle')}
             className={`grid overflow-hidden rounded-[14px] border border-[#E7E9ED] bg-white divide-x divide-[#F0F2F5] ${
-              canViewFinancials ? 'grid-cols-3' : 'grid-cols-2'
+              canViewFinancials ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
             }`}
           >
-            <div className="px-3.5 py-3.5 sm:px-5">
+            <button type="button" onClick={() => { setSearchQuery(''); setInventoryFilter('all'); }} className="px-3.5 py-3.5 sm:px-5 text-left hover:bg-[#F7F8FA]">
               <p className="text-[12px] font-medium text-[#667085]">
                 {t('dashboard.inventoryTotal')}
               </p>
               <p className="mt-0.5 text-[18px] sm:text-[20px] font-bold text-[#17191C] tabular-nums">
                 {metrics.totalProducts}
               </p>
-            </div>
-            <div className="px-3.5 py-3.5 sm:px-5">
+            </button>
+            <button type="button" onClick={() => { setSearchQuery(''); setInventoryFilter('low_stock'); }} className="px-3.5 py-3.5 sm:px-5 text-left hover:bg-[#F7F8FA]">
               <p className="text-[12px] font-medium text-[#667085]">
                 {t('dashboard.inventoryLow')}
               </p>
@@ -160,7 +166,11 @@ export function InventoryScreen() {
               >
                 {metrics.lowStockCount}
               </p>
-            </div>
+            </button>
+            <button type="button" onClick={() => { setSearchQuery(''); setInventoryFilter('out_of_stock'); }} className="px-3.5 py-3.5 sm:px-5 text-left hover:bg-[#F7F8FA]">
+              <p className="text-[12px] font-medium text-[#667085]">{t('inventory.filterOut')}</p>
+              <p className={`mt-0.5 text-[18px] sm:text-[20px] font-bold tabular-nums ${metrics.outOfStockCount ? 'text-red-700' : 'text-[#17191C]'}`}>{metrics.outOfStockCount}</p>
+            </button>
             {canViewFinancials && (
               <div className="min-w-0 px-3.5 py-3.5 sm:px-5">
                 <p className="truncate text-[12px] font-medium text-[#667085]">
