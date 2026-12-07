@@ -247,7 +247,7 @@ export function ProfileScreen() {
     setCatSubscription(notificationPreferences.subscription);
   }, [notificationPreferences]);
 
-  // 8. Zona de peligro state
+  // 8. Account management state
   const [deletionEligibility, setDeletionEligibility] =
     useState<AccountDeletionEligibility | null>(null);
   const [isLoadingEligibility, setIsLoadingEligibility] = useState(false);
@@ -319,7 +319,7 @@ export function ProfileScreen() {
       category: t('account.categories.support'),
       items: [
         { id: 'help', label: t('account.sections.help'), icon: HelpCircle },
-        { id: 'danger', label: t('account.sections.danger'), icon: Trash2 },
+        { id: 'danger', label: t('account.sections.danger'), icon: Settings },
       ],
     },
   ];
@@ -690,7 +690,6 @@ export function ProfileScreen() {
         {allNavItems.map((item) => {
           const Icon = item.icon;
           const active = activeSection === item.id;
-          const isDanger = item.id === 'danger';
           return (
             <button
               key={item.id}
@@ -700,13 +699,7 @@ export function ProfileScreen() {
                 setStatusBanner(null);
               }}
               className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-3 py-2 text-[13px] font-medium transition-colors cursor-pointer ${
-                active
-                  ? isDanger
-                    ? 'bg-[#FEF2F2] text-[#B42328]'
-                    : 'bg-[#EAF3FF] text-[#1D64D8]'
-                  : isDanger
-                    ? 'text-[#B42328] hover:bg-[#FEF2F2]/60'
-                    : 'text-[#526075] hover:bg-white'
+                active ? 'bg-[#EAF3FF] text-[#1D64D8]' : 'text-[#526075] hover:bg-white'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -729,7 +722,6 @@ export function ProfileScreen() {
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const active = activeSection === item.id;
-                  const isDanger = item.id === 'danger';
                   return (
                     <button
                       key={item.id}
@@ -739,13 +731,7 @@ export function ProfileScreen() {
                         setStatusBanner(null);
                       }}
                       className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer ${
-                        active
-                          ? isDanger
-                            ? 'bg-[#FEF2F2] text-[#B42328] font-semibold'
-                            : 'bg-[#EAF3FF] text-[#1D64D8] font-semibold'
-                          : isDanger
-                            ? 'text-[#B42328] hover:bg-[#FEF2F2]/70'
-                            : 'text-[#526075] hover:bg-[#F7F8FA] hover:text-[#17191C]'
+                        active ? 'bg-[#EAF3FF] text-[#1D64D8] font-semibold' : 'text-[#526075] hover:bg-[#F7F8FA] hover:text-[#17191C]'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -2089,15 +2075,15 @@ export function ProfileScreen() {
             </div>
           )}
 
-          {/* 8. ZONA DE PELIGRO */}
+          {/* 8. ACCOUNT MANAGEMENT */}
           {activeSection === 'danger' && (
-            <section className="rounded-[16px] border border-[#E5484D]/35 bg-white p-5 sm:p-6 space-y-4">
+            <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-5 sm:p-6 space-y-4">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#FEF2F2] text-[#B42328]">
-                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#EAF3FF] text-[#1D64D8]">
+                  <Settings className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="text-[17px] font-semibold text-[#B42328]">
+                  <h2 className="text-[17px] font-semibold text-[#17191C]">
                     {t('account.dangerSection.title')}
                   </h2>
                   <p className="mt-0.5 text-[13px] text-[#667085]">
