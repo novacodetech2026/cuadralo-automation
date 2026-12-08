@@ -156,6 +156,10 @@ export function translateSupabaseError(
     return i18n.t('errors.emptyCart');
   }
 
+  if (msg.includes('INVALID_QUANTITY_PRECISION')) {
+    return i18n.t('errors.invalidQuantityPrecision');
+  }
+
   if (msg.includes('INVALID_QUANTITY')) {
     return i18n.t('errors.invalidQuantity');
   }

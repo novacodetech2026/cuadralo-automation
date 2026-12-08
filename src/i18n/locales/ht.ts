@@ -662,8 +662,10 @@ export const ht: TranslationDictionary = {
     errors: {
       missingName: 'Antre non pwodwi a.',
       invalidPrice: 'Antre yon pri ki valab (≥ 0).',
-      invalidStock: 'Antre yon stòk ki valab (nonm antye ≥ 0).',
-      invalidQuantity: 'Antre yon kantite antye ki pi gran pase 0.',
+      invalidStock: 'Antre yon stòk ki valab (nonm ≥ 0, jiska 3 desimal).',
+      invalidQuantity: 'Antre yon kantite ki pi gran pase 0 (jiska 3 desimal).',
+      invalidQuantityPrecision: 'Sèvi ak 3 desimal maksimòm (pa egzanp 1.5 oswa 0.125).',
+      ambiguousQuantity: 'Mwen pa konnen si {{v}} itilize desimal oswa separatè milye. Ekri 1.25 oswa 1250.',
       notEnoughStock: 'Pa gen ase stòk disponib.',
     },
     deleteProduct: {
@@ -1064,6 +1066,7 @@ export const ht: TranslationDictionary = {
     productNotFound: 'Pwodwi a pa disponib ankò.',
     emptyCart: 'Ajoute omwen yon pwodwi anvan ou peye.',
     invalidQuantity: 'Antre yon kantite ki pi gran pase 0.',
+    invalidQuantityPrecision: 'Sèvi ak 3 desimal maksimòm (pa egzanp 1.5 oswa 0.125).',
     authRequired: 'Sesyon ou ekspire. Rekonekte.',
     forbiddenBusiness: 'Ou pa gen pèmisyon pou biznis sa a.',
     businessNotFound: 'Nou pa jwenn biznis la.',

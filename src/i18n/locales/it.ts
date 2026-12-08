@@ -662,8 +662,10 @@ export const it: TranslationDictionary = {
     errors: {
       missingName: 'Inserisci il nome del prodotto.',
       invalidPrice: 'Inserisci un prezzo valido (≥ 0).',
-      invalidStock: 'Inserisci uno stock valido (intero ≥ 0).',
-      invalidQuantity: 'Inserisci una quantità intera > 0.',
+      invalidStock: 'Inserisci uno stock valido (numero ≥ 0, fino a 3 decimali).',
+      invalidQuantity: 'Inserisci una quantità > 0 (fino a 3 decimali).',
+      invalidQuantityPrecision: 'Usa al massimo 3 decimali (ad esempio 1.5 o 0.125).',
+      ambiguousQuantity: 'Non so se {{v}} usa decimali o separatore delle migliaia. Scrivi 1.25 o 1250.',
       notEnoughStock: 'Stock insufficiente per questo scarico.',
     },
     deleteProduct: {
@@ -1064,6 +1066,7 @@ export const it: TranslationDictionary = {
     productNotFound: 'Prodotto non più disponibile.',
     emptyCart: 'Aggiungi almeno un prodotto prima di incassare.',
     invalidQuantity: 'Inserisci una quantità valida > 0.',
+    invalidQuantityPrecision: 'Usa al massimo 3 decimali (ad esempio 1.5 o 0.125).',
     authRequired: 'Sessione scaduta. Accedi nuovamente.',
     forbiddenBusiness: 'Permesso negato per questa attività.',
     businessNotFound: 'Attività non trovata.',

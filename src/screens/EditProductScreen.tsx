@@ -19,6 +19,7 @@ import {
 } from '../components/ui';
 import { storageService } from '../services/storageService';
 import { useCuadralo } from '../store/CuadraloContext';
+import { formatQuantity, parseQuantityInput, quantityOrZero } from '../utils/quantity';
 
 interface EditErrors {
   name?: string;
@@ -158,9 +159,14 @@ export function EditProductScreen() {
       nextErrors.price = t('inventory.errors.invalidPrice');
     }
 
-    const parsedMinStock = Number(minStock);
-    if (minStock.trim() === '' || !Number.isSafeInteger(parsedMinStock) || parsedMinStock < 0) {
-      nextErrors.minStock = t('inventory.errors.invalidStock');
+    const parsedMinStock = parseQuantityInput(minStock);
+    if (!parsedMinStock.ok) {
+      nextErrors.minStock =
+        parsedMinStock.reason === 'precision'
+          ? t('inventory.errors.invalidQuantityPrecision')
+          : parsedMinStock.reason === 'ambiguous'
+            ? t('inventory.errors.ambiguousQuantity', { v: minStock.trim() })
+            : t('inventory.errors.invalidStock');
     }
 
     return nextErrors;
@@ -183,7 +189,7 @@ export function EditProductScreen() {
       await updateProduct(product.id, {
         name: name.trim(),
         price: Number(price),
-        minStock: Number(minStock),
+        minStock: quantityOrZero(minStock),
         unit: unit.trim() || undefined,
         category: category.trim() || undefined,
         barcode: barcode.trim() || undefined,
@@ -389,10 +395,9 @@ export function EditProductScreen() {
               </label>
               <input
                 id="edit-product-min-stock"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 value={minStock}
                 onChange={(e) => {
                   setMinStock(e.target.value);
@@ -467,7 +472,7 @@ export function EditProductScreen() {
           <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#F7F8FA] px-3.5 py-2.5 text-[13px] text-[#667085]">
             <span>
               {t('inventory.currentStock')}:{' '}
-              <strong className="text-[#17191C] tabular-nums">{product.stock}</strong>
+              <strong className="text-[#17191C] tabular-nums">{formatQuantity(product.stock)}</strong>
             </span>
             <button
               type="button"

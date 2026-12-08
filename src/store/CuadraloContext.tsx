@@ -96,6 +96,7 @@ import {
   getDateKeyInTimezone,
 } from '../utils/format';
 import { addDaysToDateKey, buildAIQueryContext, isActiveSale } from '../utils/reports';
+import { isValidQuantity, roundMoney, roundQuantity } from '../utils/quantity';
 import {
   hasFeatureEntitlement,
   isReadOnlySubscription,
@@ -297,6 +298,7 @@ interface CuadraloContextValue {
   addToCart: (product: Product) => void;
   incrementCartItem: (productId: string) => void;
   decrementCartItem: (productId: string) => void;
+  setCartItemQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
   isSubmittingSale: boolean;
   lastCompletedSale: Sale | null;
@@ -2162,7 +2164,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         return { ok: false, errorMessage: i18n.t('errors.productNotFound') };
       }
 
-      if (!Number.isInteger(input.quantity) || input.quantity <= 0) {
+      if (!isValidQuantity(input.quantity)) {
         return {
           ok: false,
           errorMessage: i18n.t('inventory.errors.invalidQuantity'),
@@ -2516,7 +2518,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
             item.productId === liveProduct.id
               ? {
                   ...item,
-                  quantity: item.quantity + 1,
+                  quantity: Math.min(liveProduct.stock, roundQuantity(item.quantity + 1)),
                   availableStock: liveProduct.stock,
                 }
               : item
@@ -2551,7 +2553,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
           if (item.quantity >= liveProduct.stock) return item;
           return {
             ...item,
-            quantity: item.quantity + 1,
+            quantity: Math.min(liveProduct.stock, roundQuantity(item.quantity + 1)),
             availableStock: liveProduct.stock,
           };
         })
@@ -2565,24 +2567,44 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       prev
         .map((item) =>
           item.productId === productId
-            ? { ...item, quantity: item.quantity - 1 }
+            ? { ...item, quantity: roundQuantity(item.quantity - 1) }
             : item
         )
         .filter((item) => item.quantity > 0)
     );
   }, []);
 
+  // Sets an exact (possibly decimal, up to 3 decimals) quantity, never above live stock.
+  const setCartItemQuantity = useCallback(
+    (productId: string, quantity: number) => {
+      const liveProduct = products.find((p) => p.id === productId);
+      if (!liveProduct || !isValidQuantity(quantity)) return;
+      setCart((prev) =>
+        prev.map((item) =>
+          item.productId === productId
+            ? {
+                ...item,
+                quantity: Math.min(liveProduct.stock, quantity),
+                availableStock: liveProduct.stock,
+              }
+            : item
+        )
+      );
+    },
+    [products]
+  );
+
   const clearCart = useCallback(() => {
     setCart([]);
   }, []);
 
   const cartItemCount = useMemo(
-    () => cart.reduce((acc, item) => acc + item.quantity, 0),
+    () => roundQuantity(cart.reduce((acc, item) => acc + item.quantity, 0)),
     [cart]
   );
 
   const cartSubtotal = useMemo(
-    () => cart.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0),
+    () => roundMoney(cart.reduce((acc, item) => acc + roundMoney(item.unitPrice * item.quantity), 0)),
     [cart]
   );
 
@@ -2612,7 +2634,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       }
 
       for (const item of cart) {
-        if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+        if (!isValidQuantity(item.quantity)) {
           return {
             ok: false,
             errorMessage: i18n.t('errors.invalidQuantity'),
@@ -2674,7 +2696,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
               if (!sold) return product;
               return {
                 ...product,
-                stock: Math.max(0, product.stock - sold.quantity),
+                stock: Math.max(0, roundQuantity(product.stock - sold.quantity)),
               };
             })
           );
@@ -3695,6 +3717,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       addToCart,
       incrementCartItem,
       decrementCartItem,
+      setCartItemQuantity,
       clearCart,
       isSubmittingSale,
       lastCompletedSale,
@@ -3838,6 +3861,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       addToCart,
       incrementCartItem,
       decrementCartItem,
+      setCartItemQuantity,
       clearCart,
       isSubmittingSale,
       lastCompletedSale,

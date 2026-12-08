@@ -28,6 +28,7 @@ import {
   getDateKeyInTimezone,
 } from '../../utils/format';
 import { PrimaryButton, ProductImage, SecondaryButton } from '../ui';
+import { formatQuantity, parseQuantityInput, roundMoney, roundQuantity } from '../../utils/quantity';
 
 const PAYMENT_METHODS: PaymentMethod[] = ['Efectivo', 'Transferencia', 'Tarjeta'];
 
@@ -47,6 +48,7 @@ interface EditLineItem {
   productName: string;
   imageUrl?: string | null;
   quantity: number;
+  quantityText: string;
   unitPriceText: string;
 }
 
@@ -458,7 +460,7 @@ export function SalesHistorySection() {
                           <div className="min-w-0">
                             <p className="truncate font-medium text-[#17191C]">
                               {firstItem
-                                ? `${firstItem.productName} ×${firstItem.quantity}`
+                                ? `${firstItem.productName} ×${formatQuantity(firstItem.quantity)}`
                                 : `${sale.itemCount} ${t('common.units')}`}
                               {extraItemsCount > 0 ? ` +${extraItemsCount}` : ''}
                             </p>
@@ -632,7 +634,7 @@ export function SalesHistorySection() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-medium text-[#17191C]">
                         {sale.items
-                          .map((i) => `${i.productName} ×${i.quantity}`)
+                          .map((i) => `${i.productName} ×${formatQuantity(i.quantity)}`)
                           .join(', ')}
                       </p>
                       <p className="text-[11.5px] text-[#667085]">
@@ -873,7 +875,7 @@ function SaleDetailModal({
                         {item.productName}
                       </p>
                       <p className="text-[12px] text-[#667085] tabular-nums">
-                        {item.quantity} × {formatCurrency(item.unitPrice)}
+                        {formatQuantity(item.quantity)} × {formatCurrency(item.unitPrice)}
                       </p>
                     </div>
                   </div>
@@ -974,7 +976,7 @@ function EditSaleModal({
   const originalQtyByProductId = useMemo(() => {
     const map = new Map<string, number>();
     for (const item of sale.items) {
-      map.set(item.productId, (map.get(item.productId) ?? 0) + item.quantity);
+      map.set(item.productId, roundQuantity((map.get(item.productId) ?? 0) + item.quantity));
     }
     return map;
   }, [sale.items]);
@@ -985,6 +987,7 @@ function EditSaleModal({
       productName: item.productName,
       imageUrl: item.imageUrl ?? productById.get(item.productId)?.imageUrl ?? null,
       quantity: item.quantity,
+      quantityText: String(item.quantity),
       unitPriceText: String(item.unitPrice),
     }))
   );
@@ -1015,14 +1018,14 @@ function EditSaleModal({
     return items.reduce((sum, item) => {
       const price = Number(item.unitPriceText);
       const safePrice = Number.isFinite(price) && price >= 0 ? price : 0;
-      return sum + item.quantity * safePrice;
+      return sum + roundMoney(item.quantity * safePrice);
     }, 0);
   }, [items]);
 
   const parsedDiscount = Number(discountText);
   const safeDiscount =
     Number.isFinite(parsedDiscount) && parsedDiscount >= 0 ? parsedDiscount : 0;
-  const computedTotal = Math.max(0, Number((subtotal - safeDiscount).toFixed(2)));
+  const computedTotal = Math.max(0, roundMoney((subtotal - safeDiscount)));
 
   const handleAddProduct = () => {
     if (!selectedAddProductId) return;
@@ -1035,6 +1038,7 @@ function EditSaleModal({
         productName: product.name,
         imageUrl: product.imageUrl ?? null,
         quantity: 1,
+        quantityText: '1',
         unitPriceText: String(product.price),
       },
     ]);
@@ -1053,10 +1057,17 @@ function EditSaleModal({
 
     const normalizedItems = [];
     for (const item of items) {
-      const qty = Math.trunc(Number(item.quantity));
+      const qtyParse = parseQuantityInput(item.quantityText);
+      const qty = qtyParse.ok ? qtyParse.value : 0;
       const price = Number(item.unitPriceText);
-      if (!Number.isInteger(qty) || qty <= 0) {
-        setErrorMsg(t('errors.invalidQuantity'));
+      if (!qtyParse.ok || qty <= 0) {
+        setErrorMsg(
+          !qtyParse.ok && qtyParse.reason === 'precision'
+            ? t('errors.invalidQuantityPrecision')
+            : !qtyParse.ok && qtyParse.reason === 'ambiguous'
+              ? t('inventory.errors.ambiguousQuantity', { v: item.quantityText.trim() })
+              : t('errors.invalidQuantity')
+        );
         return;
       }
       if (!Number.isFinite(price) || price < 0) {
@@ -1066,7 +1077,7 @@ function EditSaleModal({
       normalizedItems.push({
         productId: item.productId,
         quantity: qty,
-        unitPrice: Number(price.toFixed(2)),
+        unitPrice: roundMoney(price),
       });
     }
 
@@ -1083,7 +1094,7 @@ function EditSaleModal({
         saleId: sale.id,
         paymentMethod,
         items: normalizedItems,
-        discount: Number(parsedDiscount.toFixed(2)),
+        discount: roundMoney(parsedDiscount),
         notes: notes.trim() || undefined,
         reason: reason.trim() || undefined,
       });
@@ -1151,9 +1162,10 @@ function EditSaleModal({
                 (catalogProduct?.stock ?? 0) +
                 (originalQtyByProductId.get(item.productId) ?? 0);
               const unitPriceNum = Number(item.unitPriceText);
-              const lineTotal =
+              const lineTotal = roundMoney(
                 item.quantity *
-                (Number.isFinite(unitPriceNum) && unitPriceNum >= 0 ? unitPriceNum : 0);
+                  (Number.isFinite(unitPriceNum) && unitPriceNum >= 0 ? unitPriceNum : 0)
+              );
 
               return (
                 <div
@@ -1198,16 +1210,23 @@ function EditSaleModal({
                         {t('inventory.quantityLabel')}
                       </label>
                       <input
-                        type="number"
-                        min={1}
-                        max={Math.max(1, maxAllowed)}
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
                         required
-                        value={item.quantity}
+                        value={item.quantityText}
                         onChange={(e) => {
-                          const next = Math.max(1, Math.trunc(Number(e.target.value) || 1));
+                          const text = e.target.value;
+                          const parsed = parseQuantityInput(text);
                           setItems((prev) =>
                             prev.map((row, rIdx) =>
-                              rIdx === idx ? { ...row, quantity: next } : row
+                              rIdx === idx
+                                ? {
+                                    ...row,
+                                    quantityText: text,
+                                    quantity: parsed.ok && parsed.value > 0 ? parsed.value : row.quantity,
+                                  }
+                                : row
                             )
                           );
                         }}
@@ -1268,7 +1287,7 @@ function EditSaleModal({
                   </option>
                   {availableProductsToAdd.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} — {formatCurrency(p.price)} ({p.stock} {t('common.units')})
+                      {p.name} — {formatCurrency(p.price)} ({formatQuantity(p.stock)} {t('common.units')})
                     </option>
                   ))}
                 </select>
@@ -1517,7 +1536,7 @@ function VoidSaleModal({
                 >
                   <span className="truncate">{item.productName}</span>
                   <span className="shrink-0 font-semibold text-[#15803D] tabular-nums">
-                    +{item.quantity} {t('common.units')}
+                    +{formatQuantity(item.quantity)} {t('common.units')}
                   </span>
                 </li>
               ))}

@@ -660,8 +660,10 @@ export const es = {
     errors: {
       missingName: 'Ingresa el nombre del producto.',
       invalidPrice: 'Ingresa un precio de venta válido (mayor o igual a 0).',
-      invalidStock: 'Ingresa un stock válido (entero mayor o igual a 0).',
-      invalidQuantity: 'Ingresa una cantidad entera mayor que 0.',
+      invalidStock: 'Ingresa un stock válido (número mayor o igual a 0, hasta 3 decimales).',
+      invalidQuantity: 'Ingresa una cantidad mayor que 0 (hasta 3 decimales).',
+      invalidQuantityPrecision: 'Usa como máximo 3 decimales (por ejemplo 1.5 o 0.125).',
+      ambiguousQuantity: 'No sé si {{v}} usa decimales o separador de miles. Escribe 1.25 o 1250.',
       notEnoughStock: 'No hay suficientes unidades disponibles para retirar.',
     },
     deleteProduct: {
@@ -1062,6 +1064,7 @@ export const es = {
     productNotFound: 'Uno de los productos ya no está disponible en el inventario.',
     emptyCart: 'Agrega al menos un producto antes de cobrar.',
     invalidQuantity: 'Ingresa una cantidad válida mayor que 0.',
+    invalidQuantityPrecision: 'Usa como máximo 3 decimales (por ejemplo 1.5 o 0.125).',
     authRequired: 'Tu sesión expiró. Inicia sesión nuevamente para continuar.',
     forbiddenBusiness: 'No tienes permiso para operar en este negocio.',
     businessNotFound: 'No encontramos el negocio solicitado.',

@@ -490,7 +490,10 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
       '20261206000000_sales_management_audit_and_ai_pricing.sql',
     ];
     const preArchive = allPostMigrations.filter((f) => !postAiBase.includes(f) && f < '20261207000000');
-    const postArchive = allPostMigrations.filter((f) => !postAiBase.includes(f) && f > '20261207000000');
+    const decimalQuantityMigration = '20261220000000_decimal_quantities.sql';
+    const postArchive = allPostMigrations.filter(
+      (f) => !postAiBase.includes(f) && f > '20261207000000' && f !== decimalQuantityMigration
+    );
 
     for (const f of [
       ...postAiBase,
@@ -502,6 +505,9 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
     ]) {
       await runMigrationFile(f);
     }
+    // This migration changes adjust_inventory's signature from integer to numeric, so apply it
+    // after the legacy stabilization migration has had its idempotency pass.
+    await runMigrationFile(decimalQuantityMigration);
 
     await db.query(
       `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES

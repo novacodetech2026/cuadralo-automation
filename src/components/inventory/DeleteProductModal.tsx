@@ -12,6 +12,7 @@ import { ProductImage } from '../ui';
 import { useCuadralo } from '../../store/CuadraloContext';
 import type { OwnerPinStatus, Product } from '../../types/cuadralo';
 import { safeDisplayText } from '../../utils/format';
+import { formatQuantity } from '../../utils/quantity';
 
 interface DeleteProductModalProps {
   product: Product;
@@ -267,7 +268,7 @@ export function DeleteProductModal({
               <p className="mt-0.5 text-[13px] text-[#667085] tabular-nums">
                 {t('inventory.deleteProduct.availableStockLabel')}:{' '}
                 <span className="font-semibold text-[#17191C]">
-                  {product.stock}
+                  {formatQuantity(product.stock)}
                   {unitText ? ` ${unitText}` : ''}
                 </span>
               </p>

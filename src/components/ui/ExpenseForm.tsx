@@ -17,6 +17,7 @@ import { getExpenseCategories, getTodayDateInputValue } from '../../utils/expens
 import { getCurrencyPrefix } from '../../utils/format';
 import { PrimaryButton } from './PrimaryButton';
 import { SecondaryButton } from './SecondaryButton';
+import { roundMoney } from '../../utils/quantity';
 
 interface ExpenseFormProps {
   entityId?: string;
@@ -180,7 +181,7 @@ export function ExpenseForm({
     try {
       await onSubmit({
         id: resolvedEntityId,
-        amount: Number(Number(amountInput).toFixed(2)),
+        amount: roundMoney(Number(amountInput)),
         description: description.trim(),
         category,
         date,
@@ -190,7 +191,7 @@ export function ExpenseForm({
         ...(recurringEnabled ? {
           recurring: {
             description: description.trim(),
-            amount: Number(Number(amountInput).toFixed(2)),
+            amount: roundMoney(Number(amountInput)),
             category,
             note: note.trim() || undefined,
             frequency,

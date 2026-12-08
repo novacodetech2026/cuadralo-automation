@@ -662,8 +662,10 @@ export const de: TranslationDictionary = {
     errors: {
       missingName: 'Bitte Produktnamen eingeben.',
       invalidPrice: 'Bitte gültigen Preis (≥ 0) eingeben.',
-      invalidStock: 'Bitte gültigen Bestand (ganze Zahl ≥ 0) eingeben.',
-      invalidQuantity: 'Bitte ganze Menge > 0 eingeben.',
+      invalidStock: 'Bitte gültigen Bestand (Zahl ≥ 0, bis zu 3 Nachkommastellen) eingeben.',
+      invalidQuantity: 'Bitte Menge > 0 eingeben (bis zu 3 Nachkommastellen).',
+      invalidQuantityPrecision: 'Höchstens 3 Nachkommastellen verwenden (z. B. 1.5 oder 0.125).',
+      ambiguousQuantity: 'Ich weiß nicht, ob {{v}} Dezimalstellen oder Tausendertrennzeichen nutzt. Schreibe 1.25 oder 1250.',
       notEnoughStock: 'Nicht genügend Bestand verfügbar.',
     },
     deleteProduct: {
@@ -1064,6 +1066,7 @@ export const de: TranslationDictionary = {
     productNotFound: 'Produkt nicht mehr verfügbar.',
     emptyCart: 'Fügen Sie mindestens ein Produkt hinzu.',
     invalidQuantity: 'Gültige Menge größer 0 eingeben.',
+    invalidQuantityPrecision: 'Höchstens 3 Nachkommastellen verwenden (z. B. 1.5 oder 0.125).',
     authRequired: 'Sitzung abgelaufen. Bitte erneut anmelden.',
     forbiddenBusiness: 'Keine Berechtigung für dieses Unternehmen.',
     businessNotFound: 'Unternehmen nicht gefunden.',
