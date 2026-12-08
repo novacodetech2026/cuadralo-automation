@@ -98,7 +98,11 @@ begin
   ) v(sch,name,drop_old,edits) loop
     select p.oid, p.proacl into oid_, acl from pg_proc p join pg_namespace n on n.oid=p.pronamespace
       where n.nspname=f.sch and p.proname=f.name;
-    if oid_ is null then raise exception 'function %.% not found', f.sch, f.name; end if;
+    if oid_ is null then
+      -- ai_proactive_tick is deployed from supabase/sql/ai_proactive.sql, not a migration.
+      if f.sch = 'private' and f.name = 'ai_proactive_tick' then continue; end if;
+      raise exception 'function %.% not found', f.sch, f.name;
+    end if;
     def := pg_get_functiondef(oid_);
     foreach e in array f.edits loop
       cnt := (length(def) - length(replace(def, e.o, ''))) / length(e.o);

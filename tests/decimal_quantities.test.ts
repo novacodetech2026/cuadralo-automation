@@ -128,6 +128,8 @@ describe('decimal quantities — migration (PGlite for SQL helpers, static check
     expect(mig).not.toMatch(/ai_messages|row_number/);
     expect(mig).toContain('security_invoker = true');
     expect(mig).toMatch(/drift in/); // aborts on schema drift
+    expect(mig).toContain("if f.sch = 'private' and f.name = 'ai_proactive_tick' then continue;");
+    expect(rb).toContain("if f.sch = 'private' and f.name = 'ai_proactive_tick' then continue;");
     expect(rb).toContain('ROLLBACK_BLOCKED');
   });
 
