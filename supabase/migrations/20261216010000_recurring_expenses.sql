@@ -196,7 +196,7 @@ CREATE TRIGGER recurring_expenses_process_on_change
   ON public.recurring_expenses
   FOR EACH ROW EXECUTE FUNCTION private.recurring_expenses_process_trigger();
 
-DO $
+DO $recurring_cron$
 DECLARE v_job_id bigint;
 BEGIN
   -- Unit-test databases may not install pg_cron; production Supabase does.
@@ -210,4 +210,4 @@ BEGIN
     );
   END IF;
 END;
-$;
+$recurring_cron$;
