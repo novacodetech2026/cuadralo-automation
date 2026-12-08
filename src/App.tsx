@@ -1,126 +1,32 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
-import { AlertCircle, Check, RefreshCw, Sparkles, WifiOff, X } from 'lucide-react';
-import {
-  AIInsightCard,
-  BottomNavigation,
-  CuadraloLogoMark,
-  DesktopSidebar,
-  ExpiredTrialBanner,
-} from './components/ui';
+import { LegalScreen } from './screens/LegalScreen';
+import { AlertCircle, Check, RefreshCw, WifiOff, X } from 'lucide-react';
+import { BottomNavigation, CuadraloLogoMark, DesktopSidebar } from './components/ui';
 import { CuadraloProvider, useCuadralo } from './store/CuadraloContext';
 import { i18n } from './i18n';
 import { HomeScreen } from './screens/HomeScreen';
+import { NewSaleScreen } from './screens/NewSaleScreen';
+import { CheckoutScreen } from './screens/CheckoutScreen';
+import { SaleSuccessScreen } from './screens/SaleSuccessScreen';
+import { AddProductScreen } from './screens/AddProductScreen';
+import { InventoryScreen } from './screens/InventoryScreen';
+import { ProductDetailScreen } from './screens/ProductDetailScreen';
+import { EditProductScreen } from './screens/EditProductScreen';
+import { AdjustInventoryScreen } from './screens/AdjustInventoryScreen';
+import { NotificationsScreen } from './screens/NotificationsScreen';
+import { ExpensesScreen } from './screens/ExpensesScreen';
+import { RecurringExpensesScreen } from './screens/RecurringExpensesScreen';
+import { ReportesScreen } from './screens/ReportesScreen';
+import { AddExpenseScreen } from './screens/AddExpenseScreen';
+import { ExpenseDetailScreen } from './screens/ExpenseDetailScreen';
+import { EditExpenseScreen } from './screens/EditExpenseScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
+import { SupabaseConfigScreen } from './screens/SupabaseConfigScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { BusinessOnboardingScreen } from './screens/BusinessOnboardingScreen';
 import { FirstStepsGuide } from './components/ui/FirstStepsGuide';
 import { useMobileViewport } from './hooks/useMobileViewport';
-
-// FASE 5: Route-level code splitting for secondary screens (preserves instant first paint on Home & Auth)
-const LegalScreen = lazy(() =>
-  import('./screens/LegalScreen').then((m) => ({ default: m.LegalScreen }))
-);
-const NewSaleScreen = lazy(() =>
-  import('./screens/NewSaleScreen').then((m) => ({ default: m.NewSaleScreen }))
-);
-const CheckoutScreen = lazy(() =>
-  import('./screens/CheckoutScreen').then((m) => ({ default: m.CheckoutScreen }))
-);
-const SaleSuccessScreen = lazy(() =>
-  import('./screens/SaleSuccessScreen').then((m) => ({ default: m.SaleSuccessScreen }))
-);
-const AddProductScreen = lazy(() =>
-  import('./screens/AddProductScreen').then((m) => ({ default: m.AddProductScreen }))
-);
-const InventoryScreen = lazy(() =>
-  import('./screens/InventoryScreen').then((m) => ({ default: m.InventoryScreen }))
-);
-const ProductDetailScreen = lazy(() =>
-  import('./screens/ProductDetailScreen').then((m) => ({ default: m.ProductDetailScreen }))
-);
-const EditProductScreen = lazy(() =>
-  import('./screens/EditProductScreen').then((m) => ({ default: m.EditProductScreen }))
-);
-const AdjustInventoryScreen = lazy(() =>
-  import('./screens/AdjustInventoryScreen').then((m) => ({ default: m.AdjustInventoryScreen }))
-);
-const NotificationsScreen = lazy(() =>
-  import('./screens/NotificationsScreen').then((m) => ({ default: m.NotificationsScreen }))
-);
-const ExpensesScreen = lazy(() =>
-  import('./screens/ExpensesScreen').then((m) => ({ default: m.ExpensesScreen }))
-);
-const ReportesScreen = lazy(() =>
-  import('./screens/ReportesScreen').then((m) => ({ default: m.ReportesScreen }))
-);
-const AddExpenseScreen = lazy(() =>
-  import('./screens/AddExpenseScreen').then((m) => ({ default: m.AddExpenseScreen }))
-);
-const ExpenseDetailScreen = lazy(() =>
-  import('./screens/ExpenseDetailScreen').then((m) => ({ default: m.ExpenseDetailScreen }))
-);
-const EditExpenseScreen = lazy(() =>
-  import('./screens/EditExpenseScreen').then((m) => ({ default: m.EditExpenseScreen }))
-);
-const ProfileScreen = lazy(() =>
-  import('./screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen }))
-);
-const SupabaseConfigScreen = lazy(() =>
-  import('./screens/SupabaseConfigScreen').then((m) => ({ default: m.SupabaseConfigScreen }))
-);
-
-function ScreenFallback() {
-  const { t } = useTranslation();
-  return (
-    <div className="min-h-[50dvh] px-5 flex flex-col items-center justify-center gap-3 text-[#17191C]">
-      <CuadraloLogoMark className="h-10 w-10 animate-pulse motion-reduce:animate-none" />
-      <p className="text-[13px] font-medium text-[#526075]">{t('common.loading')}</p>
-    </div>
-  );
-}
-
-function FloatingAI({ hidden }: { hidden: boolean }) {
-  const { t } = useTranslation();
-  const {
-    aiMessages, isSendingAI, busyAIActionId, sendAIMessage,
-    confirmAIAction, cancelAIAction, editAIAction, executeOwnerPinAIAction,
-    selectAIImportMode, reviseAIImport, confirmAIImport, cancelAIImport,
-    clearAIConversation,
-  } = useCuadralo();
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (open && !hidden) {
-      const closeOnEscape = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') setOpen(false);
-      };
-      window.addEventListener('keydown', closeOnEscape);
-      return () => window.removeEventListener('keydown', closeOnEscape);
-    }
-  }, [open, hidden]);
-  if (hidden) return null;
-  return createPortal(open ? (
-    <aside aria-label={t('ai.title')} className="fixed inset-x-2 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[45] flex h-[min(650px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-[#E7E9ED] bg-white shadow-2xl md:inset-x-auto md:right-6 md:bottom-6 md:w-[420px] lg:h-[min(850px,calc(100dvh-3rem))]">
-      <div className="flex shrink-0 justify-end border-b border-[#E7E9ED] px-2 py-1">
-        <button type="button" onClick={() => setOpen(false)} aria-label={t('common.close')} className="grid h-9 w-9 place-items-center rounded-full text-[#526075] hover:bg-[#F7F8FA] focus-visible:ring-2 focus-visible:ring-[#2F80ED]"><X className="h-5 w-5" /></button>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <AIInsightCard messages={aiMessages} isSending={isSendingAI} busyActionId={busyAIActionId}
-          onSendMessage={sendAIMessage} onConfirmAction={confirmAIAction} onCancelAction={cancelAIAction}
-          onEditAction={editAIAction} onExecuteOwnerPinAction={executeOwnerPinAIAction}
-          onSelectImportMode={selectAIImportMode} onReviseImport={reviseAIImport}
-          onConfirmImport={confirmAIImport} onCancelImport={cancelAIImport}
-          onClearConversation={clearAIConversation} mobileFullHeight />
-      </div>
-    </aside>
-  ) : (
-    <button type="button" aria-label={t('ai.title')} title={t('ai.title')} aria-expanded={false}
-      onClick={() => setOpen(true)}
-      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-[45] grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 md:bottom-6 md:right-6">
-      <Sparkles className="h-6 w-6" aria-hidden="true" />
-    </button>
-  ), document.body);
-}
 
 function CuadraloShell() {
   const { t } = useTranslation();
@@ -147,11 +53,7 @@ function CuadraloShell() {
   const { isKeyboardOpen } = useMobileViewport();
 
   if (!isSupabaseConfigured) {
-    return (
-      <Suspense fallback={<ScreenFallback />}>
-        <SupabaseConfigScreen />
-      </Suspense>
-    );
+    return <SupabaseConfigScreen />;
   }
 
   if (isAuthLoading) {
@@ -204,6 +106,8 @@ function CuadraloShell() {
         return <NotificationsScreen />;
       case 'gastos':
         return <ExpensesScreen />;
+      case 'gastos-recurrentes':
+        return <RecurringExpensesScreen />;
       case 'reportes':
         return <ReportesScreen />;
       case 'registrar-gasto':
@@ -261,20 +165,17 @@ function CuadraloShell() {
           </div>
         )}
 
-        <ExpiredTrialBanner />
-
         <main
           className={`w-full ${
             activeRoute === 'inicio' && homeMobileTab === 'ai'
               ? 'pb-0 lg:pb-12'
-              : activeRoute === 'perfil'
-                ? 'pb-40 md:pb-24'
-                : 'pb-24 md:pb-12'
+              : 'pb-24 md:pb-12'
           }`}
         >
-          <Suspense fallback={<ScreenFallback />}>
-            {renderScreen()}
-          </Suspense>
+          {/* Never render empty/stale financial totals as a successful query. */}
+          {dataLoadError && !['notificaciones', 'perfil'].includes(activeRoute)
+            ? null
+            : renderScreen()}
         </main>
       </div>
 
@@ -296,8 +197,6 @@ function CuadraloShell() {
           </button>
         </div>
       )}
-
-      <FloatingAI key={currentBusiness.id} hidden={activeRoute === 'inicio'} />
 
       <BottomNavigation
         activeTab={activeTab}
@@ -321,9 +220,7 @@ export default function App() {
   return (
     <I18nextProvider i18n={i18n}>
       {hash === '#/terminos' || hash === '#/privacidad' ? (
-        <Suspense fallback={<ScreenFallback />}>
-          <LegalScreen kind={hash === '#/terminos' ? 'terms' : 'privacy'} />
-        </Suspense>
+        <LegalScreen kind={hash === '#/terminos' ? 'terms' : 'privacy'} />
       ) : (
         <CuadraloProvider>
           <CuadraloShell />

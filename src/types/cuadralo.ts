@@ -19,6 +19,7 @@ export type AppRoute =
   | 'registrar-gasto'
   | 'gasto-detalle'
   | 'editar-gasto'
+  | 'gastos-recurrentes'
   | 'notificaciones';
 
 export type PaymentMethod = 'Efectivo' | 'Transferencia' | 'Tarjeta';
@@ -74,8 +75,6 @@ export interface OnboardingDraftData {
   timezone?: string;
   focusAreas?: OnboardingFocusArea[];
   inventoryChoice?: OnboardingInventoryChoice;
-  selectedPlanCode?: SubscriptionPlanCode;
-  selectedBillingInterval?: SubscriptionBillingInterval;
 }
 
 export interface UserProfileRecord {
@@ -102,7 +101,6 @@ export interface AuthUser {
 
 export interface Business {
   taxEnabled?: boolean; taxName?: string; taxRate?: number; taxInclusive?: boolean; discountsEnabled?: boolean;
-  defaultPaymentMethod?: PaymentMethod | null;
   language?: AccountLanguage;
   id: string;
   name: string;
@@ -401,6 +399,39 @@ export type ExpenseCategory =
   | 'marketing'
   | 'otros';
 
+export type RecurringExpenseFrequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
+export type RecurringExpenseStatus = 'active' | 'paused' | 'cancelled' | 'completed';
+
+export interface RecurringExpense {
+  id: string;
+  businessId: string;
+  description: string;
+  amount: number;
+  category: ExpenseCategory;
+  note?: string;
+  frequency: RecurringExpenseFrequency;
+  startDate: string;
+  endDate?: string;
+  nextRunDate: string;
+  status: RecurringExpenseStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateRecurringExpenseInput {
+  description: string;
+  amount: number;
+  category: ExpenseCategory;
+  note?: string;
+  frequency: RecurringExpenseFrequency;
+  startDate: string;
+  endDate?: string;
+}
+
+export type UpdateRecurringExpenseInput = Partial<CreateRecurringExpenseInput> & {
+  status?: RecurringExpenseStatus;
+};
+
 export interface Expense {
   id: string;
   businessId?: string;
@@ -424,6 +455,7 @@ export interface CreateExpenseInput {
   note?: string;
   receiptImageUrl?: string;
   receiptStoragePath?: string;
+  recurring?: CreateRecurringExpenseInput;
 }
 
 export interface UpdateExpenseInput {
@@ -840,129 +872,3 @@ export type VoiceRecordingState =
   | 'uploading'
   | 'sent'
   | 'error';
-
-export type SubscriptionPlanCode = 'starter' | 'pro' | 'business';
-
-export type SubscriptionBillingInterval = 'monthly' | 'annual';
-
-export type SubscriptionStatus =
-  | 'inactive'
-  | 'trialing'
-  | 'active'
-  | 'past_due'
-  | 'expired'
-  | 'canceled'
-  | 'suspended'
-  | 'legacy_migration';
-
-export type SubscriptionFeatureKey =
-  | 'products'
-  | 'team_members'
-  | 'ai_queries'
-  | 'sales'
-  | 'expenses'
-  | 'inventory'
-  | 'basic_reports'
-  | 'advanced_reports'
-  | 'bulk_import'
-  | 'advanced_export'
-  | 'priority_support';
-
-export interface SubscriptionFeatureSpec {
-  enabled: boolean;
-  planEnabled?: boolean;
-  unlimited: boolean;
-  limit: number | null;
-  resetPeriod: 'none' | 'monthly' | 'daily';
-}
-
-export interface SubscriptionPlan {
-  id: string;
-  code: SubscriptionPlanCode;
-  name: string;
-  description: string;
-  monthlyPriceCents: number;
-  annualPriceCents: number;
-  annualMonthlyEquivalentCents: number;
-  currency: 'USD';
-  annualDiscountPercentage: number;
-  trialDays: number;
-  sortOrder: number;
-  features: Record<SubscriptionFeatureKey, SubscriptionFeatureSpec>;
-}
-
-export interface BusinessSubscriptionSummary {
-  id?: string | null;
-  businessId: string;
-  planId?: string | null;
-  planCode: SubscriptionPlanCode | null;
-  planName: string | null;
-  monthlyPriceCents?: number | null;
-  annualPriceCents?: number | null;
-  currency?: 'USD';
-  storedStatus?: SubscriptionStatus;
-  status: SubscriptionStatus;
-  accessMode?: 'standard' | 'legacy_migration';
-  isLegacyMigration: boolean;
-  isWriteAllowed: boolean;
-  isReadOnly: boolean;
-  billingInterval?: SubscriptionBillingInterval;
-  trialStartedAt?: string | null;
-  trialEndsAt?: string | null;
-  trialUsed?: boolean;
-  trialDaysRemaining?: number;
-  currentPeriodStart?: string | null;
-  currentPeriodEnd?: string | null;
-  cancelAtPeriodEnd?: boolean;
-  canceledAt?: string | null;
-  canManageSubscription: boolean;
-}
-
-export interface SubscriptionResourceUsage {
-  used: number;
-  limit: number | null;
-  unlimited: boolean;
-  remaining: number | null;
-  overLimit: boolean;
-  activeMembers?: number;
-  pendingInvitations?: number;
-  periodStart?: string;
-  periodEnd?: string;
-}
-
-export interface SubscriptionUsageSummary {
-  businessId: string;
-  products: SubscriptionResourceUsage;
-  teamMembers: SubscriptionResourceUsage;
-  aiQueries: SubscriptionResourceUsage;
-}
-
-export interface BusinessEntitlements {
-  businessId: string;
-  role: BusinessRole;
-  canManageSubscription: boolean;
-  subscription: BusinessSubscriptionSummary;
-  usage: SubscriptionUsageSummary;
-  features: Partial<Record<SubscriptionFeatureKey, SubscriptionFeatureSpec>>;
-  isWriteAllowed: boolean;
-  isReadOnly: boolean;
-  isLegacyMigration: boolean;
-  requiresPlanSelection: boolean;
-}
-
-export interface PlanDowngradePreview {
-  targetPlanCode: SubscriptionPlanCode;
-  targetPlanName: string;
-  productsUsed: number;
-  productsLimit: number | null;
-  productsExceedLimit: boolean;
-  productsExcessCount: number;
-  activeMembers: number;
-  occupiedSeats: number;
-  teamMembersLimit: number | null;
-  membersExceedLimit: boolean;
-  membersToSelectCount: number;
-  requiresMemberSelection: boolean;
-  disabledFeatures: SubscriptionFeatureKey[];
-}
-

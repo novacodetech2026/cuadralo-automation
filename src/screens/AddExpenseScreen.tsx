@@ -6,7 +6,7 @@ import { useCuadralo } from '../store/CuadraloContext';
 
 export function AddExpenseScreen() {
   const { t } = useTranslation();
-  const { canViewFinancials, addExpense, expenseReturnRoute, navigateTo } = useCuadralo();
+  const { canViewFinancials, addExpense, addRecurringExpense, expenseReturnRoute, navigateTo } = useCuadralo();
 
   if (!canViewFinancials) {
     return (
@@ -41,11 +41,13 @@ export function AddExpenseScreen() {
       />
 
       <ExpenseForm
+        allowRecurring
         submitLabel={t('expenses.saveExpenseBtn')}
         submittingLabel={t('common.saving')}
         onCancel={() => navigateTo(expenseReturnRoute)}
         onSubmit={async (values) => {
-          await addExpense(values);
+          if (values.recurring) await addRecurringExpense(values.recurring);
+          else await addExpense(values);
           navigateTo(expenseReturnRoute);
         }}
       />

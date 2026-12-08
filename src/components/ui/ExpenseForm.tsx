@@ -12,7 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { storageService } from '../../services/storageService';
 import { useCuadralo } from '../../store/CuadraloContext';
-import type { CreateExpenseInput, ExpenseCategory } from '../../types/cuadralo';
+import type { CreateExpenseInput, ExpenseCategory, RecurringExpenseFrequency } from '../../types/cuadralo';
 import { getExpenseCategories, getTodayDateInputValue } from '../../utils/expenses';
 import { getCurrencyPrefix } from '../../utils/format';
 import { PrimaryButton } from './PrimaryButton';
@@ -33,6 +33,7 @@ interface ExpenseFormProps {
   submittingLabel?: string;
   onSubmit: (values: CreateExpenseInput) => Promise<void> | void;
   onCancel: () => void;
+  allowRecurring?: boolean;
 }
 
 interface FormErrors {
@@ -49,6 +50,7 @@ export function ExpenseForm({
   submittingLabel,
   onSubmit,
   onCancel,
+  allowRecurring = false,
 }: ExpenseFormProps) {
   const { t, i18n } = useTranslation();
   const { currentBusiness, displayPreferences } = useCuadralo();
@@ -72,6 +74,9 @@ export function ExpenseForm({
     initialValues?.date ?? getTodayDateInputValue(new Date(), timezone)
   );
   const [note, setNote] = useState(initialValues?.note ?? '');
+  const [recurringEnabled, setRecurringEnabled] = useState(false);
+  const [frequency, setFrequency] = useState<RecurringExpenseFrequency>('monthly');
+  const [endDate, setEndDate] = useState('');
 
   const [receiptImageUrl, setReceiptImageUrl] = useState<string | undefined>(
     initialValues?.receiptImageUrl
@@ -153,6 +158,10 @@ export function ExpenseForm({
       nextErrors.date = t('expenses.errors.missingDate');
     }
 
+    if (recurringEnabled && endDate && endDate < date) {
+      nextErrors.date = t('recurringExpense.invalidEndDate');
+    }
+
     return nextErrors;
   }
 
@@ -178,6 +187,17 @@ export function ExpenseForm({
         note: note.trim() || undefined,
         receiptImageUrl,
         receiptStoragePath,
+        ...(recurringEnabled ? {
+          recurring: {
+            description: description.trim(),
+            amount: Number(Number(amountInput).toFixed(2)),
+            category,
+            note: note.trim() || undefined,
+            frequency,
+            startDate: date,
+            endDate: endDate || undefined,
+          },
+        } : {}),
       });
 
       if (
@@ -321,7 +341,7 @@ export function ExpenseForm({
                   htmlFor="expense-date"
                   className="block text-[14px] font-medium text-[#17191C]"
                 >
-                  {t('expenses.dateLabel')}
+                      {recurringEnabled ? t('recurringExpense.startDate') : t('expenses.dateLabel')}
                 </label>
                 {isTodaySelected && (
                   <span className="text-[12px] font-medium text-[#2F80ED]">
@@ -368,10 +388,50 @@ export function ExpenseForm({
               />
             </div>
           </div>
+
+          {allowRecurring && (
+            <section className="rounded-[14px] border border-[#E7E9ED] bg-[#FAFBFD] p-4 sm:p-5">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={recurringEnabled}
+                  onChange={(event) => {
+                    const enabled = event.target.checked;
+                    setRecurringEnabled(enabled);
+                    if (enabled && receiptStoragePath) {
+                      void storageService.deleteFile(receiptStoragePath);
+                      setReceiptStoragePath(undefined);
+                      setReceiptImageUrl(undefined);
+                    }
+                  }}
+                  className="mt-1 h-4 w-4 accent-[#2F80ED]"
+                />
+                <span>
+                  <span className="block text-[14px] font-semibold text-[#17191C]">{t('recurringExpense.switchLabel')}</span>
+                  <span className="mt-1 block text-[13px] text-[#667085]">{t('recurringExpense.switchHint')}</span>
+                </span>
+              </label>
+              {recurringEnabled && (
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#344054]">
+                    {t('recurringExpense.frequency')}
+                    <select value={frequency} onChange={(event) => setFrequency(event.target.value as RecurringExpenseFrequency)} className="min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[15px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15">
+                      {(['daily','weekly','biweekly','monthly','quarterly','yearly'] as const).map((value) => <option key={value} value={value}>{t(`recurringExpense.${value}`)}</option>)}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#344054]">
+                    {t('recurringExpense.endDate')} <span className="font-normal text-[#667085]">({t('common.optional')})</span>
+                    <input type="date" min={date} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[15px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15" />
+                  </label>
+                </div>
+              )}
+            </section>
+          )}
         </section>
 
         {/* Receipt Upload */}
-        <section aria-labelledby="receipt-heading">
+        {!recurringEnabled && <section aria-labelledby="receipt-heading">
           <div className="mb-2 flex items-center justify-between">
             <span
               id="receipt-heading"
@@ -485,7 +545,7 @@ export function ExpenseForm({
           {receiptError && (
             <p className="mt-2 text-[13px] font-medium text-[#C63237]">{receiptError}</p>
           )}
-        </section>
+        </section>}
 
         {submitError && (
           <div
