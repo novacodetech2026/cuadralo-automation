@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Check } from 'lucide-react';
+import { Building2, Check, Store, Zap } from 'lucide-react';
 import type {
   SubscriptionBillingInterval,
   SubscriptionPlan,
+  SubscriptionPlanCode,
 } from '../../types/cuadralo';
 import {
   computeAnnualMonthlyEquivalentCents,
@@ -22,6 +23,12 @@ interface SubscriptionPlanCardProps {
   /** When true, the entire card acts as a selectable choice (ideal for onboarding). */
   selectableCard?: boolean;
 }
+
+const PLAN_ICONS: Record<SubscriptionPlanCode, typeof Store> = {
+  starter: Store,
+  pro: Zap,
+  business: Building2,
+};
 
 export function buildPlanFeatureLines(
   plan: SubscriptionPlan,
@@ -93,6 +100,7 @@ export function SubscriptionPlanCard({
   const { t } = useTranslation();
   const isPro = plan.code === 'pro';
   const isAnnual = billingInterval === 'annual';
+  const PlanIcon = PLAN_ICONS[plan.code] ?? Store;
 
   const monthlyEquivCents = computeAnnualMonthlyEquivalentCents(
     plan.annualPriceCents
@@ -112,74 +120,88 @@ export function SubscriptionPlanCard({
     locale
   );
 
-  // Pro uses Cuadralo corporate blue border (#2F80ED) + discreet "Recomendado" tag
-  const cardBorderCls = isSelected
-    ? 'border-[#2F80ED] bg-[#F7FAFF] ring-1 ring-[#2F80ED]'
+  // Crisp white SaaS cards; Pro highlighted via elegant Cuadralo blue border (#2F80ED)
+  const cardSurfaceCls = isSelected
+    ? 'border-2 border-[#2F80ED] bg-[#F8FBFF] shadow-[0_10px_28px_-14px_rgba(47,128,237,0.28)]'
     : isPro
-      ? 'border-[#2F80ED] bg-white shadow-[0_2px_10px_-4px_rgba(47,128,237,0.18)]'
-      : 'border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]';
+      ? 'border-2 border-[#2F80ED] bg-white shadow-[0_10px_28px_-14px_rgba(47,128,237,0.24)]'
+      : 'border border-[#E5E7EB] bg-white hover:border-[#CBD5E1]';
 
-  const buttonCls = isCurrent
-    ? 'border border-[#E5E7EB] bg-[#F8FAFC] text-[#64748B] cursor-default'
-    : isSelected || isPro
+  const iconFrameCls = isPro || isSelected
+    ? 'border-[#CFE2FF] bg-[#EFF6FF] text-[#2F80ED]'
+    : 'border-[#E5E7EB] bg-[#F8FAFC] text-[#475569]';
+
+  const buttonCls = isCurrent && ctaDisabled
+    ? 'border border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] cursor-default'
+    : isPro || isSelected
       ? 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-      : 'border border-[#D5DCE6] bg-white text-[#17191C] hover:border-[#94A3B8] hover:bg-[#F8FAFC]';
+      : 'bg-[#0F172A] text-white hover:bg-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.06)]';
 
   const content = (
     <>
-      <div className="space-y-4">
-        {/* Header: Plan Name + Discreet Tag */}
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-[17px] font-semibold tracking-[-0.015em] text-[#17191C]">
+      <div className="flex flex-1 flex-col">
+        {/* 1. Header: Minimalist plan icon + name + discreet label (uniform height across cards) */}
+        <div className="flex min-h-[36px] items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border ${iconFrameCls}`}
+            >
+              <PlanIcon className="h-4.5 w-4.5" strokeWidth={1.85} aria-hidden="true" />
+            </span>
+            <h4 className="truncate text-[17px] font-semibold tracking-[-0.02em] text-[#0F172A]">
               {plan.name}
             </h4>
-            <div className="flex items-center gap-1.5">
-              {isCurrent && (
-                <span className="rounded-[6px] border border-[#CFE2FF] bg-[#EAF3FF] px-2 py-0.5 text-[11px] font-semibold text-[#1D64D8] whitespace-nowrap">
-                  {t('subscription.currentBadge')}
-                </span>
-              )}
-              {isPro && (
-                <span className="rounded-[6px] border border-[#2F80ED]/30 bg-[#EAF3FF] px-2 py-0.5 text-[11px] font-semibold text-[#1D64D8] whitespace-nowrap">
-                  {t('common.recommended')}
-                </span>
-              )}
-            </div>
           </div>
 
-          <p className="min-h-[36px] text-[13px] leading-snug text-[#526075]">
-            {t(`subscription.planDescriptions.${plan.code}`)}
-          </p>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {isCurrent ? (
+              <span className="rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#475569] whitespace-nowrap">
+                {t('subscription.currentBadge')}
+              </span>
+            ) : isPro ? (
+              <span className="rounded-[6px] border border-[#CFE2FF] bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#1D64D8] whitespace-nowrap">
+                {t('common.recommended')}
+              </span>
+            ) : null}
+          </div>
         </div>
 
-        {/* Pricing block — strictly tabular-nums, dynamic USD from backend */}
-        <div className="border-y border-[#ECEEF2] py-4 space-y-1.5">
+        {/* 2. Description (aligned baseline across desktop columns) */}
+        <p className="mt-3 min-h-[42px] text-[13px] leading-[1.55] text-[#64748B]">
+          {t(`subscription.planDescriptions.${plan.code}`)}
+        </p>
+
+        {/* 3. Pricing block — uniform height, tabular numerals, zero US$/USD duplication */}
+        <div className="mt-5 min-h-[92px] border-y border-[#EEF1F5] py-4 flex flex-col justify-center">
           <div className="flex items-baseline gap-1.5 tabular-nums">
-            <span className="text-[30px] font-bold leading-none tracking-[-0.03em] text-[#17191C]">
+            <span className="text-[28px] 2xl:text-[32px] font-semibold leading-none tracking-[-0.03em] text-[#0F172A]">
               {formatUsdCents(displayedPriceCents, locale)}
             </span>
-            <span className="text-[13px] font-medium text-[#667085]">
-              USD {t('subscription.perMonth')}
+            <span className="text-[13px] font-medium text-[#64748B] whitespace-nowrap">
+              {t('subscription.perMonth')}
+            </span>
+            <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#94A3B8] whitespace-nowrap">
+              USD
             </span>
           </div>
 
           {isAnnual ? (
-            <div className="space-y-0.5 text-[12px] tabular-nums">
-              <p className="font-medium text-[#475569]">
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] tabular-nums">
+              <span className="text-[#64748B]">
                 {t('subscription.billedAnnuallyExact', {
                   total: formatUsdCents(plan.annualPriceCents, locale),
                 })}
-              </p>
-              <p className="font-semibold text-[#15803D]">
+              </span>
+              <span className="font-semibold text-[#15803D]">
+                ·{' '}
                 {t('subscription.annualSavingsExact', {
                   savings: formatUsdCents(annualSavingsCents, locale),
                   discount: plan.annualDiscountPercentage,
                 })}
-              </p>
+              </span>
             </div>
           ) : (
-            <p className="text-[12px] text-[#667085] tabular-nums">
+            <p className="mt-2 text-[12px] text-[#64748B] tabular-nums">
               {t('subscription.monthlyBillingHint', {
                 trialDays: plan.trialDays,
               })}
@@ -187,12 +209,13 @@ export function SubscriptionPlanCard({
           )}
         </div>
 
-        {/* Feature highlights */}
-        <ul className="space-y-2.5 text-[13px] text-[#334155]">
+        {/* 4. Benefits list — strictly from backend features */}
+        <ul className="mt-5 flex-1 space-y-2.5 text-[13px] text-[#334155]">
           {features.map((item) => (
-            <li key={item} className="flex items-start gap-2.5 leading-snug">
+            <li key={item} className="flex items-start gap-2.5 leading-[1.45]">
               <Check
                 className="mt-0.5 h-4 w-4 shrink-0 text-[#2F80ED]"
+                strokeWidth={2.2}
                 aria-hidden="true"
               />
               <span>{item}</span>
@@ -201,11 +224,11 @@ export function SubscriptionPlanCard({
         </ul>
       </div>
 
-      {/* Aligned Footer CTA */}
-      <div className="mt-6 pt-2">
+      {/* 5. Bottom-aligned CTA button */}
+      <div className="mt-6 pt-1">
         {selectableCard ? (
           <div
-            className={`flex min-h-[42px] w-full items-center justify-center rounded-[10px] px-4 py-2 text-[13px] font-semibold transition-colors whitespace-nowrap ${buttonCls}`}
+            className={`flex min-h-[44px] w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[13px] font-semibold transition-colors whitespace-nowrap ${buttonCls}`}
           >
             {ctaLabel}
           </div>
@@ -214,7 +237,7 @@ export function SubscriptionPlanCard({
             type="button"
             disabled={ctaDisabled}
             onClick={onSelect}
-            className={`flex min-h-[44px] w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-65 ${buttonCls}`}
+            className={`flex min-h-[44px] w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${buttonCls}`}
           >
             {ctaLabel}
           </button>
@@ -229,7 +252,7 @@ export function SubscriptionPlanCard({
         type="button"
         onClick={onSelect}
         aria-pressed={isSelected}
-        className={`flex h-full w-full flex-col justify-between rounded-[16px] border p-5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 ${cardBorderCls}`}
+        className={`flex h-full w-full flex-col justify-between rounded-[16px] p-5 2xl:p-6 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 ${cardSurfaceCls}`}
       >
         {content}
       </button>
@@ -238,7 +261,7 @@ export function SubscriptionPlanCard({
 
   return (
     <article
-      className={`flex h-full flex-col justify-between rounded-[16px] border p-5 transition-colors ${cardBorderCls}`}
+      className={`flex h-full flex-col justify-between rounded-[16px] p-5 2xl:p-6 transition-colors duration-150 ${cardSurfaceCls}`}
     >
       {content}
     </article>

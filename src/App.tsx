@@ -141,6 +141,7 @@ function CuadraloShell() {
     retryLoadBusinessData,
     activeRoute,
     activeTab,
+    profileSection,
     homeMobileTab,
     selectTab,
     cartItemCount,
@@ -302,7 +303,13 @@ function CuadraloShell() {
         </div>
       )}
 
-      <FloatingAI key={currentBusiness.id} hidden={activeRoute === 'inicio'} />
+      <FloatingAI
+        key={currentBusiness.id}
+        hidden={
+          activeRoute === 'inicio' ||
+          (activeRoute === 'perfil' && profileSection === 'billing')
+        }
+      />
 
       <BottomNavigation
         activeTab={activeTab}

@@ -20,17 +20,17 @@ export function BillingIntervalToggle({
     <div
       role="group"
       aria-label={t('subscription.billingIntervalLabel')}
-      className="inline-flex max-w-full flex-wrap items-center rounded-[12px] border border-[#E5E7EB] bg-[#F3F5F8] p-1 gap-1"
+      className="inline-flex max-w-full items-center rounded-[12px] border border-[#E2E8F0] bg-[#F1F5F9] p-1 gap-1"
     >
       <button
         type="button"
         disabled={disabled}
         aria-pressed={value === 'monthly'}
         onClick={() => onChange('monthly')}
-        className={`inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-[9px] px-3.5 py-1.5 text-[13px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${
+        className={`inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-[9px] px-4 py-1.5 text-[13px] font-semibold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${
           value === 'monthly'
-            ? 'bg-white text-[#17191C] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-            : 'text-[#526075] hover:text-[#17191C]'
+            ? 'bg-white text-[#0F172A] shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
+            : 'text-[#64748B] hover:text-[#0F172A]'
         }`}
       >
         {t('subscription.interval.monthly')}
@@ -41,18 +41,18 @@ export function BillingIntervalToggle({
         disabled={disabled}
         aria-pressed={value === 'annual'}
         onClick={() => onChange('annual')}
-        className={`inline-flex min-h-[38px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] px-3.5 py-1.5 text-[13px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${
+        className={`inline-flex min-h-[38px] items-center justify-center gap-2 whitespace-nowrap rounded-[9px] px-4 py-1.5 text-[13px] font-semibold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${
           value === 'annual'
-            ? 'bg-white text-[#17191C] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-            : 'text-[#526075] hover:text-[#17191C]'
+            ? 'bg-white text-[#0F172A] shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
+            : 'text-[#64748B] hover:text-[#0F172A]'
         }`}
       >
         <span>{t('subscription.interval.annual')}</span>
         <span
-          className={`rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+          className={`rounded-[6px] px-2 py-0.5 text-[11px] font-semibold tabular-nums transition-colors ${
             value === 'annual'
-              ? 'bg-[#ECFDF5] text-[#15803D]'
-              : 'bg-[#E2E8F0]/80 text-[#334155]'
+              ? 'bg-[#DCFCE7] text-[#15803D]'
+              : 'bg-[#E2E8F0] text-[#334155]'
           }`}
         >
           {t('subscription.interval.savePercentTag', {

@@ -584,7 +584,11 @@ export function ProfileScreen() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1160px] px-5 py-6 md:px-8 md:py-8 space-y-6">
+    <div
+      className={`mx-auto w-full ${
+        activeSection === 'billing' ? 'max-w-[1360px]' : 'max-w-[1160px]'
+      } px-5 py-6 md:px-6 lg:px-8 md:py-8 space-y-6`}
+    >
       {/* Breadcrumb + Header */}
       <header className="space-y-1.5">
         <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#667085]">
@@ -710,7 +714,13 @@ export function ProfileScreen() {
       </nav>
 
       {/* Desktop Categorized Sidebar + Main Content */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[248px_minmax(0,1fr)] md:items-start">
+      <div
+        className={`grid grid-cols-1 gap-6 ${
+          activeSection === 'billing'
+            ? 'md:grid-cols-[216px_minmax(0,1fr)]'
+            : 'md:grid-cols-[248px_minmax(0,1fr)]'
+        } md:items-start`}
+      >
         {/* Desktop Sidebar */}
         <aside className="hidden md:block rounded-[16px] border border-[#E7E9ED] bg-white p-3 space-y-5">
           {navigationGroups.map((group) => (

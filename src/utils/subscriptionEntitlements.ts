@@ -29,6 +29,7 @@ export function formatUsdCents(cents: number, locale = 'en-US'): string {
     return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'USD',
+      currencyDisplay: 'narrowSymbol',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(dollars);

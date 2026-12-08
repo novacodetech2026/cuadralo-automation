@@ -12,7 +12,6 @@ import type {
 } from '../../types/cuadralo';
 import { BillingIntervalToggle } from './BillingIntervalToggle';
 import { ChangePlanDialog } from './ChangePlanDialog';
-import { PlanComparisonTable } from './PlanComparisonTable';
 import { SubscriptionFaq } from './SubscriptionFaq';
 import { SubscriptionPlanCard } from './SubscriptionPlanCard';
 import { SubscriptionStatusCard } from './SubscriptionStatusCard';
@@ -37,15 +36,14 @@ export function SubscriptionSection() {
     businessMembership?.role === 'owner' || businessMembership?.role === 'admin';
   const locale = getLocaleForLanguage(userLanguage);
   const sub = entitlements?.subscription ?? null;
+  const isLegacyMigration = Boolean(entitlements?.isLegacyMigration);
 
   const plansSectionRef = useRef<HTMLElement | null>(null);
-  const comparisonSectionRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedInterval, setSelectedInterval] =
     useState<SubscriptionBillingInterval>(sub?.billingInterval ?? 'monthly');
-  const [comparisonExpanded, setComparisonExpanded] = useState(false);
 
-  // Dialog confirmation state (S03.07)
+  // Dialog confirmation state
   const [pendingTargetPlanCode, setPendingTargetPlanCode] =
     useState<SubscriptionPlanCode | null>(null);
   const [downgradePreview, setDowngradePreview] =
@@ -91,12 +89,13 @@ export function SubscriptionSection() {
   }, [sortedPlans, pendingTargetPlanCode]);
 
   const canSwitchTrialPlan =
-    isOwner && sub?.status === 'trialing' && !entitlements?.isLegacyMigration;
+    isOwner && sub?.status === 'trialing' && !isLegacyMigration;
   const canStartTrial =
     isOwner &&
     sub != null &&
     !sub.trialUsed &&
-    sub.status === 'inactive' && !entitlements?.isLegacyMigration;
+    sub.status === 'inactive' &&
+    !isLegacyMigration;
   const isPaidCheckoutPending =
     isOwner &&
     !canSwitchTrialPlan &&
@@ -141,7 +140,12 @@ export function SubscriptionSection() {
     return () => {
       cancelled = true;
     };
-  }, [canSwitchTrialPlan, getDowngradePreview, pendingTargetPlanCode, sub?.planCode]);
+  }, [
+    canSwitchTrialPlan,
+    getDowngradePreview,
+    pendingTargetPlanCode,
+    sub?.planCode,
+  ]);
 
   const scrollToElement = (el: HTMLElement | null) => {
     if (!el) return;
@@ -184,45 +188,46 @@ export function SubscriptionSection() {
   // Employee view: strictly minimal operational status (no pricing, no billing details, no upgrade CTAs)
   if (!isManager) {
     return (
-      <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
+      <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-5 sm:p-6 space-y-4">
         <div>
-          <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[#17191C]">
+          <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[#0F172A]">
             {t('account.billingSection.title')}
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#667085]">
+          <p className="mt-0.5 text-[13px] text-[#64748B]">
             {t('subscription.employeeSummarySubtitle')}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E5E7EB] bg-[#FAFBFD] px-4 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E5E7EB] bg-[#F8FAFC] px-4 py-3.5">
           <div>
-            <p className="text-[12px] font-medium text-[#667085]">
+            <p className="text-[12px] font-medium text-[#64748B]">
               {t('subscription.currentPlanLabel')}
             </p>
-            <p className="mt-0.5 text-[15px] font-semibold text-[#17191C]">
-              {sub?.planName ?? t('subscription.noPlanSelected')}
+            <p className="mt-0.5 text-[15px] font-semibold text-[#0F172A]">
+              {isLegacyMigration
+                ? t('subscription.status.legacy_migration')
+                : sub?.planName ?? t('subscription.noPlanSelected')}
             </p>
           </div>
           {sub && (
             <SubscriptionStatusBadge
               status={sub.status}
-              isLegacyMigration={entitlements?.isLegacyMigration}
+              isLegacyMigration={isLegacyMigration}
             />
           )}
         </div>
 
-        <p className="text-[12px] text-[#667085]">
+        <p className="text-[12px] text-[#64748B]">
           {t('subscription.ownerOnlyNote')}
         </p>
       </section>
     );
   }
 
-  const maxDiscount =
-    sortedPlans[0]?.annualDiscountPercentage ?? 20;
+  const maxDiscount = sortedPlans[0]?.annualDiscountPercentage ?? 20;
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-8 pb-8 overflow-x-clip">
       {/* Inline confirmation feedback */}
       {actionSuccess && (
         <div
@@ -239,68 +244,75 @@ export function SubscriptionSection() {
           role="alert"
           className="flex items-start gap-2.5 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#B42328]"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <AlertTriangle
+            className="mt-0.5 h-4 w-4 shrink-0"
+            aria-hidden="true"
+          />
           <span>{actionError}</span>
         </div>
       )}
 
-      {/* 1. Primary Subscription Status Card */}
+      {/* 1. Compact Subscription Status Card */}
       <SubscriptionStatusCard
         businessName={currentBusiness?.name ?? ''}
         subscription={sub}
         currentPlan={currentPlan}
-        isLegacyMigration={Boolean(entitlements?.isLegacyMigration)}
+        isLegacyMigration={isLegacyMigration}
         isReadOnly={Boolean(entitlements?.isReadOnly)}
         isOwner={isOwner}
         locale={locale}
         onScrollToPlans={() => scrollToElement(plansSectionRef.current)}
       />
 
-
       {!isOwner && (
-        <p className="text-[12px] text-[#667085]">
+        <p className="text-[12px] text-[#64748B]">
           {t('subscription.ownerOnlyNote')}
         </p>
       )}
 
-      {/* 3. Owner-only Commercial Plans Showcase, Billing Toggle & Comparison */}
+      {/* 2. Owner-only Plans Grid & Minimalist FAQ */}
       {isOwner && (
         <section
           ref={plansSectionRef}
           aria-labelledby="subscription-plans-heading"
-          className="space-y-5 pt-1"
+          className="space-y-6"
         >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-1">
+          <div className="flex flex-col gap-3.5 @[600px]:flex-row @[600px]:items-center @[600px]:justify-between">
+            <div className="space-y-0.5">
               <h3
                 id="subscription-plans-heading"
-                className="text-[17px] font-semibold tracking-[-0.015em] text-[#17191C]"
+                className="text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]"
               >
                 {canSwitchTrialPlan
                   ? t('subscription.switchTrialPlanTitle')
                   : t('subscription.availablePlansTitle')}
               </h3>
-              <p className="text-[13px] text-[#526075]">
+              <p className="text-[13px] text-[#64748B]">
                 {canSwitchTrialPlan
                   ? t('subscription.switchTrialPlanNote')
                   : t('subscription.trialNoCardNote')}
               </p>
             </div>
 
-            <BillingIntervalToggle
-              value={selectedInterval}
-              onChange={setSelectedInterval}
-              discountPercentage={maxDiscount}
-            />
+            <div className="shrink-0">
+              <BillingIntervalToggle
+                value={selectedInterval}
+                onChange={setSelectedInterval}
+                discountPercentage={maxDiscount}
+              />
+            </div>
           </div>
 
           {sortedPlans.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 rounded-[16px] border border-[#E5E7EB] bg-white py-10 text-[13px] text-[#667085]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#2F80ED]" aria-hidden="true" />
+            <div className="flex items-center justify-center gap-2 rounded-[16px] border border-[#E5E7EB] bg-white py-12 text-[13px] text-[#64748B]">
+              <Loader2
+                className="h-4 w-4 animate-spin text-[#2F80ED]"
+                aria-hidden="true"
+              />
               <span>{t('common.loading')}</span>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 @[520px]:grid-cols-2 @[700px]:grid-cols-3 items-stretch">
               {sortedPlans.map((plan) => {
                 const isSamePlan = sub?.planCode === plan.code;
                 const isSamePlanAndInterval =
@@ -331,6 +343,9 @@ export function SubscriptionSection() {
                     ? t('subscription.currentPlanBtn')
                     : t('subscription.checkoutComingSoonBtn');
                   ctaDisabled = true;
+                } else if (isLegacyMigration) {
+                  ctaLabel = t('subscription.selectPlanBtn');
+                  ctaDisabled = true;
                 }
 
                 return (
@@ -339,7 +354,7 @@ export function SubscriptionSection() {
                     plan={plan}
                     billingInterval={selectedInterval}
                     locale={locale}
-                    isCurrent={isSamePlan && !entitlements?.isLegacyMigration}
+                    isCurrent={isSamePlan && !isLegacyMigration}
                     ctaLabel={ctaLabel}
                     ctaDisabled={ctaDisabled}
                     onSelect={() => handleOpenPlanConfirmation(plan.code)}
@@ -349,26 +364,7 @@ export function SubscriptionSection() {
             </div>
           )}
 
-          {isPaidCheckoutPending && (
-            <p className="text-[12px] text-[#667085]">
-              {t('subscription.paidCheckoutUnavailableNotice')}
-            </p>
-          )}
-
-          {/* Expandable 6-category Plan Comparison Table */}
-          <div ref={comparisonSectionRef}>
-            <PlanComparisonTable
-              plans={sortedPlans}
-              currentPlanCode={
-                entitlements?.isLegacyMigration ? null : sub?.planCode ?? null
-              }
-              locale={locale}
-              expanded={comparisonExpanded}
-              onExpandedChange={setComparisonExpanded}
-            />
-          </div>
-
-          {/* 8 Real-world Subscription FAQs */}
+          {/* 3. Minimalist FAQ Accordion */}
           <SubscriptionFaq />
         </section>
       )}
@@ -377,7 +373,7 @@ export function SubscriptionSection() {
       <ChangePlanDialog
         open={Boolean(pendingTargetPlanCode)}
         mode={canSwitchTrialPlan ? 'switch_trial' : 'start_trial'}
-        currentPlan={entitlements?.isLegacyMigration ? null : currentPlan}
+        currentPlan={isLegacyMigration ? null : currentPlan}
         targetPlan={pendingTargetPlan}
         currentInterval={sub?.billingInterval ?? 'monthly'}
         targetInterval={selectedInterval}

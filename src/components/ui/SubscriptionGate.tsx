@@ -24,26 +24,26 @@ export function SubscriptionStatusBadge({
 
   if (isLegacyMigration) {
     return (
-      <span className="inline-flex items-center whitespace-nowrap rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-0.5 text-[12px] font-semibold text-[#475569]">
+      <span className="inline-flex items-center whitespace-nowrap rounded-[6px] border border-[#BBF7D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[12px] font-medium text-[#15803D]">
         {t('subscription.status.legacy_migration')}
       </span>
     );
   }
 
   const styles: Record<SubscriptionStatus, string> = {
-    trialing: 'border-[#CFE2FF] bg-[#EAF3FF] text-[#1D64D8]',
+    trialing: 'border-[#CFE2FF] bg-[#EFF6FF] text-[#1D64D8]',
     active: 'border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]',
     past_due: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
     expired: 'border-[#FECACA] bg-[#FEF2F2] text-[#B42328]',
     canceled: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]',
     suspended: 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]',
     inactive: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]',
-    legacy_migration: 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]',
+    legacy_migration: 'border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]',
   };
 
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-[6px] border px-2.5 py-0.5 text-[12px] font-semibold ${styles[status]}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-[6px] border px-2.5 py-0.5 text-[12px] font-medium ${styles[status]}`}
     >
       {t(`subscription.status.${status}`)}
     </span>

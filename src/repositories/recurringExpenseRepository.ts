@@ -1,3 +1,4 @@
+import { isMissingSchemaObjectError } from './businessRepository';
 import { requireSupabase } from '../lib/supabaseClient';
 import { queryError } from '../services/supabaseErrors';
 import type {
@@ -45,14 +46,29 @@ function mapRow(row: RecurringExpenseRow): RecurringExpense {
   };
 }
 
+function isUnavailableRecurringTableError(error: unknown): boolean {
+  if (isMissingSchemaObjectError(error)) return true;
+  if (!error || typeof error !== 'object') return false;
+  const code = (error as { code?: unknown }).code;
+  return code === '42501';
+}
+
 export const recurringExpenseRepository = {
-  async listByBusiness(businessId: string): Promise<RecurringExpense[]> {
+  async listByBusiness(
+    businessId: string,
+    options?: { optional?: boolean }
+  ): Promise<RecurringExpense[]> {
     const { data, error } = await requireSupabase()
       .from('recurring_expenses')
       .select(COLUMNS)
       .eq('business_id', businessId)
       .order('created_at', { ascending: false });
-    if (error) throw queryError('recurringExpense.listByBusiness', error, 'Could not load recurring expenses.');
+    if (error) {
+      if (options?.optional && isUnavailableRecurringTableError(error)) {
+        return [];
+      }
+      throw queryError('recurringExpense.listByBusiness', error, 'Could not load recurring expenses.');
+    }
     return ((data ?? []) as RecurringExpenseRow[]).map(mapRow);
   },
 

@@ -750,14 +750,12 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         productRepository.listByBusiness(businessId),
         includeFinancials ? saleRepository.listByBusiness(businessId) : Promise.resolve([] as Sale[]),
         includeFinancials ? expenseRepository.listByBusiness(businessId) : Promise.resolve([] as Expense[]),
-        includeFinancials ? recurringExpenseRepository.listByBusiness(businessId) : Promise.resolve([] as RecurringExpense[]),
         inventoryRepository.listByBusiness(businessId),
-      ]).then(([loadedProducts, loadedSales, loadedExpenses, loadedRecurringExpenses, loadedMovements]) => {
+      ]).then(([loadedProducts, loadedSales, loadedExpenses, loadedMovements]) => {
         if (activeBusinessIdRef.current !== businessId) return;
         setProducts(loadedProducts);
         setSales(loadedSales);
         setExpenses(loadedExpenses);
-        setRecurringExpenses(loadedRecurringExpenses);
         setInventoryMovements(loadedMovements);
       }).catch((error: unknown) => {
         if (activeBusinessIdRef.current !== businessId) return;
@@ -769,13 +767,17 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         notificationRepository.getPreferences(businessId, role),
         subscriptionRepository.getBusinessEntitlements(businessId).catch(() => null),
         subscriptionRepository.getSubscriptionPlans().catch(() => [] as SubscriptionPlan[]),
-      ]).then(([loadedNotifications, loadedUnreadCount, loadedNotifPrefs, loadedEntitlements, loadedPlans]) => {
+        includeFinancials
+          ? recurringExpenseRepository.listByBusiness(businessId, { optional: true }).catch(() => [] as RecurringExpense[])
+          : Promise.resolve([] as RecurringExpense[]),
+      ]).then(([loadedNotifications, loadedUnreadCount, loadedNotifPrefs, loadedEntitlements, loadedPlans, loadedRecurringExpenses]) => {
         if (activeBusinessIdRef.current !== businessId) return;
         setNotifications(loadedNotifications);
         setUnreadNotificationsCount(loadedUnreadCount);
         setNotificationPreferences(loadedNotifPrefs);
         setNotificationsHasMore(loadedNotifications.length >= NOTIFICATIONS_PAGE_SIZE);
         setNotificationsError(null);
+        setRecurringExpenses(loadedRecurringExpenses);
         if (loadedEntitlements) {
           setEntitlements(loadedEntitlements);
         }

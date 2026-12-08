@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Calendar } from 'lucide-react';
 import {
   computeTrialProgress,
   formatSubscriptionDate,
@@ -33,16 +32,15 @@ export function TrialProgress({
         : 'bg-[#2F80ED]';
 
   return (
-    <div className="space-y-2.5 border-t border-[#ECEEF2] pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-        <span className="font-medium text-[#17191C]">
-          {t('subscription.trialProgressLabel', {
-            elapsed: progress.elapsedDays,
-            total: progress.totalDays,
-          })}
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px] tabular-nums">
+        <span className="font-medium text-[#0F172A]">
+          {t('subscription.trialDaysLeftShort', { count: remaining })}
         </span>
-        <span className="font-semibold text-[#1D64D8] tabular-nums">
-          {t('subscription.trialRemainingDays', { count: remaining })}
+        <span className="text-[#64748B]">
+          {t('subscription.trialEndsOn', {
+            date: formatSubscriptionDate(trialEndsAt, locale),
+          })}
         </span>
       </div>
 
@@ -52,28 +50,12 @@ export function TrialProgress({
         aria-valuenow={progress.elapsedDays}
         aria-valuemin={0}
         aria-valuemax={progress.totalDays}
-        className="h-2 w-full overflow-hidden rounded-full bg-[#ECEEF2]"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]"
       >
         <div
           className={`h-full rounded-full transition-all duration-300 ${barToneClass}`}
-          style={{ width: `${Math.max(4, progress.percentElapsed)}%` }}
+          style={{ width: `${Math.max(6, progress.percentElapsed)}%` }}
         />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#667085] tabular-nums">
-        <span className="inline-flex items-center gap-1.5">
-          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" aria-hidden="true" />
-          <span>
-            {t('subscription.trialStartedOn', {
-              date: formatSubscriptionDate(trialStartedAt, locale),
-            })}
-          </span>
-        </span>
-        <span>
-          {t('subscription.trialEndsOn', {
-            date: formatSubscriptionDate(trialEndsAt, locale),
-          })}
-        </span>
       </div>
     </div>
   );

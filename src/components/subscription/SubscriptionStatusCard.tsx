@@ -1,12 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
-  AlertTriangle,
-  Building2,
-  CheckCircle2,
-  Crown,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+import { AlertTriangle, ArrowDown, CheckCircle2, Infinity as InfinityIcon } from 'lucide-react';
 import type {
   BusinessSubscriptionSummary,
   SubscriptionPlan,
@@ -45,6 +38,7 @@ export function SubscriptionStatusCard({
   const status = subscription?.status ?? 'inactive';
   const interval = subscription?.billingInterval ?? 'monthly';
   const isTrialing = status === 'trialing' && !isLegacyMigration;
+  const isActivePaid = status === 'active' && !isLegacyMigration;
 
   // Derive price strictly from backend plan or subscription fields (never hardcoded)
   const monthlyPriceCents =
@@ -53,7 +47,7 @@ export function SubscriptionStatusCard({
     currentPlan?.annualPriceCents ?? subscription?.annualPriceCents ?? null;
 
   const hasPlanPrice =
-    !isLegacyMigration &&
+    isActivePaid &&
     subscription?.planCode != null &&
     monthlyPriceCents != null &&
     annualPriceCents != null;
@@ -64,62 +58,140 @@ export function SubscriptionStatusCard({
       : monthlyPriceCents
     : null;
 
-  const planDisplayName =
-    subscription?.planName ?? currentPlan?.name ?? t('subscription.noPlanSelected');
+  const planName = subscription?.planName ?? currentPlan?.name ?? null;
 
-  const primaryBtnCls =
-    'inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:opacity-50';
-
-  return (
-    <section
-      aria-labelledby="subscription-status-heading"
-      className="rounded-[16px] border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5"
-    >
-      {/* Top row: identity + plan + actions */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#667085]">
-            <Building2 className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" aria-hidden="true" />
-            <span className="truncate">{businessName}</span>
+  // Special non-expiring access (existing exempt business): clean "Acceso ilimitado"
+  if (isLegacyMigration) {
+    return (
+      <section
+        aria-labelledby="subscription-status-heading"
+        className="rounded-[16px] border border-[#E5E7EB] bg-white px-5 py-5 sm:px-6 sm:py-5"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]">
+              <InfinityIcon className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  id="subscription-status-heading"
+                  className="text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]"
+                >
+                  {t('subscription.status.legacy_migration')}
+                </h2>
+                {businessName && (
+                  <span className="text-[12px] text-[#64748B] truncate">
+                    · {businessName}
+                  </span>
+                )}
+              </div>
+              <p className="text-[13px] text-[#475569]">
+                {t('subscription.statusMessages.legacy_migration')}
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2
-              id="subscription-status-heading"
-              className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[#17191C]"
-            >
-              {planDisplayName}
-            </h2>
-            {subscription && (
-              <SubscriptionStatusBadge
-                status={status}
-                isLegacyMigration={isLegacyMigration}
-              />
-            )}
-          </div>
+          <SubscriptionStatusBadge status={status} isLegacyMigration />
+        </div>
+      </section>
+    );
+  }
 
-          {isTrialing && subscription?.planName && (
-            <p className="text-[14px] font-medium text-[#334155]">
-              {t('subscription.enjoyingPlanHeading', {
-                plan: subscription.planName,
-              })}
+  // Active free trial: compact, calm, conversion-focused summary
+  if (isTrialing && subscription) {
+    return (
+      <section
+        aria-labelledby="subscription-status-heading"
+        className="rounded-[16px] border border-[#E5E7EB] bg-white px-5 py-5 sm:px-6 sm:py-5 space-y-4"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id="subscription-status-heading"
+                className="text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]"
+              >
+                {t('subscription.trialActiveTitle')}
+              </h2>
+              <SubscriptionStatusBadge status="trialing" />
+            </div>
+            <p className="text-[13px] text-[#64748B]">
+              {planName
+                ? `${planName} · ${t('subscription.trialNoAutoChargeAssurance')}`
+                : t('subscription.trialNoAutoChargeAssurance')}
             </p>
+          </div>
+
+          {isOwner && (
+            <button
+              type="button"
+              onClick={onScrollToPlans}
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1"
+            >
+              <span>{t('subscription.choosePlanBtn')}</span>
+              <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
           )}
         </div>
 
-        {/* Right side: USD billing price & interval (only when an actual plan exists) */}
-        <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
+        <TrialProgress
+          trialStartedAt={subscription.trialStartedAt}
+          trialEndsAt={subscription.trialEndsAt}
+          trialDaysRemaining={subscription.trialDaysRemaining}
+          locale={locale}
+        />
+      </section>
+    );
+  }
+
+  // Active paid subscription: clean plan + status + real billing cycle
+  if (isActivePaid && subscription) {
+    return (
+      <section
+        aria-labelledby="subscription-status-heading"
+        className="rounded-[16px] border border-[#E5E7EB] bg-white px-5 py-5 sm:px-6 sm:py-5 space-y-3"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id="subscription-status-heading"
+                className="text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]"
+              >
+                {planName ?? t('account.billingSection.title')}
+              </h2>
+              <SubscriptionStatusBadge status="active" />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[#64748B] tabular-nums">
+              <span className="inline-flex items-center gap-1.5 text-[#15803D] font-medium">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('subscription.statusMessages.active')}</span>
+              </span>
+              {subscription.currentPeriodEnd && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {t('subscription.periodEndLabel', {
+                      date: formatSubscriptionDate(subscription.currentPeriodEnd, locale),
+                    })}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
           {displayedPriceCents !== null && (
-            <div className="text-left sm:text-right">
-              <div className="flex items-baseline gap-1 tabular-nums sm:justify-end">
-                <span className="text-[24px] font-bold tracking-[-0.02em] text-[#17191C]">
+            <div className="text-left sm:text-right tabular-nums">
+              <div className="flex items-baseline gap-1 sm:justify-end">
+                <span className="text-[22px] font-semibold tracking-[-0.02em] text-[#0F172A]">
                   {formatUsdCents(displayedPriceCents, locale)}
                 </span>
-                <span className="text-[12px] font-medium text-[#667085]">
-                  USD {t('subscription.perMonth')}
+                <span className="text-[12px] font-medium text-[#64748B]">
+                  {t('subscription.perMonth')} USD
                 </span>
               </div>
-              <p className="mt-0.5 text-[12px] text-[#667085] tabular-nums">
+              <p className="text-[12px] text-[#64748B]">
                 {interval === 'annual' && annualPriceCents !== null
                   ? t('subscription.statusCard.annualCycleSummary', {
                       total: formatUsdCents(annualPriceCents, locale),
@@ -129,132 +201,52 @@ export function SubscriptionStatusCard({
             </div>
           )}
         </div>
-      </div>
+      </section>
+    );
+  }
 
-      {/* Trial progress + reassuring no-card assurances */}
-      {isTrialing && subscription && (
-        <div className="space-y-4">
-          <TrialProgress
-            trialStartedAt={subscription.trialStartedAt}
-            trialEndsAt={subscription.trialEndsAt}
-            trialDaysRemaining={subscription.trialDaysRemaining}
-            locale={locale}
-          />
+  // Expired, Past Due, Canceled, Suspended, or Inactive: compact alert state (plans are directly below)
+  const isWarningTone = status === 'past_due' || status === 'expired' || isReadOnly;
 
-          <div className="flex items-start gap-2.5 rounded-[12px] border border-[#CFE2FF] bg-[#F5F9FF] px-4 py-3 text-[13px] text-[#1E3A5F]">
-            <Sparkles
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#2F80ED]"
-              aria-hidden="true"
-            />
-            <p className="leading-relaxed">
-              {t('subscription.trialNoAutoChargeAssurance')}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Active subscription dates (only real backend period dates, never invented) */}
-      {status === 'active' && !isLegacyMigration && subscription && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#ECEEF2] pt-4 text-[13px] text-[#475569] tabular-nums">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#15803D]">
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t('subscription.statusMessages.active')}</span>
-          </span>
-          {subscription.currentPeriodStart && (
-            <span>
-              {t('subscription.periodStartLabel', {
-                date: formatSubscriptionDate(subscription.currentPeriodStart, locale),
-              })}
-            </span>
-          )}
-          {subscription.currentPeriodEnd && (
-            <span>
-              {t('subscription.periodEndLabel', {
-                date: formatSubscriptionDate(subscription.currentPeriodEnd, locale),
-              })}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Legacy migration notice */}
-      {isLegacyMigration && (
-        <div className="flex items-start gap-2.5 rounded-[12px] border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3 text-[13px] text-[#334155]">
-          <ShieldCheck
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#2F80ED]"
-            aria-hidden="true"
-          />
-          <p className="leading-relaxed">{t('subscription.legacyMigrationNotice')}</p>
-        </div>
-      )}
-
-      {/* Past due notice */}
-      {status === 'past_due' && !isLegacyMigration && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-[12px] border border-[#F59E0B]/40 bg-[#FFFBEB] px-4 py-3 text-[13px] text-[#78350F]"
-        >
-          <AlertTriangle
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]"
-            aria-hidden="true"
-          />
-          <p className="leading-relaxed">{t('subscription.statusMessages.past_due')}</p>
-        </div>
-      )}
-
-      {/* Read-only / Expired / Canceled / Suspended / Inactive notices */}
-      {!isLegacyMigration &&
-        (isReadOnly ||
-          status === 'expired' ||
-          status === 'canceled' ||
-          status === 'suspended' ||
-          status === 'inactive') && (
+  return (
+    <section
+      aria-labelledby="subscription-status-heading"
+      role="alert"
+      className={`rounded-[16px] border px-5 py-5 sm:px-6 sm:py-5 ${
+        isWarningTone
+          ? 'border-[#FDE68A] bg-[#FFFDF7]'
+          : 'border-[#E5E7EB] bg-white'
+      }`}
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3 min-w-0">
           <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-[12px] border border-[#F59E0B]/40 bg-[#FFFBEB] px-4 py-3 text-[13px] text-[#78350F]"
+            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${
+              isWarningTone
+                ? 'bg-[#FEF3C7] text-[#B45309]'
+                : 'bg-[#F1F5F9] text-[#475569]'
+            }`}
           >
-            <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]"
-              aria-hidden="true"
-            />
-            <div className="space-y-1 leading-relaxed">
-              <p className="font-semibold text-[#78350F]">
+            <AlertTriangle className="h-4.5 w-4.5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id="subscription-status-heading"
+                className="text-[16px] font-semibold tracking-[-0.015em] text-[#0F172A]"
+              >
                 {status === 'expired'
                   ? t('subscription.expiredBannerTitle')
                   : t(`subscription.statusMessages.${status}`)}
-              </p>
-              <p>
-                {status === 'expired'
-                  ? t('subscription.expiredBannerDesc')
-                  : t('subscription.dataAlwaysSafeNote')}
-              </p>
+              </h2>
+              <SubscriptionStatusBadge status={status} />
             </div>
+            <p className="text-[13px] leading-relaxed text-[#475569]">
+              {status === 'expired'
+                ? t('subscription.expiredBannerDesc')
+                : t('subscription.dataAlwaysSafeNote')}
+            </p>
           </div>
-        )}
-
-      {/* Footer action bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECEEF2] pt-4">
-        <p className="text-[12px] leading-relaxed text-[#667085] max-w-[460px]">
-          {t('subscription.stripePendingNote')}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {isOwner && (
-            <>
-              <button
-                type="button"
-                onClick={onScrollToPlans}
-                className={primaryBtnCls}
-              >
-                <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  {isTrialing
-                    ? t('subscription.changePlanBtn')
-                    : t('subscription.viewPlansBtn')}
-                </span>
-              </button>
-            </>
-          )}
         </div>
       </div>
     </section>
