@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Lock, Plus, Receipt, Repeat2 } from 'lucide-react';
+import { ChevronDown, Lock, Plus, Receipt, Repeat2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ExpenseRow, PrimaryButton } from '../components/ui';
 import { useCuadralo } from '../store/CuadraloContext';
@@ -12,6 +12,7 @@ export function ExpensesScreen() {
   const { t, i18n } = useTranslation();
   const {
     canViewFinancials,
+    isSubscriptionReadOnly,
     currentBusiness,
     expenses,
     navigateTo,
@@ -77,19 +78,18 @@ export function ExpensesScreen() {
           </h1>
           <p className="text-sm text-[#667085]">{t('expenses.subtitle')}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => navigateTo('gastos-recurrentes')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D8E7FA] bg-white px-4 text-sm font-semibold text-[#1D64D8] hover:bg-[#F5F9FF] transition-colors cursor-pointer whitespace-nowrap">
-            <Repeat2 className="h-4 w-4" aria-hidden="true" />{t('recurringExpense.tabRecurring')}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateTo('registrar-gasto')}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#2F80ED] px-4 text-sm font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t('expenses.newExpenseBtn')}</span>
-          </button>
-        </div>
+        <button type="button" onClick={() => navigateTo('gastos-recurrentes')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D8E7FA] bg-white px-4 text-sm font-semibold text-[#1D64D8] hover:bg-[#F5F9FF] transition-colors cursor-pointer whitespace-nowrap">
+          <Repeat2 className="h-4 w-4" aria-hidden="true" />{t('recurringExpense.tabRecurring')}
+        </button>
+        <button
+          type="button"
+          disabled={isSubscriptionReadOnly}
+          onClick={() => navigateTo('registrar-gasto')
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#2F80ED] px-4 text-sm font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+        >
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{t('expenses.newExpenseBtn')}</span>
+        </button>
       </header>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
@@ -114,18 +114,21 @@ export function ExpensesScreen() {
 
         <label className="flex flex-col gap-1 text-xs text-[#667085]">
           {t('expenses.categoryLabel')}
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="min-h-11 rounded-xl border border-[#E7E9ED] bg-white px-3 text-sm text-[#17191C]"
-          >
-            <option value="">{t('expenses.allCategories')}</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {getExpenseCategoryMeta(c).label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="min-h-11 rounded-xl border border-[#E7E9ED] bg-white w-full appearance-none pl-3 pr-11 text-sm text-[#17191C]"
+            >
+              <option value="">{t('expenses.allCategories')}</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {getExpenseCategoryMeta(c).label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]" aria-hidden="true" />
+          </div>
         </label>
       </div>
 
