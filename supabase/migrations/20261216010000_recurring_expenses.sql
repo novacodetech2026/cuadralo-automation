@@ -196,15 +196,18 @@ CREATE TRIGGER recurring_expenses_process_on_change
   ON public.recurring_expenses
   FOR EACH ROW EXECUTE FUNCTION private.recurring_expenses_process_trigger();
 
-DO $$
+DO $
 DECLARE v_job_id bigint;
 BEGIN
-  SELECT jobid INTO v_job_id FROM cron.job WHERE jobname = 'cuadralo-recurring-expenses';
-  IF v_job_id IS NOT NULL THEN PERFORM cron.unschedule(v_job_id); END IF;
-  PERFORM cron.schedule(
-    'cuadralo-recurring-expenses',
-    '*/15 * * * *',
-    'select private.process_due_recurring_expenses();'
-  );
+  -- Unit-test databases may not install pg_cron; production Supabase does.
+  IF pg_catalog.to_regclass('cron.job') IS NOT NULL THEN
+    SELECT jobid INTO v_job_id FROM cron.job WHERE jobname = 'cuadralo-recurring-expenses';
+    IF v_job_id IS NOT NULL THEN PERFORM cron.unschedule(v_job_id); END IF;
+    PERFORM cron.schedule(
+      'cuadralo-recurring-expenses',
+      '*/15 * * * *',
+      'select private.process_due_recurring_expenses();'
+    );
+  END IF;
 END;
-$$;
+$;
