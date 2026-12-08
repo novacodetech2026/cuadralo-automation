@@ -1,4 +1,4 @@
-import { BarChart3, Home, Package, Receipt, ShoppingBag, User } from 'lucide-react';
+import { BarChart3, Home, Package, Receipt, ShoppingBag, TrendingUp, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MainTab } from '../../types/cuadralo';
 
@@ -88,6 +88,12 @@ export function DesktopSidebar({
     { id: 'inventario', label: t('nav.inventory'), icon: Package },
     { id: 'gastos', label: t('nav.expenses'), icon: Receipt, financialOnly: true },
     { id: 'reportes', label: t('nav.reports'), icon: BarChart3, financialOnly: true },
+    {
+      id: 'oportunidades',
+      label: t('growthInsights.navLabel'),
+      icon: TrendingUp,
+      financialOnly: true,
+    },
   ];
 
   const visibleItems = navItems.filter(

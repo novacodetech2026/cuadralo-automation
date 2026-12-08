@@ -342,7 +342,11 @@ interface CuadraloContextValue {
   confirmAIImport: (jobId: string) => Promise<void>;
   cancelAIImport: (jobId: string) => Promise<void>;
   clearAIConversation: () => void;
+  isFloatingAIOpen: boolean;
+  setFloatingAIOpen: (open: boolean) => void;
+  exploreInsightWithAI: (prompt: string) => void;
   feedbackMessage: string | null;
+  showFeedback: (message: string) => void;
   dismissFeedback: () => void;
 }
 
@@ -365,6 +369,8 @@ function getTabForRoute(route: AppRoute): MainTab {
       return 'inventario';
     case 'reportes':
       return 'reportes';
+    case 'oportunidades':
+      return 'oportunidades';
     case 'gastos':
     case 'registrar-gasto':
     case 'gasto-detalle':
@@ -501,6 +507,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
   const [aiMessages, setAiMessages] = useState<AIMessage[]>([]);
   const [isSendingAI, setIsSendingAI] = useState(false);
   const [busyAIActionId, setBusyAIActionId] = useState<string | null>(null);
+  const [isFloatingAIOpen, setFloatingAIOpen] = useState(false);
   const aiConversationRef = useRef<string | undefined>(undefined);
   const aiScopeRef = useRef(0);
   const aiBusyRef = useRef(false);
@@ -3599,6 +3606,17 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       });
   }, [currentBusiness?.id, showFeedback]);
 
+  const exploreInsightWithAI = useCallback(
+    (prompt: string) => {
+      const cleanPrompt = prompt.trim();
+      setFloatingAIOpen(true);
+      if (cleanPrompt && !aiBusyRef.current) {
+        void sendAIMessage({ text: cleanPrompt, attachments: [] });
+      }
+    },
+    [sendAIMessage]
+  );
+
   const needsOnboarding = Boolean(
     authUser &&
       (!currentBusiness || (profileRecord && !profileRecord.onboardingCompleted))
@@ -3753,7 +3771,11 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       confirmAIImport,
       cancelAIImport,
       clearAIConversation,
+      isFloatingAIOpen,
+      setFloatingAIOpen,
+      exploreInsightWithAI,
       feedbackMessage,
+      showFeedback,
       dismissFeedback,
     }),
     [
@@ -3897,7 +3919,10 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       confirmAIImport,
       cancelAIImport,
       clearAIConversation,
+      isFloatingAIOpen,
+      exploreInsightWithAI,
       feedbackMessage,
+      showFeedback,
       dismissFeedback,
     ]
   );

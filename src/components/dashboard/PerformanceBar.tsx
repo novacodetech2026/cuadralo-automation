@@ -77,7 +77,7 @@ function InfoTip({
         onClick={() => setOpen((v) => !v)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        className="grid h-5 w-5 place-items-center rounded-full text-[#98A2B3] transition-colors hover:text-[#475467] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-help"
+        className="grid h-5 w-5 place-items-center rounded-full text-[#98A2B3] transition-colors hover:bg-[#EAF3FF] hover:text-[#2F80ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-help"
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
@@ -85,7 +85,7 @@ function InfoTip({
         <span
           id={id}
           role="tooltip"
-          className={`absolute top-[calc(100%+6px)] z-30 w-[min(256px,72vw)] rounded-[10px] bg-[#17191C] px-3 py-2.5 text-left text-[12px] font-normal normal-case leading-[1.5] tracking-normal text-white shadow-lg ${alignClass}`}
+          className={`absolute top-[calc(100%+6px)] z-30 w-[min(256px,72vw)] rounded-[10px] bg-[#17191C] px-3 py-2.5 text-left text-[12px] font-normal normal-case leading-[1.5] tracking-normal text-white shadow-[0_10px_28px_-6px_rgba(15,23,42,0.28)] ${alignClass}`}
         >
           {text}
         </span>
@@ -113,10 +113,18 @@ function DeltaBadge({
   const locale = useLocale();
 
   if (current === 0 && previous === 0) {
-    return <span className="text-[12px] text-[#667085]">{t('dashboard.perf.noActivity')}</span>;
+    return (
+      <span className="text-[11.5px] font-medium text-[#98A2B3]">
+        {t('dashboard.perf.noActivity')}
+      </span>
+    );
   }
   if (ratio === null) {
-    return <span className="text-[12px] text-[#667085]">{t('dashboard.perf.noBaseline')}</span>;
+    return (
+      <span className="text-[11.5px] font-medium text-[#98A2B3]">
+        {t('dashboard.perf.noBaseline')}
+      </span>
+    );
   }
 
   const direction: Direction =
@@ -139,7 +147,7 @@ function DeltaBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11.5px] font-semibold leading-none tabular-nums ${tone}`}
+      className={`inline-flex items-center gap-0.5 rounded-[6px] px-1.5 py-[3px] text-[11.5px] font-semibold leading-none tabular-nums ${tone}`}
       title={spoken}
     >
       <span className="sr-only">{spoken}</span>
@@ -152,15 +160,16 @@ function DeltaBadge({
   );
 }
 
-const CELL_BORDERS = [
-  'border-b border-r @[46rem]/perf:border-b-0',
-  'border-b @[46rem]/perf:border-b-0 @[46rem]/perf:border-r',
-  'border-r',
-  '',
+const CELL_STYLES = [
+  'border-b border-r',
+  'border-b',
+  'border-r rounded-bl-[15px]',
+  'rounded-br-[15px]',
 ];
+
 const TIP_ALIGN = [
   'left-0',
-  'right-0 @[46rem]/perf:right-auto @[46rem]/perf:left-0',
+  'right-0',
   'left-0',
   'right-0',
 ];
@@ -187,10 +196,10 @@ function MetricCell({
   const { t } = useTranslation();
   return (
     <div
-      className={`row-span-4 grid min-w-0 grid-rows-subgrid gap-y-2 border-[#E7E9ED] px-4 py-4 sm:px-5 sm:py-4.5 ${CELL_BORDERS[index]}`}
+      className={`row-span-4 grid min-w-0 grid-rows-subgrid gap-y-1.5 border-[#EEF1F5] px-3.5 py-3.5 sm:px-5 sm:py-4 transition-colors duration-150 hover:bg-[#F8FBFF]/75 ${CELL_STYLES[index]}`}
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
-        <span className="text-[13px] font-medium leading-[1.35] text-[#667085] break-words">
+        <span className="text-[12.5px] sm:text-[13px] font-medium leading-[1.35] text-[#667085] break-words">
           {label}
         </span>
         <InfoTip
@@ -200,12 +209,12 @@ function MetricCell({
         />
       </div>
 
-      <div className="@container min-w-0 self-end">
+      <div className="@container min-w-0 self-end pt-0.5">
         <p
-          className={`min-w-0 whitespace-nowrap font-bold leading-[1.15] tracking-[-0.025em] tabular-nums [--perf-max:22px] sm:[--perf-max:26px] ${valueClassName}`}
+          className={`min-w-0 whitespace-nowrap font-semibold leading-[1.12] tracking-[-0.025em] tabular-nums [--perf-max:22px] sm:[--perf-max:27px] ${valueClassName}`}
           style={{
-            // Shrinks long amounts to the cell's own width so they never wrap or clip.
-            fontSize: `clamp(15px, calc(100cqi / ${Math.max(fitLength, 6) * 0.58}), var(--perf-max))`,
+            // Scales long currency amounts smoothly to fit each 2x2 cell without wrapping or clipping.
+            fontSize: `clamp(16px, calc(100cqi / ${Math.max(fitLength, 6) * 0.56}), var(--perf-max))`,
           }}
         >
           {value}
@@ -216,7 +225,7 @@ function MetricCell({
 
       <p
         title={footer}
-        className="min-w-0 text-[12px] leading-[1.35] text-[#667085] tabular-nums break-words"
+        className="min-w-0 text-[11.5px] sm:text-[12px] leading-[1.35] text-[#667085] tabular-nums break-words"
       >
         {footer}
       </p>
@@ -229,15 +238,18 @@ export function PerformanceBarSkeleton({ label }: { label: string }) {
     <section
       aria-label={label}
       aria-busy="true"
-      className="order-1 overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white"
+      className="order-1 overflow-hidden rounded-[16px] border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
     >
-      <div className="h-[44px] border-b border-[#E7E9ED]" />
+      <div className="h-[42px] border-b border-[#EEF1F5] bg-[#FAFBFD]/70" />
       <div className="grid grid-cols-2 @container/perf">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={`space-y-2.5 border-[#E7E9ED] px-4 py-4 sm:px-5 ${CELL_BORDERS[i]}`}>
+          <div
+            key={i}
+            className={`space-y-2 border-[#EEF1F5] px-3.5 py-3.5 sm:px-5 sm:py-4 ${CELL_STYLES[i]}`}
+          >
             <div className="h-3.5 w-16 rounded-full bg-[#F2F4F7] motion-safe:animate-pulse" />
             <div className="h-7 w-28 max-w-full rounded-md bg-[#F2F4F7] motion-safe:animate-pulse" />
-            <div className="h-4 w-16 rounded-full bg-[#F2F4F7] motion-safe:animate-pulse" />
+            <div className="h-4 w-16 rounded-[6px] bg-[#F2F4F7] motion-safe:animate-pulse" />
             <div className="h-3 w-24 max-w-full rounded-full bg-[#F2F4F7] motion-safe:animate-pulse" />
           </div>
         ))}
@@ -281,14 +293,21 @@ export function PerformanceBar({
     <section
       aria-label={ariaLabel}
       data-perf-bar=""
-      className="order-1 rounded-[16px] border border-[#E7E9ED] bg-white"
+      className="order-1 rounded-[16px] border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#E7E9ED] px-4 py-3 sm:px-5">
-        <h2 className="text-[14px] font-semibold text-[#17191C]">
-          {t('dashboard.perf.title')}
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-t-[15px] border-b border-[#EEF1F5] bg-[#FAFBFD]/70 px-4 py-2.5 sm:px-5">
+        <div className="flex items-center gap-2">
+          <span
+            className="h-2 w-2 shrink-0 rounded-full bg-[#2F80ED]"
+            aria-hidden="true"
+          />
+          <h2 className="text-[13.5px] font-semibold tracking-[-0.01em] text-[#17191C]">
+            {t('dashboard.perf.title')}
+          </h2>
+        </div>
+
         <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#667085]">
-          <span className="truncate">{compareLabel}</span>
+          <span className="break-words">{compareLabel}</span>
           <InfoTip
             label={t('dashboard.perf.moreInfo', { metric: t('dashboard.perf.title') })}
             text={t('dashboard.perf.compareInfo')}
@@ -298,7 +317,8 @@ export function PerformanceBar({
       </div>
 
       <div className="@container/perf">
-        <div className="grid grid-cols-2 @[46rem]/perf:grid-cols-4">
+        <div className="grid grid-cols-2">
+          {/* Row 1: Ingresos | Ventas */}
           <MetricCell
             index={0}
             label={t('dashboard.kpiRevenue')}
@@ -341,6 +361,8 @@ export function PerformanceBar({
                 : t('dashboard.perf.noSales')
             }
           />
+
+          {/* Row 2: Gastos | Balance operativo */}
           <MetricCell
             index={2}
             label={t('dashboard.kpiExpenses')}
@@ -371,11 +393,17 @@ export function PerformanceBar({
             fitLength={fitLength}
             delta={
               margin !== null ? (
-                <span className="text-[12px] font-medium text-[#475467] tabular-nums">
+                <span
+                  className={`inline-flex items-center rounded-[6px] px-1.5 py-[3px] text-[11.5px] font-semibold leading-none tabular-nums ${
+                    margin < 0
+                      ? 'bg-[#FEF2F2] text-[#D92D20]'
+                      : 'bg-[#EAF3FF] text-[#1D64D8]'
+                  }`}
+                >
                   {t('dashboard.perf.margin', { value: formatPercent(margin, locale, 'raw') })}
                 </span>
               ) : (
-                <span className="text-[12px] text-[#667085]">
+                <span className="text-[11.5px] font-medium text-[#98A2B3]">
                   {t('dashboard.perf.noNetRevenue')}
                 </span>
               )

@@ -1,5 +1,12 @@
 import type { AccountLanguage } from '../i18n/account';
-export type MainTab = 'inicio' | 'ventas' | 'inventario' | 'gastos' | 'reportes' | 'perfil';
+export type MainTab =
+  | 'inicio'
+  | 'ventas'
+  | 'inventario'
+  | 'gastos'
+  | 'reportes'
+  | 'oportunidades'
+  | 'perfil';
 
 export type HomeMobileTab = 'analytics' | 'ai';
 
@@ -14,6 +21,7 @@ export type AppRoute =
   | 'ajustar-inventario'
   | 'gastos'
   | 'reportes'
+  | 'oportunidades'
   | 'perfil'
   | 'agregar-producto'
   | 'registrar-gasto'
@@ -979,5 +987,88 @@ export interface PlanDowngradePreview {
   membersToSelectCount: number;
   requiresMemberSelection: boolean;
   disabledFeatures: SubscriptionFeatureKey[];
+}
+
+export type GrowthInsightCategory =
+  | 'sales'
+  | 'inventory'
+  | 'profitability'
+  | 'expenses';
+
+export type GrowthInsightType =
+  | 'sales_growth'
+  | 'pricing_margin'
+  | 'low_rotation'
+  | 'expense_reduction'
+  | 'cross_sell_promo'
+  | 'strategic_restock'
+  | 'demand_trend'
+  | 'loss_prevention';
+
+export type GrowthInsightPriority = 'high' | 'medium' | 'low';
+
+export type GrowthInsightStatus = 'active' | 'completed' | 'dismissed';
+
+export type GrowthInsightDataSufficiency =
+  | 'sufficient'
+  | 'limited'
+  | 'insufficient';
+
+export interface GrowthInsight {
+  id: string;
+  businessId: string;
+  fingerprint: string;
+  category: GrowthInsightCategory;
+  insightType: GrowthInsightType;
+  priority: GrowthInsightPriority;
+  status: GrowthInsightStatus;
+  title: string;
+  finding: string;
+  strategy: string;
+  periodLabel: string;
+  periodStart: string;
+  periodEnd: string;
+  impactAmount: number | null;
+  impactLabel: string | null;
+  currency: string;
+  metrics: Record<string, unknown>;
+  aiContextPrompt: string;
+  aiEnriched: boolean;
+  language: AccountLanguage;
+  generatedAt: string;
+  expiresAt?: string;
+  completedAt?: string | null;
+  dismissedAt?: string | null;
+}
+
+export interface GrowthInsightCandidate {
+  fingerprint: string;
+  category: GrowthInsightCategory;
+  insightType: GrowthInsightType;
+  priority: GrowthInsightPriority;
+  title: string;
+  finding: string;
+  strategy: string;
+  periodLabel: string;
+  periodStart: string;
+  periodEnd: string;
+  impactAmount: number | null;
+  impactLabel: string | null;
+  currency: string;
+  metrics: Record<string, unknown>;
+  aiContextPrompt: string;
+}
+
+export interface GrowthInsightsAnalysisResult {
+  dataSufficiency: GrowthInsightDataSufficiency;
+  dataSignature: string;
+  candidates: GrowthInsightCandidate[];
+  periodStart: string;
+  periodEnd: string;
+  stats: {
+    activeProductsCount: number;
+    completedSalesLast30d: number;
+    expensesLast30d: number;
+  };
 }
 

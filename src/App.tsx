@@ -57,6 +57,11 @@ const RecurringExpensesScreen = lazy(() =>
 const ReportesScreen = lazy(() =>
   import('./screens/ReportesScreen').then((m) => ({ default: m.ReportesScreen }))
 );
+const GrowthInsightsScreen = lazy(() =>
+  import('./screens/GrowthInsightsScreen').then((m) => ({
+    default: m.GrowthInsightsScreen,
+  }))
+);
 const AddExpenseScreen = lazy(() =>
   import('./screens/AddExpenseScreen').then((m) => ({ default: m.AddExpenseScreen }))
 );
@@ -89,9 +94,10 @@ function FloatingAI({ hidden }: { hidden: boolean }) {
     aiMessages, isSendingAI, busyAIActionId, sendAIMessage,
     confirmAIAction, cancelAIAction, editAIAction, executeOwnerPinAIAction,
     selectAIImportMode, reviseAIImport, confirmAIImport, cancelAIImport,
-    clearAIConversation,
+    clearAIConversation, isFloatingAIOpen, setFloatingAIOpen,
   } = useCuadralo();
-  const [open, setOpen] = useState(false);
+  const open = isFloatingAIOpen;
+  const setOpen = setFloatingAIOpen;
   useEffect(() => {
     if (open && !hidden) {
       const closeOnEscape = (event: KeyboardEvent) => {
@@ -100,7 +106,7 @@ function FloatingAI({ hidden }: { hidden: boolean }) {
       window.addEventListener('keydown', closeOnEscape);
       return () => window.removeEventListener('keydown', closeOnEscape);
     }
-  }, [open, hidden]);
+  }, [open, hidden, setOpen]);
   if (hidden) return null;
   return createPortal(open ? (
     <aside aria-label={t('ai.title')} className="fixed inset-x-2 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[45] flex h-[min(650px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-[#E7E9ED] bg-white shadow-2xl md:inset-x-auto md:right-6 md:bottom-6 md:w-[420px] lg:h-[min(850px,calc(100dvh-3rem))]">
@@ -212,6 +218,8 @@ function CuadraloShell() {
         return <RecurringExpensesScreen />;
       case 'reportes':
         return <ReportesScreen />;
+      case 'oportunidades':
+        return <GrowthInsightsScreen />;
       case 'registrar-gasto':
         return <AddExpenseScreen />;
       case 'gasto-detalle':

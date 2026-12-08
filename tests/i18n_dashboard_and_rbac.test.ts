@@ -123,14 +123,15 @@ describe('i18n Completeness Across 8 Languages', () => {
 
     expect(homeSource).toContain("t('dashboard.tabAnalytics')");
     expect(homeSource).toContain("t('dashboard.tabAi')");
-    // Performance Bar: 2x2 by default, 4 columns only when its own container is wide enough.
+    // Performance Bar: strict 2x2 unified card across mobile and desktop (never 4 horizontal columns).
     const perfBarSource = readFileSync(
       resolve(process.cwd(), 'src/components/dashboard/PerformanceBar.tsx'),
       'utf8'
     );
     expect(homeSource).toContain('<PerformanceBar');
     expect(perfBarSource).toContain('@container/perf');
-    expect(perfBarSource).toContain('grid grid-cols-2 @[46rem]/perf:grid-cols-4');
+    expect(perfBarSource).toContain('grid grid-cols-2');
+    expect(perfBarSource).not.toContain('grid-cols-4');
     expect(perfBarSource).toContain('grid-rows-subgrid');
     expect(homeSource).toContain("canViewFinancials ? 'grid-cols-3' : 'grid-cols-2'");
     expect(homeSource).toContain('order-4 lg:order-5');

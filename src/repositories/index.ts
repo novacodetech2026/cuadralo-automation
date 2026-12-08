@@ -6,3 +6,4 @@ export { recurringExpenseRepository } from './recurringExpenseRepository';
 export { inventoryRepository } from './inventoryRepository';
 export { notificationRepository } from './notificationRepository';
 export { subscriptionRepository } from './subscriptionRepository';
+export { growthInsightsRepository } from './growthInsightsRepository';

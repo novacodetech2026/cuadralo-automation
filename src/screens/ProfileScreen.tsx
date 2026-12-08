@@ -24,6 +24,7 @@ import {
   Shield,
   Sliders,
   Trash2,
+  TrendingUp,
   User,
   Users,
   X,
@@ -104,6 +105,7 @@ export function ProfileScreen() {
     updateNotificationPreferences,
     profileSection,
     setProfileSection,
+    navigateTo,
     getAccountDeletionEligibility,
     deleteOwnAccount,
     getOwnerPinStatus,
@@ -740,6 +742,23 @@ export function ProfileScreen() {
                     </li>
                   );
                 })}
+                {manager && group.category === t('account.categories.workspace') && (
+                  <li key="oportunidades">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('oportunidades')}
+                      className="flex min-h-[50px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F7F8FA] active:bg-[#F2F4F7] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40"
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#EAF3FF] text-[#2F80ED]">
+                        <TrendingUp className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1 break-words text-[14.5px] font-medium text-[#17191C]">
+                        {t('growthInsights.navLabel')}
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#98A2B3]" aria-hidden="true" />
+                    </button>
+                  </li>
+                )}
               </ul>
             </div>
           ))}
