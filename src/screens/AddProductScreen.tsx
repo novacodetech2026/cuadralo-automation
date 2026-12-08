@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { AppHeader, PrimaryButton, ProductImage, SecondaryButton } from '../components/ui';
 import { storageService } from '../services/storageService';
 import { useCuadralo } from '../store/CuadraloContext';
+import { parseQuantityInput, quantityOrZero } from '../utils/quantity';
 
 interface FormErrors {
   name?: string;
@@ -106,6 +107,15 @@ export function AddProductScreen() {
     setImageError(null);
   }
 
+  function quantityErrorMessage(
+    result: ReturnType<typeof parseQuantityInput>,
+    raw: string
+  ): string {
+    if (!result.ok && result.reason === 'precision') return t('inventory.errors.invalidQuantityPrecision');
+    if (!result.ok && result.reason === 'ambiguous') return t('inventory.errors.ambiguousQuantity', { v: raw.trim() });
+    return t('inventory.errors.invalidStock');
+  }
+
   function validateForm(): FormErrors {
     const nextErrors: FormErrors = {};
     if (!name.trim()) {
@@ -117,14 +127,14 @@ export function AddProductScreen() {
       nextErrors.price = t('inventory.errors.invalidPrice');
     }
 
-    const parsedStock = Number(stock);
-    if (stock.trim() === '' || !Number.isSafeInteger(parsedStock) || parsedStock < 0) {
-      nextErrors.stock = t('inventory.errors.invalidStock');
+    const parsedStock = parseQuantityInput(stock);
+    if (!parsedStock.ok) {
+      nextErrors.stock = quantityErrorMessage(parsedStock, stock);
     }
 
-    const parsedMinStock = Number(minStock);
-    if (minStock.trim() === '' || !Number.isSafeInteger(parsedMinStock) || parsedMinStock < 0) {
-      nextErrors.minStock = t('inventory.errors.invalidStock');
+    const parsedMinStock = parseQuantityInput(minStock);
+    if (!parsedMinStock.ok) {
+      nextErrors.minStock = quantityErrorMessage(parsedMinStock, minStock);
     }
 
     return nextErrors;
@@ -146,8 +156,8 @@ export function AddProductScreen() {
         id: draftProductId,
         name: name.trim(),
         price: Number(price),
-        stock: Number(stock),
-        minStock: Number(minStock),
+        stock: quantityOrZero(stock),
+        minStock: quantityOrZero(minStock),
         unit: unit.trim() || undefined,
         category: category.trim() || undefined,
         barcode: barcode.trim() || undefined,
@@ -354,10 +364,9 @@ export function AddProductScreen() {
               </label>
               <input
                 id="product-stock"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 value={stock}
                 onChange={(e) => {
                   setStock(e.target.value);
@@ -384,10 +393,9 @@ export function AddProductScreen() {
               </label>
               <input
                 id="product-min-stock"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 value={minStock}
                 onChange={(e) => {
                   setMinStock(e.target.value);

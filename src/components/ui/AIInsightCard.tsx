@@ -51,6 +51,7 @@ import {
 import { AIActionCard } from './AIActionCard';
 import { AIImportModeSelector, AIImportPreviewCard } from './AIImportPreviewCard';
 import { ProductImage } from './ProductImage';
+import { formatQuantity } from '../../utils/quantity';
 
 interface AIInsightCardProps {
   messages: AIMessage[];
@@ -767,7 +768,7 @@ export function AIInsightCard({
                                 {product.name}
                               </p>
                               <p className="text-[11px] text-[#667085] tabular-nums">
-                                {formatCurrencyCompact(product.price)} · {product.stock}{' '}
+                                {formatCurrencyCompact(product.price)} · {formatQuantity(product.stock)}{' '}
                                 {t('common.units')}
                               </p>
                             </div>

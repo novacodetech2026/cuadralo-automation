@@ -1649,7 +1649,66 @@ const SPOKEN_NUMBER_WORDS: Record<string, number> = {
   dis: 10, douz: 12, ven: 20, trant: 30, karant: 40, senkant: 50,
 };
 
+export type QuantityParse =
+  | { kind: 'ok'; value: number }
+  | { kind: 'precision' }
+  | { kind: 'ambiguous' }
+  | { kind: 'invalid' };
+
+/** Quantities allow up to 3 decimals (numeric(14,3) in the database). */
+export const MAX_QUANTITY_DECIMALS = 3;
+
+export function isValidQuantity(n: number): boolean {
+  if (!Number.isFinite(n) || n <= 0 || n > 99999999999) return false;
+  return Math.abs(n * 1000 - Math.round(n * 1000)) < 1e-6;
+}
+
+/**
+ * Parses a quantity written by a person ("2", "1.5", "1,5", "0.125").
+ * Never alters the value: separators are never stripped; >3 decimals or a
+ * thousands-vs-decimal ambiguity ("1.250") are reported, not guessed.
+ */
+export function parseQuantityText(raw: string): QuantityParse {
+  const t = String(raw ?? '').trim();
+  if (/^\d{1,11}$/.test(t)) return { kind: 'ok', value: Number(t) };
+  let m = t.match(/^(\d{1,11})([.,])(\d+)$/);
+  if (m) {
+    const [, int, , frac] = m;
+    if (frac.length > MAX_QUANTITY_DECIMALS) return { kind: 'precision' };
+    if (frac.length === 3 && int !== '0') return { kind: 'ambiguous' };
+    return { kind: 'ok', value: Number(`${int}.${frac}`) };
+  }
+  // Both separators: the rightmost one is the decimal separator ("1,250.5", "1.250,5")
+  m = t.match(/^(\d{1,3}(?:,\d{3})+)\.(\d+)$/) || t.match(/^(\d{1,3}(?:\.\d{3})+),(\d+)$/);
+  if (m) {
+    if (m[2].length > MAX_QUANTITY_DECIMALS) return { kind: 'precision' };
+    return { kind: 'ok', value: Number(`${m[1].replace(/[.,]/g, '')}.${m[2]}`) };
+  }
+  // Repeated same separator with 3-digit groups ("1,250,000" / "1.250.000") -> thousands
+  if (/^\d{1,3}(?:,\d{3}){2,}$/.test(t) || /^\d{1,3}(?:\.\d{3}){2,}$/.test(t)) {
+    return { kind: 'ok', value: Number(t.replace(/[.,]/g, '')) };
+  }
+  return { kind: 'invalid' };
+}
+
+/** Coerces an LLM/tool/payload value (number or string) into a quantity; NaN when unusable. Zero is allowed. */
+export function coerceQuantity(v: unknown): number {
+  if (typeof v === 'number') {
+    return v === 0 || isValidQuantity(v) ? v : Number.NaN;
+  }
+  if (typeof v === 'string') {
+    const r = parseQuantityText(v);
+    return r.kind === 'ok' ? r.value : Number.NaN;
+  }
+  return Number.NaN;
+}
+
 export function parseSpokenQuantityToken(rawToken: string): number | null {
+  const edgeTrimmed = rawToken.trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  if (/\d/.test(edgeTrimmed)) {
+    const r = parseQuantityText(edgeTrimmed);
+    return r.kind === 'ok' && r.value > 0 ? r.value : null;
+  }
   const clean = rawToken
     .trim()
     .toLowerCase()
@@ -1657,10 +1716,6 @@ export function parseSpokenQuantityToken(rawToken: string): number | null {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '');
   if (!clean) return null;
-  if (/^\d+$/.test(clean)) {
-    const n = Number(clean);
-    return Number.isSafeInteger(n) && n > 0 ? n : null;
-  }
   const mapped = SPOKEN_NUMBER_WORDS[clean];
   return mapped !== undefined ? mapped : null;
 }
@@ -1806,9 +1861,13 @@ function extractSingleRevisedQuantity(norm: string, allowUnitArticles = false): 
   for (const tok of tokens) {
     if (!allowUnitArticles && REVISION_AMBIGUOUS_TOKENS.has(tok)) continue;
     if (tok === 'de' || tok === 'set') continue;
-    if (/^\d+$/.test(tok)) {
-      const n = Number(tok);
-      if (Number.isSafeInteger(n) && n > 0 && n <= 100000) found.push(n);
+    if (/^\d/.test(tok)) {
+      const parsed = parseQuantityText(tok.replace(/[.,]+$/, ''));
+      if (parsed.kind === 'ok') {
+        if (parsed.value > 0 && parsed.value <= 100000) found.push(parsed.value);
+      } else if (parsed.kind !== 'invalid') {
+        return { quantity: null, ambiguous: true };
+      }
       continue;
     }
     const spoken = parseSpokenQuantityToken(tok);
@@ -1826,7 +1885,8 @@ function extractSingleRevisedQuantity(norm: string, allowUnitArticles = false): 
  */
 export function parsePendingActionQuickRevision(
   text: string,
-  pendingKind: AIActionKind
+  pendingKind: AIActionKind,
+  businessCurrency = 'DOP'
 ): Record<string, unknown> | null {
   const raw = String(text || '').trim();
   if (!raw || /[?¿]/.test(raw)) return null;
@@ -1845,11 +1905,14 @@ export function parsePendingActionQuickRevision(
 
   // Explicit price/amount pattern ("mejor a 300", "ponlo a RD$250", "change price to 450")
   const explicitPriceMatch = raw.match(
-    /(?:\b(?:a|at|@|to|para|por|pour|f[uü]r|voor|pou|precio|price|pre[cç]o|prix|prezzo|preis|prijs|pri|monto|amount)\s*(?:a|to|de|:)?\s*)(?:RD\$|US\$|MX\$|COP\$|R\$|\$|€|£)?\s*(\d+(?:[.,]\d{1,2})?)\b/i
+    /(?:\b(?:a|at|@|to|para|por|pour|f[uü]r|voor|pou|precio|price|pre[cç]o|prix|prezzo|preis|prijs|pri|monto|amount)\s*(?:a|to|de|:)?\s*)(?:RD\$|US\$|MX\$|COP\$|R\$|\$|€|£)?\s*(\d[\d.,]*\d|\d)(?!\d|[.,]\d)/i
   );
-  const explicitMoneyValue = explicitPriceMatch
-    ? Math.round(Number(explicitPriceMatch[1].replace(',', '.')) * 100) / 100
+  const explicitMoneyParsed = explicitPriceMatch
+    ? normalizeImportMonetaryValue(explicitPriceMatch[1], businessCurrency)
     : null;
+  // Unreadable/ambiguous amounts are never guessed: fall through (no change applied)
+  if (explicitMoneyParsed && (!explicitMoneyParsed.ok || explicitMoneyParsed.normalized === '')) return null;
+  const explicitMoneyValue = explicitMoneyParsed ? Number(explicitMoneyParsed.normalized) : null;
 
   if (pendingKind === 'expense') {
     if (!hasCue && explicitMoneyValue === null) return null;
@@ -1940,7 +2003,8 @@ export function parseExplicitSaleRequest(
   text: string,
   products: CatalogProduct[],
   language: AccountLanguage,
-  businessDefaultPaymentMethod?: PaymentMethod | null
+  businessDefaultPaymentMethod?: PaymentMethod | null,
+  businessCurrency = 'DOP'
 ): ExplicitSaleMatch | null {
   const trimmed = text.trim();
   const match = trimmed.match(
@@ -1948,8 +2012,18 @@ export function parseExplicitSaleRequest(
   );
   if (!match) return null;
 
-  const quantity = parseSpokenQuantityToken(match[1]);
-  if (quantity === null) return null;
+  const quantityParse = /\d/.test(match[1]) ? parseQuantityText(match[1].replace(/[^\p{L}\p{N}]+$/u, '')) : null;
+  let quantityProblem: 'precision' | 'ambiguous' | null = null;
+  let quantity: number;
+  if (quantityParse && (quantityParse.kind === 'precision' || quantityParse.kind === 'ambiguous')) {
+    // Never guess: ask the person to restate the quantity (reported once the product is identified)
+    quantityProblem = quantityParse.kind;
+    quantity = 0;
+  } else {
+    const parsedQuantity = parseSpokenQuantityToken(match[1]);
+    if (parsedQuantity === null) return null;
+    quantity = parsedQuantity;
+  }
   const explicitPaymentMethod = extractPaymentMethodFromText(trimmed);
   const paymentMethod = resolveSalePaymentMethod({
     explicit: explicitPaymentMethod,
@@ -1968,12 +2042,17 @@ export function parseExplicitSaleRequest(
   // Extract optional custom unit price ("a 250", "a RD$250 c/u", "at $120 each", "@ 50")
   let unitPrice: number | undefined;
   const priceMatch = rawRemainder.match(
-    /\s+(?:a|at|@|por|pour|f[uü]r|voor|pou)\s*(?:RD\$|US\$|MX\$|COP\$|R\$|\$|€|£)?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:(?:cada\s+uno|cada\s+una|c\/u|each|per\s+unit|por\s+unidad)\b)?$/i
+    /\s+(?:a|at|@|por|pour|f[uü]r|voor|pou)\s*(?:RD\$|US\$|MX\$|COP\$|R\$|\$|€|£)?\s*(\d[\d.,]*\d|\d)\s*(?:(?:cada\s+uno|cada\s+una|c\/u|each|per\s+unit|por\s+unidad)\b)?$/i
   );
+  let priceProblem: string | null = null;
   if (priceMatch) {
-    const parsedPrice = Number(priceMatch[1].replace(',', '.'));
-    if (Number.isFinite(parsedPrice) && parsedPrice >= 0) {
-      unitPrice = Math.round(parsedPrice * 100) / 100;
+    const money = normalizeImportMonetaryValue(priceMatch[1], businessCurrency);
+    if (money.ok && money.normalized !== '') {
+      unitPrice = Number(money.normalized);
+      rawRemainder = rawRemainder.slice(0, priceMatch.index).trim();
+    } else {
+      // Never fall back silently to the catalog price when the person typed a price we cannot read safely
+      priceProblem = priceMatch[1];
       rawRemainder = rawRemainder.slice(0, priceMatch.index).trim();
     }
   }
@@ -1983,7 +2062,15 @@ export function parseExplicitSaleRequest(
   if (!catalogMatch.exactMatch) return null;
 
   const product = catalogMatch.exactMatch;
-  if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > product.stock) {
+  if (quantityProblem || priceProblem) {
+    const stockError = quantityProblem
+      ? tAi(language, quantityProblem === 'precision' ? 'prompt.invalidQuantityPrecision' : 'prompt.ambiguousQuantity', {
+          qty: match[1].replace(/[^\p{L}\p{N}]+$/u, ''),
+        })
+      : tAi(language, 'prompt.ambiguousPrice', { price: priceProblem ?? '' });
+    return { matched: true, quantity, product, unitPrice, paymentMethod, stockError };
+  }
+  if (!isValidQuantity(quantity) || quantity > product.stock) {
     const stockError =
       product.stock <= 0
         ? tAi(language, 'prompt.outOfStock', { name: product.name })
@@ -2071,8 +2158,7 @@ export function resolveSaleFromPaymentReply(
       .filter(
         (d) =>
           typeof d.productId === 'string' &&
-          Number.isSafeInteger(Number(d.quantity)) &&
-          Number(d.quantity) > 0
+          isValidQuantity(Number(d.quantity))
       )
       .map((d) => ({
         productId: d.productId,
@@ -2099,11 +2185,13 @@ export function resolveSaleFromPaymentReply(
   const parts = promptMatch[1].split(',').map((p) => p.trim());
   const items: Array<{ productId: string; quantity: number; unitPrice?: number }> = [];
   for (const part of parts) {
-    const itemMatch = part.match(/^(\d+)\s*[×x]\s*(.+)$/i);
+    const itemMatch = part.match(/^(\d+(?:[.,]\d+)?)\s*[×x]\s*(.+)$/i);
     if (!itemMatch) return null;
-    const quantity = Number(itemMatch[1]);
+    const parsedQty = parseQuantityText(itemMatch[1]);
+    if (parsedQty.kind !== 'ok') return null;
+    const quantity = parsedQty.value;
     const matched = findCatalogMatches(itemMatch[2].trim(), products);
-    if (!matched.exactMatch || !Number.isSafeInteger(quantity) || quantity <= 0) return null;
+    if (!matched.exactMatch || !isValidQuantity(quantity)) return null;
     items.push({ productId: matched.exactMatch.id, quantity });
   }
   if (items.length === 0) return null;
@@ -2186,8 +2274,8 @@ export function validateAndHydrateProposal(params: {
     for (const rawItem of rawItems) {
       if (!rawItem || typeof rawItem !== 'object') continue;
       const itemObj = rawItem as Record<string, unknown>;
-      const qtyNum = Number(itemObj.quantity ?? itemObj.qty);
-      if (!Number.isFinite(qtyNum) || qtyNum <= 0 || !Number.isInteger(qtyNum)) {
+      const qtyNum = coerceQuantity(itemObj.quantity ?? itemObj.qty);
+      if (!isValidQuantity(qtyNum)) {
         return {
           ok: false,
           clarifyMessage: tAi(language, 'prompt.invalidQuantity', {
@@ -2393,8 +2481,8 @@ export function validateAndHydrateProposal(params: {
     const typeRaw = String(payload.type || '').toLowerCase();
     const type: 'add' | 'remove' =
       typeRaw === 'remove' || typeRaw === 'subtract' || typeRaw === 'out' ? 'remove' : 'add';
-    const quantity = Number(payload.quantity);
-    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isInteger(quantity)) {
+    const quantity = coerceQuantity(payload.quantity);
+    if (!isValidQuantity(quantity)) {
       return {
         ok: false,
         clarifyMessage: tAi(language, 'prompt.invalidQuantity', { name: resolved.product.name }),
@@ -2441,12 +2529,12 @@ export function validateAndHydrateProposal(params: {
   if (typedKind === 'product') {
     const name = typeof payload.name === 'string' ? payload.name.trim() : '';
     const price = Number(payload.price);
-    const stock = payload.stock !== undefined && payload.stock !== null ? Number(payload.stock) : 0;
+    const stock = payload.stock !== undefined && payload.stock !== null ? coerceQuantity(payload.stock) : 0;
     const minStock =
       payload.min_stock !== undefined && payload.min_stock !== null
-        ? Number(payload.min_stock)
+        ? coerceQuantity(payload.min_stock)
         : payload.minStock !== undefined && payload.minStock !== null
-          ? Number(payload.minStock)
+          ? coerceQuantity(payload.minStock)
           : 5;
     const unit =
       typeof payload.unit === 'string' && payload.unit.trim() ? payload.unit.trim() : 'unidad';
@@ -2493,8 +2581,8 @@ export function validateAndHydrateProposal(params: {
       };
     }
 
-    const safeStock = Number.isFinite(stock) && stock >= 0 ? Math.trunc(stock) : 0;
-    const safeMinStock = Number.isFinite(minStock) && minStock >= 0 ? Math.trunc(minStock) : 5;
+    const safeStock = Number.isFinite(stock) && stock >= 0 ? stock : 0;
+    const safeMinStock = Number.isFinite(minStock) && minStock >= 0 ? minStock : 5;
     const safeCost =
       costPrice !== null && Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : null;
 
@@ -2639,7 +2727,7 @@ export function validateAndHydrateProposal(params: {
   let nextMinStock = Number(existing.min_stock);
   const minStockKey = hasKey('min_stock') ? 'min_stock' : hasKey('minStock') ? 'minStock' : null;
   if (minStockKey) {
-    const parsed = Math.trunc(Number(payload[minStockKey]));
+    const parsed = coerceQuantity(payload[minStockKey]);
     if (!Number.isFinite(parsed) || parsed < 0) {
       return {
         ok: false,
@@ -3513,7 +3601,7 @@ export interface NormalizedImportMoneyResult {
   ok: boolean;
   /** Clean SQL-safe decimal string (e.g. "1250.50") when ok=true, or original raw string when ok=false so stage_inventory_import flags INVALID_PRICE */
   normalized: string;
-  reason?: 'empty' | 'foreign_currency' | 'ambiguous' | 'invalid';
+  reason?: 'empty' | 'foreign_currency' | 'ambiguous' | 'invalid' | 'too_many_decimals';
   detectedCurrency?: string;
 }
 
@@ -3749,12 +3837,37 @@ export function normalizeImportMonetaryValue(
   if (!normalizedNumber || !/^[0-9]{1,12}(\.[0-9]{1,4})?$/.test(normalizedNumber)) {
     return { ok: false, normalized: raw, reason: 'invalid' };
   }
+  // Money is stored with 2 decimals: drop only trailing zeros ("12.500" -> "12.5"); never round real digits.
+  if (normalizedNumber.includes('.')) {
+    const [i, f] = normalizedNumber.split('.');
+    const trimmedFrac = f.replace(/0+$/, '');
+    if (trimmedFrac.length > 2) {
+      return { ok: false, normalized: raw, reason: 'too_many_decimals' };
+    }
+    normalizedNumber = trimmedFrac ? `${i}.${trimmedFrac}` : i;
+  }
 
   return {
     ok: true,
     normalized: normalizedNumber,
     detectedCurrency: detectedCurrency ?? bizCur,
   };
+}
+
+/**
+ * Normalizes a quantity cell from CSV/XLSX/document imports ("1,5", "1.5", "2") into the strict
+ * decimal string accepted by stage_inventory_import (`^[0-9]{1,11}(\.[0-9]{1,3})?$`).
+ * Ambiguous ("1.250"), over-precise (>3 decimals) or malformed values are returned untouched so
+ * the row is flagged (INVALID_QUANTITY) instead of being silently altered.
+ */
+export function normalizeImportQuantityValue(rawValue: string | number | null | undefined): string {
+  if (rawValue === null || rawValue === undefined) return '';
+  const raw = String(rawValue).replace(/\u00A0|\u202F/g, ' ').trim();
+  if (!raw) return '';
+  const parsed = parseQuantityText(raw.replace(/ (?=\d{3}(?:\D|$))/g, ''));
+  if (parsed.kind !== 'ok') return raw;
+  const text = String(parsed.value);
+  return /^[0-9]{1,11}(\.[0-9]{1,3})?$/.test(text) ? text : raw;
 }
 
 export type EmployeeRestrictionReason =

@@ -662,8 +662,10 @@ export const nl: TranslationDictionary = {
     errors: {
       missingName: 'Vul de productnaam in.',
       invalidPrice: 'Vul een geldige prijs in (≥ 0).',
-      invalidStock: 'Vul een geldig geheel getal in (≥ 0).',
-      invalidQuantity: 'Vul een geheel aantal groter dan 0 in.',
+      invalidStock: 'Vul een geldige voorraad in (getal ≥ 0, tot 3 decimalen).',
+      invalidQuantity: 'Vul een aantal groter dan 0 in (tot 3 decimalen).',
+      invalidQuantityPrecision: 'Gebruik maximaal 3 decimalen (bijvoorbeeld 1.5 of 0.125).',
+      ambiguousQuantity: 'Ik weet niet of {{v}} decimalen of een duizendtalscheiding gebruikt. Schrijf 1.25 of 1250.',
       notEnoughStock: 'Onvoldoende voorraad beschikbaar.',
     },
     deleteProduct: {
@@ -1064,6 +1066,7 @@ export const nl: TranslationDictionary = {
     productNotFound: 'Product niet meer beschikbaar.',
     emptyCart: 'Voeg minimaal één product toe.',
     invalidQuantity: 'Vul een geldig aantal groter dan 0 in.',
+    invalidQuantityPrecision: 'Gebruik maximaal 3 decimalen (bijvoorbeeld 1.5 of 0.125).',
     authRequired: 'Sessie verlopen. Log opnieuw in.',
     forbiddenBusiness: 'Geen toegang tot dit bedrijf.',
     businessNotFound: 'Bedrijf niet gevonden.',

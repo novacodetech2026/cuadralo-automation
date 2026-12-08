@@ -13,6 +13,7 @@ import {
   mergePendingEditableData,
   mergeTranscribedInstruction,
   normalizeImportMonetaryValue,
+  normalizeImportQuantityValue,
   normalizeLang,
   normalizePaymentMethod,
   parseExplicitSaleRequest,
@@ -430,7 +431,7 @@ function extractImportRowsFromSheets(
     if (nameIdx < 0 || qtyIdx < 0) continue;
     for (const row of sheet.slice(1)) {
       const nameVal = String(row[nameIdx] ?? '').trim();
-      const qtyVal = String(row[qtyIdx] ?? '').trim();
+      const qtyVal = normalizeImportQuantityValue(String(row[qtyIdx] ?? ''));
       if (!nameVal && !qtyVal) continue;
       const rawPriceVal = priceIdx >= 0 ? String(row[priceIdx] ?? '').trim() : '';
       const normalizedPrice = rawPriceVal
@@ -2608,7 +2609,7 @@ Deno.serve(async (req) => {
         const rawQty =
           patch && patch.quantity !== undefined ? patch.quantity : row.quantity;
         const nextQty =
-          rawQty === null || rawQty === undefined ? '' : String(rawQty).trim();
+          rawQty === null || rawQty === undefined ? '' : normalizeImportQuantityValue(String(rawQty));
         return {
           name: nextName,
           barcode: nextBarcode,
@@ -3149,7 +3150,7 @@ Deno.serve(async (req) => {
         return reply(res.status, { ...(res.body as Record<string, unknown>), ...voiceResponseMeta });
       }
 
-      const quickRevision = parsePendingActionQuickRevision(text, activePending.kind);
+      const quickRevision = parsePendingActionQuickRevision(text, activePending.kind, currency);
       if (quickRevision) {
         const res = await editPendingActionRecord({
           db,
@@ -3383,7 +3384,7 @@ Deno.serve(async (req) => {
                       name: String(it.name).trim(),
                       barcode: String(it.barcode ?? '').trim(),
                       price: normalizeImportMonetaryValue(String(it.price ?? ''), currency).normalized,
-                      quantity: String(it.quantity ?? '1').trim(),
+                      quantity: normalizeImportQuantityValue(String(it.quantity ?? '1')),
                     });
                   }
                 }
@@ -3652,7 +3653,8 @@ Deno.serve(async (req) => {
           text,
           cache.activeList(),
           lang,
-          defaultPaymentMethod
+          defaultPaymentMethod,
+          currency
         );
         if (explicitSale) {
           if (explicitSale.stockError) {

@@ -28,6 +28,7 @@ import type {
 } from '../../types/cuadralo';
 import { formatCurrencyCompact } from '../../utils/format';
 import { ProductImage } from './ProductImage';
+import { formatQuantity, parseQuantityInput, roundMoney } from '../../utils/quantity';
 
 interface AIActionCardProps {
   card: AIPendingActionCard;
@@ -82,6 +83,7 @@ interface EditableSaleRow {
   quantity: number;
   unitPrice: number;
   unitPriceText: string;
+  quantityText: string;
   availableStock: number;
 }
 
@@ -95,6 +97,7 @@ export function AIActionCard({
 }: AIActionCardProps) {
   const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
+  const [qtyError, setQtyError] = useState<string | null>(null);
   const [ownerPin, setOwnerPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
   const inFlightRef = useRef(false);
@@ -123,6 +126,7 @@ export function AIActionCard({
         d.items.map((item) => ({
           ...item,
           unitPriceText: String(item.unitPrice),
+          quantityText: String(item.quantity),
         }))
       );
     } else if (d.kind === 'expense') {
@@ -202,21 +206,38 @@ export function AIActionCard({
 
     const d = card.editableData;
     let updatedFields: Record<string, unknown> = {};
+    setQtyError(null);
+
+    // Quantities keep their exact decimals (max 3); invalid/ambiguous text is reported, never coerced.
+    const readQty = (raw: string, allowZero: boolean): number | null => {
+      const r = parseQuantityInput(raw);
+      if (r.ok && (allowZero || r.value > 0)) return r.value;
+      setQtyError(
+        !r.ok && r.reason === 'precision'
+          ? t('inventory.errors.invalidQuantityPrecision')
+          : !r.ok && r.reason === 'ambiguous'
+            ? t('inventory.errors.ambiguousQuantity', { v: raw.trim() })
+            : t(allowZero ? 'inventory.errors.invalidStock' : 'inventory.errors.invalidQuantity')
+      );
+      return null;
+    };
 
     if (d.kind === 'sale') {
+      const parsedQuantities = saleItems.map((i) => readQty(i.quantityText, false));
+      if (parsedQuantities.some((q) => q === null)) return;
       updatedFields = {
         paymentMethod: salePayment,
-        items: saleItems.map((i) => {
+        items: saleItems.map((i, qi) => {
           const parsedPrice = Number(i.unitPriceText);
           const safePrice =
             Number.isFinite(parsedPrice) && parsedPrice >= 0
-              ? Number(parsedPrice.toFixed(2))
+              ? roundMoney(parsedPrice)
               : i.unitPrice;
           return {
             productId: i.productId,
             productName: i.productName,
             imageUrl: i.imageUrl ?? null,
-            quantity: Math.max(1, Math.trunc(Number(i.quantity) || 1)),
+            quantity: parsedQuantities[qi] as number,
             unitPrice: safePrice,
             availableStock: i.availableStock,
           };
@@ -230,24 +251,31 @@ export function AIActionCard({
         date: expDate,
       };
     } else if (d.kind === 'stock') {
+      const stockQtyValue = readQty(stockQty, false);
+      if (stockQtyValue === null) return;
       updatedFields = {
         type: stockType,
-        quantity: Math.max(1, Math.trunc(Number(stockQty) || 1)),
+        quantity: stockQtyValue,
         reason: stockReason.trim(),
       };
     } else if (d.kind === 'product') {
+      const stockValue = readQty(prodStock, true);
+      const minStockValue = readQty(prodMinStock, true);
+      if (stockValue === null || minStockValue === null) return;
       updatedFields = {
         name: prodName.trim(),
         price: Number(prodPrice),
-        stock: Math.max(0, Math.trunc(Number(prodStock) || 0)),
-        minStock: Math.max(0, Math.trunc(Number(prodMinStock) || 0)),
+        stock: stockValue,
+        minStock: minStockValue,
         category: prodCategory.trim() || 'General',
       };
     } else if (d.kind === 'edit_product') {
+      const editMinStockValue = readQty(prodMinStock, true);
+      if (editMinStockValue === null) return;
       updatedFields = {
         name: prodName.trim(),
         price: Number(prodPrice),
-        minStock: Math.max(0, Math.trunc(Number(prodMinStock) || 0)),
+        minStock: editMinStockValue,
       };
     }
 
@@ -267,7 +295,8 @@ export function AIActionCard({
       ? saleItems.reduce((sum, item) => {
           const parsed = Number(item.unitPriceText);
           const price = Number.isFinite(parsed) && parsed >= 0 ? parsed : item.unitPrice;
-          return sum + item.quantity * price;
+          const q = parseQuantityInput(item.quantityText);
+          return sum + roundMoney((q.ok ? q.value : item.quantity) * price);
         }, 0)
       : 0;
 
@@ -365,6 +394,11 @@ export function AIActionCard({
       {/* Body: Summary View or Inline Editor */}
       {isEditing && isPending ? (
         <form onSubmit={(e) => void handleSaveEdit(e)} className="space-y-3 p-3">
+          {qtyError && (
+            <p role="alert" className="text-[12px] font-medium text-[#C63237]">
+              {qtyError}
+            </p>
+          )}
           {card.editableData.kind === 'sale' && (
             <>
               <div className="space-y-2">
@@ -401,15 +435,22 @@ export function AIActionCard({
                         </label>
                         <input
                           id={`ai-qty-${card.actionId}-${idx}`}
-                          type="number"
-                          min={1}
-                          max={Math.max(1, item.availableStock)}
-                          value={item.quantity}
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          value={item.quantityText}
                           onChange={(e) => {
-                            const nextVal = Math.max(1, Math.trunc(Number(e.target.value) || 1));
+                            const text = e.target.value;
+                            const parsed = parseQuantityInput(text);
                             setSaleItems((prev) =>
                               prev.map((row, rowIdx) =>
-                                rowIdx === idx ? { ...row, quantity: nextVal } : row
+                                rowIdx === idx
+                                  ? {
+                                      ...row,
+                                      quantityText: text,
+                                      quantity: parsed.ok && parsed.value > 0 ? parsed.value : row.quantity,
+                                    }
+                                  : row
                               )
                             );
                           }}
@@ -583,9 +624,10 @@ export function AIActionCard({
                     {t('inventory.quantityLabel')}
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
                     required
-                    min={1}
                     value={stockQty}
                     onChange={(e) => setStockQty(e.target.value)}
                     className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
@@ -642,9 +684,10 @@ export function AIActionCard({
                       {t('inventory.initialStockLabel')}
                     </label>
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
                       required
-                      min="0"
                       value={prodStock}
                       onChange={(e) => setProdStock(e.target.value)}
                       className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
@@ -656,9 +699,10 @@ export function AIActionCard({
                       {t('inventory.minStock')}
                     </label>
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
                       required
-                      min="0"
                       value={prodMinStock}
                       onChange={(e) => setProdMinStock(e.target.value)}
                       className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
@@ -713,7 +757,7 @@ export function AIActionCard({
                         {item.productName}
                       </p>
                       <p className="mt-0.5 text-[12px] text-[#667085] tabular-nums">
-                        {item.quantity} × {formatCurrencyCompact(item.unitPrice)}
+                        {formatQuantity(item.quantity)} × {formatCurrencyCompact(item.unitPrice)}
                       </p>
                     </div>
                     <p className="shrink-0 text-[13px] font-semibold text-[#17191C] tabular-nums">

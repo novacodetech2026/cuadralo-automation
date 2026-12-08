@@ -4,6 +4,7 @@ import {
   i18n,
   type AccountLanguage,
 } from '../i18n';
+import { formatQuantity } from './quantity';
 
 interface FormattingRuntimeConfig {
   currency: string;
@@ -164,7 +165,7 @@ export function formatCountLabel(
   plural: string
 ): string {
   const safeCount = Number.isFinite(count) ? count : 0;
-  return `${safeCount} ${safeCount === 1 ? singular : plural}`;
+  return `${formatQuantity(safeCount)} ${safeCount === 1 ? singular : plural}`;
 }
 
 export function getHourInTimezone(date: Date, timezone?: string): number {

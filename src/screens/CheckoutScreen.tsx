@@ -28,6 +28,8 @@ import {
   formatCurrency,
   getCurrencyPrefix,
 } from '../utils/format';
+import { roundMoney } from '../utils/quantity';
+import { CartQuantityInput } from '../components/ui/CartQuantityInput';
 
 const PAYMENT_METHODS: Array<{ id: PaymentMethod; icon: typeof Banknote }> = [
   { id: 'Efectivo', icon: Banknote },
@@ -45,6 +47,7 @@ export function CheckoutScreen() {
     currentBusiness,
     incrementCartItem,
     decrementCartItem,
+    setCartItemQuantity,
     isSubmittingSale,
     completeSale,
     navigateTo,
@@ -61,7 +64,7 @@ export function CheckoutScreen() {
   const attempt = useRef<{ signature: string; key: string } | null>(null);
   const submitLockRef = useRef(false);
 
-  const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const round = roundMoney;
   const currencyPrefix = getCurrencyPrefix(currentBusiness?.currency);
   const discountsAllowed = Boolean(currentBusiness?.discountsEnabled);
   const taxEnabled = Boolean(currentBusiness?.taxEnabled);
@@ -262,9 +265,12 @@ export function CheckoutScreen() {
                             >
                               <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
-                            <span className="min-w-[34px] px-1.5 text-center text-[14px] font-semibold text-[#17191C] tabular-nums">
-                              {item.quantity}
-                            </span>
+                            <CartQuantityInput
+                              quantity={item.quantity}
+                              disabled={isSubmittingSale}
+                              ariaLabel={`${item.name} ${t('pos.quantity', { defaultValue: 'quantity' })}`}
+                              onCommit={(q) => setCartItemQuantity(item.productId, q)}
+                            />
                             <button
                               type="button"
                               disabled={isSubmittingSale || atLimit}

@@ -13,6 +13,8 @@ import {
 } from '../components/ui';
 import { useCuadralo } from '../store/CuadraloContext';
 import { formatCountLabel, formatCurrency } from '../utils/format';
+import { roundMoney } from '../utils/quantity';
+import { CartQuantityInput } from '../components/ui/CartQuantityInput';
 
 export function NewSaleScreen() {
   const { t } = useTranslation();
@@ -25,6 +27,7 @@ export function NewSaleScreen() {
     addToCart,
     incrementCartItem,
     decrementCartItem,
+    setCartItemQuantity,
     clearCart,
     navigateTo,
   } = useCuadralo();
@@ -167,7 +170,7 @@ export function NewSaleScreen() {
                               {item.name}
                             </p>
                             <p className="mt-0.5 text-[13px] text-[#667085] tabular-nums">
-                              {formatCurrency(item.unitPrice * item.quantity)}
+                              {formatCurrency(roundMoney(item.unitPrice * item.quantity))}
                             </p>
                           </div>
                         </div>
@@ -181,9 +184,11 @@ export function NewSaleScreen() {
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
-                          <span className="min-w-[28px] text-center text-[13px] font-semibold text-[#17191C] tabular-nums">
-                            {item.quantity}
-                          </span>
+                          <CartQuantityInput
+                            quantity={item.quantity}
+                            ariaLabel={`${item.name} ${t('pos.quantity', { defaultValue: 'quantity' })}`}
+                            onCommit={(q) => setCartItemQuantity(item.productId, q)}
+                          />
                           <button
                             type="button"
                             disabled={atLimit}

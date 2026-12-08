@@ -662,8 +662,10 @@ export const pt: TranslationDictionary = {
     errors: {
       missingName: 'Informe o nome do produto.',
       invalidPrice: 'Informe um preço de venda válido (0 ou maior).',
-      invalidStock: 'Informe um estoque válido (inteiro 0 ou maior).',
-      invalidQuantity: 'Informe uma quantidade inteira maior que 0.',
+      invalidStock: 'Informe um estoque válido (número 0 ou maior, até 3 casas decimais).',
+      invalidQuantity: 'Informe uma quantidade maior que 0 (até 3 casas decimais).',
+      invalidQuantityPrecision: 'Use no máximo 3 casas decimais (por exemplo 1.5 ou 0.125).',
+      ambiguousQuantity: 'Não sei se {{v}} usa decimais ou separador de milhares. Escreva 1.25 ou 1250.',
       notEnoughStock: 'Não há unidades suficientes disponíveis para retirada.',
     },
     deleteProduct: {
@@ -1064,6 +1066,7 @@ export const pt: TranslationDictionary = {
     productNotFound: 'Um dos produtos não está mais disponível no estoque.',
     emptyCart: 'Adicione pelo menos um produto antes de cobrar.',
     invalidQuantity: 'Informe uma quantidade válida maior que 0.',
+    invalidQuantityPrecision: 'Use no máximo 3 casas decimais (por exemplo 1.5 ou 0.125).',
     authRequired: 'Sua sessão expirou. Entre novamente para continuar.',
     forbiddenBusiness: 'Você não tem permissão para operar neste negócio.',
     businessNotFound: 'Não encontramos o negócio solicitado.',

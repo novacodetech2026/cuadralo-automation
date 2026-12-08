@@ -15,6 +15,7 @@ import {
   formatRelativeDateTime,
   safeDisplayText,
 } from '../utils/format';
+import { formatQuantity } from '../utils/quantity';
 
 export function ProductDetailScreen() {
   const { t } = useTranslation();
@@ -132,7 +133,7 @@ export function ProductDetailScreen() {
                 {t('inventory.currentStock')}
               </p>
               <p className="mt-0.5 text-[20px] font-bold text-[#17191C] tabular-nums">
-                {product.stock}
+                {formatQuantity(product.stock)}
               </p>
             </div>
             <div className="min-w-0 rounded-[12px] bg-[#F7F8FA] px-3 py-3">
@@ -140,7 +141,7 @@ export function ProductDetailScreen() {
                 {t('inventory.minStock')}
               </p>
               <p className="mt-0.5 text-[20px] font-bold text-[#17191C] tabular-nums">
-                {product.minStock}
+                {formatQuantity(product.minStock)}
               </p>
             </div>
           </div>
@@ -222,7 +223,7 @@ export function ProductDetailScreen() {
                           : 'text-[#526075] bg-[#F0F2F5]'
                       }`}
                     >
-                      {isAdd ? `+${movement.quantity}` : `−${movement.quantity}`}
+                      {isAdd ? `+${formatQuantity(movement.quantity)}` : `−${formatQuantity(movement.quantity)}`}
                     </span>
                   </div>
                 );

@@ -13,6 +13,7 @@ import type {
   InventoryMovementType,
 } from '../types/cuadralo';
 import { formatCountLabel } from '../utils/format';
+import { formatQuantity, parseQuantityInput, roundQuantity } from '../utils/quantity';
 
 const REASONS: AdjustmentReason[] = [
   'Compra / Reposición',
@@ -89,16 +90,12 @@ export function AdjustInventoryScreen() {
     );
   }
 
-  const parsedQuantity = Number(quantityInput);
-  const isQuantityValid =
-    quantityInput.trim() !== '' &&
-    Number.isSafeInteger(parsedQuantity) &&
-    parsedQuantity > 0;
+  const quantityParse = parseQuantityInput(quantityInput);
+  const parsedQuantity = quantityParse.ok ? quantityParse.value : 0;
+  const isQuantityValid = quantityParse.ok && parsedQuantity > 0;
 
   const previewStock = isQuantityValid
-    ? type === 'add'
-      ? product.stock + parsedQuantity
-      : product.stock - parsedQuantity
+    ? roundQuantity(type === 'add' ? product.stock + parsedQuantity : product.stock - parsedQuantity)
     : product.stock;
 
   const wouldBeNegative = isQuantityValid && previewStock < 0;
@@ -109,15 +106,21 @@ export function AdjustInventoryScreen() {
     setErrorMessage(null);
 
     if (!isQuantityValid) {
-      setErrorMessage(t('inventory.errors.invalidQuantity'));
+      setErrorMessage(
+        !quantityParse.ok && quantityParse.reason === 'precision'
+          ? t('inventory.errors.invalidQuantityPrecision')
+          : !quantityParse.ok && quantityParse.reason === 'ambiguous'
+            ? t('inventory.errors.ambiguousQuantity', { v: quantityInput.trim() })
+            : t('inventory.errors.invalidQuantity')
+      );
       return;
     }
 
     if (wouldBeNegative) {
       setErrorMessage(
         t('errors.negativeStock', {
-          requested: parsedQuantity,
-          current: product.stock,
+          requested: formatQuantity(parsedQuantity),
+          current: formatQuantity(product.stock),
         })
       );
       return;
@@ -226,10 +229,9 @@ export function AdjustInventoryScreen() {
             </label>
             <input
               id="adjust-quantity"
-              type="number"
-              inputMode="numeric"
-              min="1"
-              step="1"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
               value={quantityInput}
               onChange={(e) => {
                 setQuantityInput(e.target.value);
@@ -292,7 +294,7 @@ export function AdjustInventoryScreen() {
             {t('inventory.currentStock')}
           </span>
           <div className="flex items-center gap-2 text-[16px] font-bold tabular-nums text-[#17191C]">
-            <span>{product.stock}</span>
+            <span>{formatQuantity(product.stock)}</span>
             <ArrowRight className="h-4 w-4 text-[#667085]" aria-hidden="true" />
             <span
               className={
@@ -321,8 +323,8 @@ export function AdjustInventoryScreen() {
             <span>
               {errorMessage ??
                 t('errors.negativeStock', {
-                  requested: parsedQuantity,
-                  current: product.stock,
+                  requested: formatQuantity(parsedQuantity),
+                  current: formatQuantity(product.stock),
                 })}
             </span>
           </div>

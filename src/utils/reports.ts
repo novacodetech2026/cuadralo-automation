@@ -21,6 +21,7 @@ import {
   getFormattingConfig,
   getHourInTimezone,
 } from './format';
+import { roundMoney } from './quantity';
 
 export function getReportPeriods(): Array<{
   id: ReportPeriod;
@@ -881,7 +882,7 @@ export function buildFinancialReportCsv(input: FinancialReportCsvInput): string 
       '',
       i18n.t('reports.incomeTitle'),
       i18n.t('reports.salesCountLabel', { count: summary.salesCount }),
-      Number(summary.salesTotal.toFixed(2)),
+      roundMoney(summary.salesTotal),
       currency,
     ],
     [
@@ -889,7 +890,7 @@ export function buildFinancialReportCsv(input: FinancialReportCsvInput): string 
       '',
       i18n.t('reports.expensesTitle'),
       String(summary.expensesCount),
-      Number(summary.expensesTotal.toFixed(2)),
+      roundMoney(summary.expensesTotal),
       currency,
     ],
     [
@@ -897,7 +898,7 @@ export function buildFinancialReportCsv(input: FinancialReportCsvInput): string 
       '',
       i18n.t('reports.balanceTitle'),
       i18n.t('reports.balanceHint'),
-      Number(summary.estimatedResult.toFixed(2)),
+      roundMoney(summary.estimatedResult),
       currency,
     ],
     [
@@ -905,7 +906,7 @@ export function buildFinancialReportCsv(input: FinancialReportCsvInput): string 
       '',
       i18n.t('reports.avgTicketTitle'),
       '',
-      Number(summary.averageTicket.toFixed(2)),
+      roundMoney(summary.averageTicket),
       currency,
     ],
   ];
@@ -913,7 +914,7 @@ export function buildFinancialReportCsv(input: FinancialReportCsvInput): string 
   const active = periodSales.filter(isActiveSale);
   const taxTotal=active.reduce((sum,s)=>sum+(s.taxAmount??0),0);
   const discountTotal=active.reduce((sum,s)=>sum+(s.discount??0),0);
-  rows.push([i18n.t('financial.summary'),'',i18n.t('financial.collected'),'',Number(taxTotal.toFixed(2)),currency],[i18n.t('financial.summary'),'',i18n.t('financial.discounts'),'',Number(discountTotal.toFixed(2)),currency],[i18n.t('financial.summary'),'',i18n.t('financial.net'),'',Number((summary.salesTotal-taxTotal).toFixed(2)),currency]);
+  rows.push([i18n.t('financial.summary'),'',i18n.t('financial.collected'),'',roundMoney(taxTotal),currency],[i18n.t('financial.summary'),'',i18n.t('financial.discounts'),'',roundMoney(discountTotal),currency],[i18n.t('financial.summary'),'',i18n.t('financial.net'),'',roundMoney((summary.salesTotal-taxTotal)),currency]);
   for (const entry of paymentBreakdown) {
     const methodLabel = i18n.t(`pos.methods.${entry.method}`, {
       defaultValue: entry.method,
@@ -923,7 +924,7 @@ export function buildFinancialReportCsv(input: FinancialReportCsvInput): string 
       '',
       methodLabel,
       `${Math.round(entry.percentage)}% (${entry.count})`,
-      Number(entry.total.toFixed(2)),
+      roundMoney(entry.total),
       currency,
     ]);
   }
@@ -936,7 +937,7 @@ export function buildFinancialReportCsv(input: FinancialReportCsvInput): string 
       '',
       item.productName,
       `${item.unitsSold} ${unitLabel}`,
-      Number(item.revenue.toFixed(2)),
+      roundMoney(item.revenue),
       currency,
     ]);
   }
@@ -962,10 +963,10 @@ export function buildFinancialReportCsv(input: FinancialReportCsvInput): string 
       dateKey,
       methodLabel,
       detail,
-      Number(sale.total.toFixed(2)),
+      roundMoney(sale.total),
       currency,
     ]);
-    rows.push([i18n.t('financial.sale'),dateKey,'Subtotal',sale.id,sale.subtotal,currency],[i18n.t('financial.sale'),dateKey,i18n.t('financial.discount'),sale.id,sale.discount??0,currency],[i18n.t('financial.sale'),dateKey,sale.taxName??i18n.t('financial.tax'),sale.id,sale.taxAmount??0,currency],[i18n.t('financial.sale'),dateKey,'Ingreso sin impuestos',sale.id,Number((sale.total-(sale.taxAmount??0)).toFixed(2)),currency]);
+    rows.push([i18n.t('financial.sale'),dateKey,'Subtotal',sale.id,sale.subtotal,currency],[i18n.t('financial.sale'),dateKey,i18n.t('financial.discount'),sale.id,sale.discount??0,currency],[i18n.t('financial.sale'),dateKey,sale.taxName??i18n.t('financial.tax'),sale.id,sale.taxAmount??0,currency],[i18n.t('financial.sale'),dateKey,'Ingreso sin impuestos',sale.id,roundMoney((sale.total-(sale.taxAmount??0))),currency]);
   }
 
   for (const expense of periodExpenses) {
@@ -982,7 +983,7 @@ export function buildFinancialReportCsv(input: FinancialReportCsvInput): string 
       dateKey,
       categoryLabel,
       expense.description,
-      Number(expense.amount.toFixed(2)),
+      roundMoney(expense.amount),
       expense.note || '',
     ]);
   }
