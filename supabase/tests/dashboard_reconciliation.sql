@@ -3,9 +3,12 @@ DO $$
 DECLARE u uuid; b uuid; e uuid; a uuid; foreign_b uuid;
 BEGIN
  u:=gen_random_uuid(); e:=gen_random_uuid(); a:=gen_random_uuid(); b:=gen_random_uuid(); foreign_b:=gen_random_uuid();
- INSERT INTO auth.users(id,email) VALUES(u,u||'@example.invalid'),(e,e||'@example.invalid'),(a,a||'@example.invalid');
+ INSERT INTO auth.users(id,email,email_confirmed_at,created_at) VALUES(u,u||'@example.invalid',now(),now()),(e,e||'@example.invalid',now(),now()),(a,a||'@example.invalid',now(),now());
  INSERT INTO public.businesses(id,name,created_by) VALUES(b,'QA dashboard reconciliation',u),(foreign_b,'QA isolation',a);
- INSERT INTO public.business_members(business_id,user_id,role) VALUES(b,u,'owner'),(b,e,'employee'),(b,a,'admin'),(foreign_b,a,'owner') ON CONFLICT DO NOTHING;
+ INSERT INTO public.business_members(business_id,user_id,role) VALUES(b,u,'owner'),(foreign_b,a,'owner') ON CONFLICT DO NOTHING;
+ -- Trials allow 2 seats; this fixture needs owner + employee + admin.
+ UPDATE public.business_subscriptions SET plan_id=(SELECT id FROM public.subscription_plans WHERE code='business') WHERE business_id=b;
+ INSERT INTO public.business_members(business_id,user_id,role) VALUES(b,e,'employee'),(b,a,'admin') ON CONFLICT DO NOTHING;
  PERFORM set_config('qa.owner',u::text,true); PERFORM set_config('qa.employee',e::text,true); PERFORM set_config('qa.admin',a::text,true);
  PERFORM set_config('qa.business',b::text,true); PERFORM set_config('qa.foreign',foreign_b::text,true);
 END $$;

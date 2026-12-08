@@ -811,7 +811,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
   );
 
   const hydrateSessionForUser = useCallback(
-    async (user: AuthUser | null) => {
+    async (user: AuthUser | null, options?: { silent?: boolean }) => {
       if (!user) {
         activeUserIdRef.current = null;
         activeBusinessIdRef.current = null;
@@ -840,7 +840,11 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         resetBusinessOperationalState();
       }
 
-      setIsAuthLoading(true);
+      // Re-validating the same signed-in user (tab refocus, re-sign-in) must not replace the
+      // whole app with the loading screen: that unmounts the current screen and loses
+      // anything the person was typing.
+      const silent = Boolean(options?.silent) && !userChanged && activeBusinessIdRef.current !== null;
+      if (!silent) setIsAuthLoading(true);
       setDataLoadError(null);
 
       try {
@@ -974,7 +978,17 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       } else if (event === 'SIGNED_OUT') {
         setAuthRecoveryMode(false);
       }
-      void hydrateSessionForUser(user);
+      // Hourly token refreshes and profile/email updates keep the same user and data:
+      // only refresh the user object, never re-run the whole session bootstrap.
+      if (
+        (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') &&
+        user &&
+        activeUserIdRef.current === user.id
+      ) {
+        setAuthUser(user);
+        return;
+      }
+      void hydrateSessionForUser(user, { silent: event === 'SIGNED_IN' });
     });
 
     return () => {

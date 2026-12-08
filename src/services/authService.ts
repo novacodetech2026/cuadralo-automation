@@ -90,6 +90,14 @@ class SupabaseAuthService {
       throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
     }
 
+    // With email confirmation enabled, Supabase does not return an error for an email
+    // that is already registered: it answers with an obfuscated user that has no
+    // identities and sends no email. Treat it as a duplicate instead of telling the
+    // person to wait for a confirmation email that will never arrive.
+    if (data.user && !data.session && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error(i18n.t('errors.userAlreadyExists'));
+    }
+
     return {
       user: mapUser(data.user),
       needsEmailConfirmation: Boolean(data.user && !data.session),

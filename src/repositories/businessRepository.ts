@@ -751,7 +751,8 @@ export const businessRepository = {
       }
       return 0;
     }
-    return Array.isArray(data) ? data.length : 0;
+    const accepted = (data as { acceptedCount?: unknown } | null)?.acceptedCount;
+    return typeof accepted === 'number' ? accepted : 0;
   },
 
   async updateMemberRole(
