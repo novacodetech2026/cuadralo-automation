@@ -188,7 +188,7 @@ export function SubscriptionSection() {
   // Employee view: strictly minimal operational status (no pricing, no billing details, no upgrade CTAs)
   if (!isManager) {
     return (
-      <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-5 sm:p-6 space-y-4">
+      <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4">
         <div>
           <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[#0F172A]">
             {t('account.billingSection.title')}

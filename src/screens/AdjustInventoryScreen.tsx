@@ -47,8 +47,8 @@ export function AdjustInventoryScreen() {
 
   if (!canViewFinancials) {
     return (
-      <div className="mx-auto w-full max-w-[760px] px-5 pt-10 md:px-8">
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-6 text-center space-y-3">
+      <div className="mx-auto w-full max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8">
+        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center space-y-3">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -70,7 +70,7 @@ export function AdjustInventoryScreen() {
 
   if (!product) {
     return (
-      <div className="mx-auto w-full max-w-[720px] px-5 md:px-8">
+      <div className="mx-auto w-full max-w-[720px] px-4 sm:px-5 md:px-8">
         <AppHeader
           title={t('inventory.adjustTitle')}
           onBack={() => navigateTo('inventario')}
@@ -149,7 +149,7 @@ export function AdjustInventoryScreen() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 md:px-8">
+    <div className="mx-auto w-full max-w-[720px] px-4 sm:px-5 md:px-8">
       <AppHeader
         title={t('inventory.adjustTitle')}
         subtitle={product.name}
@@ -159,7 +159,7 @@ export function AdjustInventoryScreen() {
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
         {/* Current stock + add/remove toggle */}
-        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6 space-y-5">
+        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-5">
           <div className="flex items-baseline justify-between border-b border-[#F0F2F5] pb-4">
             <span className="text-[14px] font-medium text-[#667085]">
               {t('inventory.currentStock')}

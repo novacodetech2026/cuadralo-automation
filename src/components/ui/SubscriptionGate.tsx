@@ -66,12 +66,12 @@ export function ExpiredTrialBanner() {
   const isExpired = status === 'expired';
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-5 pt-4 md:px-8">
+    <div className="mx-auto w-full max-w-[1200px] px-4 pt-3 sm:px-5 sm:pt-4 md:px-8">
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#F59E0B]/40 bg-[#FFFBEB] px-4 py-3.5 text-[13px] text-[#78350F]"
+        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[14px] border border-[#F59E0B]/40 bg-[#FFFBEB] px-3.5 py-2.5 text-[12.5px] text-[#78350F] sm:px-4 sm:py-3.5 sm:text-[13px]"
       >
-        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+        <div className="flex min-w-[min(100%,15rem)] flex-1 items-start gap-2.5">
           <AlertTriangle
             className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]"
             aria-hidden="true"
@@ -93,7 +93,7 @@ export function ExpiredTrialBanner() {
           <button
             type="button"
             onClick={() => openProfileSection('billing')}
-            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-[10px] bg-[#17191C] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#2C313A] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]"
+            className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-[10px] bg-[#17191C] px-4 py-2 sm:w-auto text-[12px] font-semibold text-white hover:bg-[#2C313A] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]"
           >
             <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('subscription.viewPlansBtn')}</span>

@@ -62,11 +62,11 @@ export function RecurringExpensesScreen() {
   }
 
   if (!canViewFinancials) {
-    return <div className="mx-auto max-w-[760px] px-5 pt-10 md:px-8"><section className="rounded-2xl border border-[#E7E9ED] bg-white p-6 text-center"><h1 className="font-semibold">{t('expenses.restrictedTitle')}</h1><p className="mt-2 text-sm text-[#667085]">{t('expenses.restrictedDesc')}</p><button onClick={() => navigateTo('gastos')} className="mt-4 text-sm font-semibold text-[#2F80ED]">{t('common.back')}</button></section></div>;
+    return <div className="mx-auto max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8"><section className="rounded-2xl border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center"><h1 className="font-semibold">{t('expenses.restrictedTitle')}</h1><p className="mt-2 text-sm text-[#667085]">{t('expenses.restrictedDesc')}</p><button onClick={() => navigateTo('gastos')} className="mt-4 text-sm font-semibold text-[#2F80ED]">{t('common.back')}</button></section></div>;
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+    <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-5 md:px-8">
       <AppHeader title={t('recurringExpense.sectionTitle')} subtitle={t('recurringExpense.sectionDesc')} onBack={() => navigateTo('gastos')} backLabel={t('common.back')} />
       {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
       <div className="space-y-3">

@@ -123,7 +123,11 @@ describe('i18n Completeness Across 8 Languages', () => {
 
     expect(homeSource).toContain("t('dashboard.tabAnalytics')");
     expect(homeSource).toContain("t('dashboard.tabAi')");
-    expect(homeSource).toContain('grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4');
+    // KPI grid: 2 columns by default, 4 only when the KPI container itself is wide enough.
+    expect(homeSource).toContain('@container');
+    expect(homeSource).toContain('@[18rem]:grid-cols-2');
+    expect(homeSource).toContain('@[46rem]:grid-cols-4');
+    expect(homeSource).toContain('grid-rows-subgrid');
     expect(homeSource).toContain("canViewFinancials ? 'grid-cols-3' : 'grid-cols-2'");
     expect(homeSource).toContain('order-4 lg:order-5');
     expect(homeSource).toContain('order-5 lg:order-4');
@@ -162,6 +166,10 @@ describe('Currency, Timezone & Executive Dashboard Metrics Invariants', () => {
     expect(formatBusinessDate(morningDate, 'America/New_York', 'fr').toLowerCase()).toContain(
       'décembre'
     );
+    // Sentence case in Spanish: only the weekday's first letter is capitalised.
+    const dec8 = new Date('2026-12-08T17:00:00Z');
+    expect(formatBusinessDate(dec8, 'America/New_York', 'es')).toBe('Martes, 8 de diciembre de 2026');
+    expect(formatBusinessDate(dec8, 'America/New_York', 'de')).toBe('Dienstag, 8. Dezember 2026');
 
     await changeAppLanguage('es');
   });

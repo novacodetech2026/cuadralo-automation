@@ -8,6 +8,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Clock,
   CreditCard,
@@ -116,6 +117,12 @@ export function ProfileScreen() {
 
   const activeSection = profileSection;
   const setActiveSection = setProfileSection;
+  // Phone only (< md): entering "Tu cuenta" shows a compact list of sections;
+  // a deep link to a specific section (e.g. billing) opens that section directly.
+  const [mobileView, setMobileView] = useState<'menu' | 'section'>(() =>
+    profileSection === 'profile' ? 'menu' : 'section'
+  );
+  const showingMobileMenu = mobileView === 'menu';
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<{
     tone: 'success' | 'error';
@@ -373,7 +380,7 @@ export function ProfileScreen() {
 
   const requiredKeyword = t('account.dangerSection.modalKeyword');
   const cardCls =
-    'rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6 space-y-5';
+    'rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 md:space-y-5';
   const inputCls =
     'mt-1.5 w-full min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 py-2 text-[14px] text-[#17191C] placeholder:text-[#7B8494] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15 disabled:bg-[#F7F8FA] disabled:text-[#667085] read-only:bg-[#F7F8FA]';
   const primaryBtnCls =
@@ -587,35 +594,39 @@ export function ProfileScreen() {
     <div
       className={`mx-auto w-full ${
         activeSection === 'billing' ? 'max-w-[1360px]' : 'max-w-[1160px]'
-      } px-5 py-6 md:px-6 lg:px-8 md:py-8 space-y-6`}
+      } px-4 pt-3 pb-6 sm:px-5 sm:py-6 md:px-6 lg:px-8 md:py-8 space-y-3 sm:space-y-4 md:space-y-6`}
     >
       {/* Breadcrumb + Header */}
-      <header className="space-y-1.5">
-        <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#667085]">
+      <header className={`${showingMobileMenu ? 'block' : 'hidden'} space-y-1.5 md:block`}>
+        <div className="hidden items-center gap-1.5 text-[13px] font-medium text-[#667085] md:flex">
           <Settings className="h-3.5 w-3.5 text-[#2F80ED]" aria-hidden="true" />
           <span className="text-[#2F80ED]">{t('account.breadcrumbSettings')}</span>
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="text-[#17191C]">{t('account.breadcrumbAccount')}</span>
         </div>
-        <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-[-0.025em] text-[#17191C]">
+        <h1 className="text-[21px] md:text-[28px] font-semibold leading-tight tracking-[-0.025em] text-[#17191C]">
           {t('account.breadcrumbAccount')}
         </h1>
-        <p className="text-[14px] text-[#667085]">{t('account.headerSubtitle')}</p>
+        <p className="hidden text-[14px] text-[#667085] md:block">{t('account.headerSubtitle')}</p>
       </header>
 
       {/* Top Identity Strip */}
-      <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-5">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="relative h-16 w-16 shrink-0">
+      <section
+        className={`${
+          showingMobileMenu ? 'block' : 'hidden'
+        } rounded-[16px] border border-[#E7E9ED] bg-white p-3.5 sm:p-5 md:block md:p-6`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 md:gap-5">
+          <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
+            <div className="relative h-12 w-12 shrink-0 md:h-16 md:w-16">
               {profile.avatarUrl ? (
                 <img
                   src={profile.avatarUrl}
                   alt={profile.fullName || authUser?.email || ''}
-                  className="h-16 w-16 rounded-full border border-[#E7E9ED] object-cover"
+                  className="h-12 w-12 rounded-full border border-[#E7E9ED] object-cover md:h-16 md:w-16"
                 />
               ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#2F80ED] text-[20px] font-semibold text-white">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2F80ED] text-[16px] font-semibold text-white md:h-16 md:w-16 md:text-[20px]">
                   {(profile.fullName || authUser?.email || 'U')
                     .trim()
                     .slice(0, 2)
@@ -625,7 +636,7 @@ export function ProfileScreen() {
 
               <label
                 aria-label={t('account.profileSection.uploadPhoto')}
-                className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[#E7E9ED] bg-white text-[#17191C] shadow-xs hover:bg-[#F7F8FA]"
+                className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 md:-bottom-1 md:-right-1 md:h-7 md:w-7 cursor-pointer items-center justify-center rounded-full border border-[#E7E9ED] bg-white text-[#17191C] shadow-xs hover:bg-[#F7F8FA]"
               >
                 <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                 <input
@@ -647,21 +658,21 @@ export function ProfileScreen() {
             </div>
 
             <div className="min-w-0">
-              <h2 className="truncate text-[18px] font-semibold text-[#17191C]">
+              <h2 className="text-[16px] font-semibold leading-snug text-[#17191C] [overflow-wrap:anywhere] md:text-[18px]">
                 {profile.fullName || authUser?.email}
               </h2>
-              <p className="truncate text-[13px] text-[#667085]">{authUser?.email}</p>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#526075]">
-                <span className="font-medium text-[#17191C]">
+              <p className="text-[13px] text-[#667085] [overflow-wrap:anywhere]">{authUser?.email}</p>
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-[#526075] md:mt-1.5 md:gap-x-3 md:text-[12px]">
+                <span className="min-w-0 break-words font-semibold text-[#17191C] md:font-medium">
                   {currentBusiness?.name || t('account.noBusinessAssigned')}
                 </span>
-                <span>·</span>
+                <span className="hidden md:inline" aria-hidden="true">·</span>
                 <span className="font-semibold text-[#2F80ED]">{roleLabel}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-[12px] font-medium">
+          <div className="hidden flex-wrap items-center gap-4 text-[12px] font-medium md:flex">
             <span
               className={`inline-flex items-center gap-1.5 ${
                 authUser?.emailConfirmed !== false
@@ -686,36 +697,58 @@ export function ProfileScreen() {
         </div>
       </section>
 
-      {/* Mobile Secondary Navigation */}
-      <nav
-        aria-label={t('account.breadcrumbAccount')}
-        className="flex gap-1.5 overflow-x-auto border-b border-[#E7E9ED] pb-2 md:hidden"
-      >
-        {allNavItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeSection === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setActiveSection(item.id);
-                setStatusBanner(null);
-              }}
-              className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-3 py-2 text-[13px] font-medium transition-colors cursor-pointer ${
-                active ? 'bg-[#EAF3FF] text-[#1D64D8]' : 'text-[#526075] hover:bg-white'
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {item.label}
-            </button>
-          );
-        })}
-      </nav>
+      {/* Mobile section list (phones only): icon, name and chevron per row */}
+      {showingMobileMenu && (
+        <nav aria-label={t('account.breadcrumbAccount')} className="space-y-3 md:hidden">
+          {navigationGroups.map((group) => (
+            <div key={group.category}>
+              <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
+                {group.category}
+              </p>
+              <ul className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[14px] border border-[#E7E9ED] bg-white">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const danger = item.id === 'danger';
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSection(item.id);
+                          setStatusBanner(null);
+                          setMobileView('section');
+                          window.scrollTo({ top: 0 });
+                        }}
+                        className="flex min-h-[50px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F7F8FA] active:bg-[#F2F4F7] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40"
+                      >
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] ${
+                            danger ? 'bg-[#FEF2F2] text-[#E5484D]' : 'bg-[#EAF3FF] text-[#2F80ED]'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <span
+                          className={`min-w-0 flex-1 break-words text-[14.5px] font-medium ${
+                            danger ? 'text-[#B42328]' : 'text-[#17191C]'
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[#98A2B3]" aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      )}
 
       {/* Desktop Categorized Sidebar + Main Content */}
       <div
-        className={`grid grid-cols-1 gap-6 ${
+        className={`grid grid-cols-1 gap-3 md:gap-6 ${
           activeSection === 'billing'
             ? 'md:grid-cols-[216px_minmax(0,1fr)]'
             : 'md:grid-cols-[248px_minmax(0,1fr)]'
@@ -755,7 +788,23 @@ export function ProfileScreen() {
         </aside>
 
         {/* Active Section Column */}
-        <div className="min-w-0 space-y-5">
+        <div
+          className={`${
+            showingMobileMenu ? 'hidden md:block' : ''
+          } min-w-0 space-y-3 sm:space-y-4 md:space-y-5`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setMobileView('menu');
+              setStatusBanner(null);
+              window.scrollTo({ top: 0 });
+            }}
+            className="-ml-1.5 inline-flex min-h-[44px] items-center gap-1 rounded-[10px] px-1.5 text-[14px] font-semibold text-[#2F80ED] hover:bg-[#EAF3FF] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 md:hidden"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            {t('account.breadcrumbAccount')}
+          </button>
           {statusBanner && (
             <div
               role={statusBanner.tone === 'error' ? 'alert' : 'status'}
@@ -857,8 +906,8 @@ export function ProfileScreen() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 border-t border-[#F0F2F5] pt-4 sm:grid-cols-2">
-                <label className="block text-[13px] font-medium text-[#17191C] sm:col-span-2">
+              <div className="grid grid-cols-1 gap-4 border-t border-[#F0F2F5] pt-4 md:grid-cols-2">
+                <label className="block text-[13px] font-medium text-[#17191C] md:col-span-2">
                   {t('account.profileSection.fullNameLabel')}
                   <input
                     type="text"
@@ -870,7 +919,7 @@ export function ProfileScreen() {
                   />
                 </label>
 
-                <div className="sm:col-span-2 space-y-2">
+                <div className="md:col-span-2 space-y-2">
                   <label className="block text-[13px] font-medium text-[#17191C]">
                     {t('account.profileSection.emailLabel')}
                     <div className="mt-1.5 flex flex-wrap gap-2.5">
@@ -1001,7 +1050,7 @@ export function ProfileScreen() {
 
               <fieldset
                 disabled={!owner || Boolean(busyAction)}
-                className="grid grid-cols-1 gap-4 border-t border-[#F0F2F5] pt-4 sm:grid-cols-2"
+                className="grid grid-cols-1 gap-4 border-t border-[#F0F2F5] pt-4 md:grid-cols-2"
               >
                 <label className="block text-[13px] font-medium text-[#17191C]">
                   {t('account.businessSection.commercialNameLabel')}
@@ -1030,10 +1079,10 @@ export function ProfileScreen() {
                   </select>
                 </label>
 
-                <section className="sm:col-span-2 rounded-xl border border-[#E7E9ED] p-4 space-y-4">
+                <section className="md:col-span-2 rounded-xl border border-[#E7E9ED] p-4 space-y-4">
                   <div><h3 className="font-semibold text-[#17191C]">{t('financial.title')}</h3><p className="text-sm text-[#667085]">{t('financial.manual')}</p></div>
                   <label className="flex items-center justify-between gap-3"><span>{t('financial.enable')}</span><input type="checkbox" role="switch" checked={taxEnabled} onChange={e=>setTaxEnabled(e.target.checked)} className="h-5 w-5 accent-[#2F80ED]" /></label>
-                  {taxEnabled && <div className="grid gap-3 sm:grid-cols-2"><label>{t('financial.name')}<input className={inputCls} value={taxName} maxLength={40} onChange={e=>setTaxName(e.target.value)} required /></label><label>{t('financial.rate')}<input className={inputCls} type="number" min="0" max="100" step="0.01" value={taxRate} onChange={e=>setTaxRate(e.target.value)} required /></label><label className="sm:col-span-2 flex items-center gap-2"><input type="checkbox" checked={taxInclusive} onChange={e=>setTaxInclusive(e.target.checked)} /> Impuesto incluido en el precio</label></div>}
+                  {taxEnabled && <div className="grid gap-3 md:grid-cols-2"><label>{t('financial.name')}<input className={inputCls} value={taxName} maxLength={40} onChange={e=>setTaxName(e.target.value)} required /></label><label>{t('financial.rate')}<input className={inputCls} type="number" min="0" max="100" step="0.01" value={taxRate} onChange={e=>setTaxRate(e.target.value)} required /></label><label className="md:col-span-2 flex items-center gap-2"><input type="checkbox" checked={taxInclusive} onChange={e=>setTaxInclusive(e.target.checked)} /> Impuesto incluido en el precio</label></div>}
                   <label className="flex items-center justify-between gap-3 border-t pt-4"><span>{t('financial.allow')}</span><input type="checkbox" role="switch" checked={discountsEnabled} onChange={e=>setDiscountsEnabled(e.target.checked)} className="h-5 w-5 accent-[#2F80ED]" /></label>
                 </section>
                 {/* Country with live search */}
@@ -1089,7 +1138,7 @@ export function ProfileScreen() {
                 </div>
 
                 {/* Timezone with live search */}
-                <div className="sm:col-span-2 space-y-2">
+                <div className="md:col-span-2 space-y-2">
                   <label className="block text-[13px] font-medium text-[#17191C]">
                     {t('account.businessSection.timezoneLabel')}
                     <input
@@ -1115,7 +1164,7 @@ export function ProfileScreen() {
                 </div>
 
                 {/* Default payment method (optional) */}
-                <div className="sm:col-span-2 space-y-1.5">
+                <div className="md:col-span-2 space-y-1.5">
                   <label className="block text-[13px] font-medium text-[#17191C]">
                     {t('financial.defaultPaymentLabel')}
                     <select
@@ -1190,7 +1239,7 @@ export function ProfileScreen() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_180px_auto] md:items-end">
                     <label className="block text-[13px] font-medium text-[#17191C]">
                       {t('account.teamSection.inviteEmailLabel')}
                       <input
@@ -1493,7 +1542,7 @@ export function ProfileScreen() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <label className="block text-[13px] font-medium text-[#17191C]">
                     {t('account.securitySection.newPasswordLabel')}
                     <input
@@ -1517,7 +1566,7 @@ export function ProfileScreen() {
                 </div>
 
                 {newPassword.length > 0 && (
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 text-[12px]">
+                  <div className="grid grid-cols-1 gap-1.5 md:grid-cols-3 text-[12px]">
                     <span
                       className={
                         passwordValidation.checks.minLength
@@ -1596,9 +1645,9 @@ export function ProfileScreen() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {ownerPinStatus?.hasPin && (
-                      <label className="block text-[13px] font-medium text-[#17191C] sm:col-span-2 sm:max-w-[260px]">
+                      <label className="block text-[13px] font-medium text-[#17191C] md:col-span-2 md:max-w-[260px]">
                         {t('account.securitySection.pinCurrentLabel')}
                         <input
                           type="password"
@@ -2056,7 +2105,7 @@ export function ProfileScreen() {
 
           {/* 8. ACCOUNT MANAGEMENT */}
           {activeSection === 'danger' && (
-            <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-5 sm:p-6 space-y-4">
+            <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4">
               <div className="flex items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#EAF3FF] text-[#1D64D8]">
                   <Settings className="h-5 w-5" aria-hidden="true" />
@@ -2136,7 +2185,7 @@ export function ProfileScreen() {
           aria-labelledby="remove-member-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
         >
-          <div className="w-full max-w-[440px] rounded-[16px] border border-[#E7E9ED] bg-white p-6 space-y-4 shadow-xl">
+          <div className="w-full max-w-[440px] rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 shadow-xl">
             <h3 id="remove-member-title" className="text-[17px] font-semibold text-[#17191C]">
               {t('account.teamSection.confirmRemoveTitle')}
             </h3>
@@ -2182,7 +2231,7 @@ export function ProfileScreen() {
           aria-labelledby="transfer-owner-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
         >
-          <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-6 space-y-4 shadow-xl">
+          <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 shadow-xl">
             <h3 id="transfer-owner-title" className="text-[17px] font-semibold text-[#17191C]">
               {t('account.teamSection.transferModalTitle')}
             </h3>
@@ -2229,7 +2278,7 @@ export function ProfileScreen() {
           aria-labelledby="delete-account-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/55 px-5 backdrop-blur-xs"
         >
-          <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-6 space-y-4 shadow-xl">
+          <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <h3
                 id="delete-account-modal-title"

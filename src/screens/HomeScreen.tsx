@@ -1,5 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { normalizeAccountLanguage } from '../i18n';
 import {
   Activity,
   ArrowRight,
@@ -140,7 +142,7 @@ function RevenueExpensesChart({
     <section
       aria-label={t('dashboard.chartTitle')}
       className={`rounded-[16px] border border-[#E7E9ED] bg-white ${
-        compact ? 'p-3.5 sm:p-4' : 'p-4 sm:p-5 md:p-6'
+        compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5 md:p-6'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
@@ -190,7 +192,7 @@ function RevenueExpensesChart({
           )}
 
           <div className="mt-2.5 sm:mt-3 flex gap-2.5">
-            <div className="hidden sm:flex w-16 shrink-0 flex-col justify-between pb-7 pt-2 text-right text-[11px] font-medium text-[#667085] tabular-nums">
+            <div className="hidden sm:flex min-w-16 shrink-0 flex-col justify-between whitespace-nowrap pb-7 pt-2 text-right text-[11px] font-medium text-[#667085] tabular-nums">
               <span>{formatCurrencyCompact(maxVal)}</span>
               <span>{formatCurrencyCompact(maxVal / 2)}</span>
               <span>{formatCurrencyCompact(0)}</span>
@@ -332,8 +334,86 @@ function RevenueExpensesChart({
   );
 }
 
+interface KpiCardProps {
+  title: string;
+  icon: ReactNode;
+  iconClassName: string;
+  value: string;
+  valueClassName?: string;
+  footer: string;
+  trend?: number | null;
+  trendTone?: 'good' | 'bad' | 'warn';
+  showTrendIcon?: boolean;
+  compact?: boolean;
+  /** Longest value in the KPI row, so every amount gets the same font size. */
+  fitLength?: number;
+}
+
+/**
+ * Dashboard KPI tile. The trend percentage sits under the amount (never beside
+ * the title) so long titles such as "Balance operativo" / "Betriebsergebnis"
+ * always read in full. Uses subgrid rows so amounts align across a row.
+ */
+function KpiCard({
+  title,
+  icon,
+  iconClassName,
+  value,
+  valueClassName = 'text-[#17191C]',
+  footer,
+  trend = null,
+  trendTone = 'good',
+  showTrendIcon = false,
+  compact = false,
+  fitLength,
+}: KpiCardProps) {
+  const hasTrend = typeof trend === 'number' && Number.isFinite(trend);
+  const toneClass =
+    trendTone === 'good' ? 'text-[#16A36A]' : trendTone === 'warn' ? 'text-[#EA580C]' : 'text-[#E5484D]';
+  return (
+    <div
+      className={`@container row-span-3 grid min-w-0 grid-rows-subgrid gap-y-1.5 rounded-[14px] border border-[#E7E9ED] bg-white sm:rounded-[16px] ${
+        compact ? 'p-3 sm:p-3.5' : 'p-3 sm:p-4'
+      }`}
+    >
+      <div className="flex min-w-0 items-start gap-1.5">
+        <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] ${iconClassName}`}>
+          {icon}
+        </span>
+        <span className="min-w-0 text-[11px] font-semibold uppercase leading-[1.35] tracking-[0.03em] text-[#667085] [overflow-wrap:anywhere] [hyphens:auto] sm:text-[12px]">
+          {title}
+        </span>
+      </div>
+      <p
+        className={`min-w-0 self-end whitespace-nowrap font-bold leading-[1.15] tracking-[-0.02em] tabular-nums [--kpi-max:19px] sm:[--kpi-max:22px] ${valueClassName}`}
+        style={{
+          // Shrinks long amounts to the card's own width (cqi) so they stay on one line.
+          fontSize: `clamp(12px, calc(100cqi / ${Math.max(fitLength ?? value.length, 6) * 0.62}), var(--kpi-max))`,
+        }}
+      >
+        {value}
+      </p>
+      <p className="min-w-0 text-[11px] leading-snug text-[#667085] tabular-nums sm:text-[12px]">
+        {hasTrend && (
+          <span className={`mr-1 inline-flex items-center gap-0.5 whitespace-nowrap font-semibold ${toneClass}`}>
+            {showTrendIcon &&
+              (trend >= 0 ? (
+                <TrendingUp className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <TrendingDown className="h-3 w-3" aria-hidden="true" />
+              ))}
+            {trend >= 0 ? '+' : ''}
+            {trend}%
+          </span>
+        )}
+        <span className="break-words">{footer}</span>
+      </p>
+    </div>
+  );
+}
+
 export function HomeScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     isLoading,
     currentBusiness,
@@ -516,7 +596,16 @@ export function HomeScreen() {
   const greetingTitle = businessName
     ? `${greetingPrefix}, ${businessName}`
     : greetingPrefix;
-  const formattedDate = formatBusinessDate(new Date(), tz, userLanguage);
+  const kpiFitLength = Math.max(
+    formatCurrency(metrics.currentRevenue).length,
+    formatCurrency(metrics.currentExpensesTotal).length,
+    formatCurrency(metrics.operatingBalance).length
+  );
+  const activeLanguage = normalizeAccountLanguage(
+    i18n.resolvedLanguage ?? i18n.language,
+    userLanguage
+  );
+  const formattedDate = formatBusinessDate(new Date(), tz, activeLanguage);
 
   const periodTabs: Array<{ id: DashboardPeriod; label: string }> = [
     { id: 'hoy', label: t('dashboard.periodToday') },
@@ -535,7 +624,7 @@ export function HomeScreen() {
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 md:px-8">
       {/* Mobile & Tablet Top Segmented Navigation (hidden on Desktop >= 1024px) */}
-      <div className="sticky top-0 z-20 -mx-4 bg-[#F7F8FA]/95 px-4 pt-2.5 pb-2.5 backdrop-blur-md sm:-mx-5 sm:px-5 md:-mx-8 md:px-8 md:pt-4 md:pb-3 lg:hidden">
+      <div className="sticky top-0 z-20 -mx-4 bg-[#F7F8FA]/95 px-4 pt-2 pb-2 backdrop-blur-md sm:-mx-5 sm:px-5 md:-mx-8 md:px-8 md:pt-4 md:pb-3 lg:hidden">
         <div
           role="tablist"
           aria-label={t('nav.home')}
@@ -581,14 +670,14 @@ export function HomeScreen() {
       <header
         className={`${
           isAiMobile ? 'hidden lg:flex' : 'flex'
-        } flex-col gap-3 pt-1.5 pb-4 sm:gap-4 sm:pt-4 sm:pb-5 lg:pt-8 lg:pb-6`}
+        } flex-col gap-2.5 pt-1 pb-3 sm:gap-4 sm:pt-4 sm:pb-5 lg:pt-8 lg:pb-6`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-[19px] min-[375px]:text-[21px] sm:text-[26px] lg:text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#17191C] text-balance">
               {greetingTitle}
             </h1>
-            <p className="mt-0.5 text-[12px] sm:text-[13.5px] capitalize text-[#667085]">
+            <p className="mt-0.5 text-[12px] sm:text-[13.5px] text-[#667085]">
               {formattedDate}
             </p>
           </div>
@@ -683,146 +772,70 @@ export function HomeScreen() {
       </header>
 
       {/* Main Layout: Analytics Column + Cuadralo AI Column */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(410px,1fr)] xl:grid-cols-[minmax(0,1.2fr)_minmax(480px,1fr)] lg:items-start lg:gap-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.82fr)] xl:grid-cols-[minmax(0,1.2fr)_minmax(480px,1fr)] lg:items-start lg:gap-5">
         {/* Analytics Content */}
         <div
           className={`${
             isAiMobile ? 'hidden lg:flex' : 'flex'
-          } min-w-0 flex-col gap-4 sm:gap-5 lg:gap-6`}
+          } min-w-0 flex-col gap-3 sm:gap-5 lg:gap-6`}
         >
           {/* 1. Financial KPIs: strict 2x2 on mobile/tablet/1024px, 1x4 on desktop xl */}
           {isLoading ? (
             <LoadingState variant="card" />
           ) : canViewFinancials ? (
-            <section
-              aria-label={t('reports.title')}
-              className="order-1 grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4"
-            >
-              {/* Row 1 Col 1: Ingresos */}
-              <div
-                className={`rounded-[14px] sm:rounded-[16px] border border-[#E7E9ED] bg-white ${
-                  compact ? 'p-3 sm:p-4' : 'p-3.5 sm:p-4 xl:p-4'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.04em] text-[#667085] truncate">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] bg-[#EAF3FF] text-[#2F80ED]">
-                      <Wallet className="h-3 w-3" aria-hidden="true" />
-                    </span>
-                    <span className="truncate">{t('dashboard.kpiRevenue')}</span>
-                  </span>
-                  {metrics.revenueTrend !== null ? (
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold tabular-nums ${
-                        metrics.revenueTrend >= 0
-                          ? 'text-[#16A36A]'
-                          : 'text-[#E5484D]'
-                      }`}
-                    >
-                      {metrics.revenueTrend >= 0 ? (
-                        <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                      ) : (
-                        <TrendingDown className="h-3 w-3" aria-hidden="true" />
-                      )}
-                      {metrics.revenueTrend >= 0 ? '+' : ''}
-                      {metrics.revenueTrend}%
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-2 truncate text-[17px] min-[375px]:text-[19px] sm:text-[24px] xl:text-[21px] font-bold tracking-[-0.02em] text-[#17191C] tabular-nums">
-                  {formatCurrency(metrics.currentRevenue)}
-                </p>
-                <p className="mt-0.5 break-words text-[11px] sm:text-[12px] text-[#667085]">
-                  {metrics.revenueTrend !== null
-                    ? t('dashboard.vsPriorPeriod')
-                    : t('dashboard.noPriorComparison')}
-                </p>
-              </div>
-
-              {/* Row 1 Col 2: Ventas */}
-              <div
-                className={`rounded-[14px] sm:rounded-[16px] border border-[#E7E9ED] bg-white ${
-                  compact ? 'p-3 sm:p-4' : 'p-3.5 sm:p-4 xl:p-4'
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] bg-[#F2F4F7] text-[#526075]">
-                    <ShoppingBag className="h-3 w-3" aria-hidden="true" />
-                  </span>
-                  <span className="break-words text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
-                    {t('dashboard.kpiSales')}
-                  </span>
-                </div>
-                <p className="mt-2 text-[17px] min-[375px]:text-[19px] sm:text-[24px] xl:text-[21px] font-bold tracking-[-0.02em] text-[#17191C] tabular-nums">
-                  {metrics.salesCount}
-                </p>
-                <p className="mt-0.5 break-words text-[11px] sm:text-[12px] text-[#667085] tabular-nums">
-                  {t('dashboard.kpiAverageTicket', {
+            <section aria-label={t('reports.title')} className="order-1 @container">
+              {/* Columns follow the space actually available to the KPI block (not the
+                  viewport), so titles never get squeezed next to the AI panel. Cards
+                  share subgrid rows: title, amount and footer line up across a row. */}
+              <div className="grid grid-cols-1 gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-3 @[18rem]:grid-cols-2 @[46rem]:grid-cols-4">
+                <KpiCard
+                  compact={compact}
+                  fitLength={kpiFitLength}
+                  title={t('dashboard.kpiRevenue')}
+                  icon={<Wallet className="h-3 w-3" aria-hidden="true" />}
+                  iconClassName="bg-[#EAF3FF] text-[#2F80ED]"
+                  value={formatCurrency(metrics.currentRevenue)}
+                  trend={metrics.revenueTrend}
+                  trendTone={metrics.revenueTrend !== null && metrics.revenueTrend >= 0 ? 'good' : 'bad'}
+                  showTrendIcon
+                  footer={
+                    metrics.revenueTrend !== null
+                      ? t('dashboard.vsPriorPeriod')
+                      : t('dashboard.noPriorComparison')
+                  }
+                />
+                <KpiCard
+                  compact={compact}
+                  fitLength={kpiFitLength}
+                  title={t('dashboard.kpiSales')}
+                  icon={<ShoppingBag className="h-3 w-3" aria-hidden="true" />}
+                  iconClassName="bg-[#F2F4F7] text-[#526075]"
+                  value={String(metrics.salesCount)}
+                  footer={t('dashboard.kpiAverageTicket', {
                     amount: formatCurrencyCompact(metrics.avgTicket),
                   })}
-                </p>
-              </div>
-
-              {/* Row 2 Col 1: Gastos */}
-              <div
-                className={`rounded-[14px] sm:rounded-[16px] border border-[#E7E9ED] bg-white ${
-                  compact ? 'p-3 sm:p-4' : 'p-3.5 sm:p-4 xl:p-4'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.04em] text-[#667085] truncate">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] bg-[#FFF4ED] text-[#EA580C]">
-                      <Receipt className="h-3 w-3" aria-hidden="true" />
-                    </span>
-                    <span className="truncate">{t('dashboard.kpiExpenses')}</span>
-                  </span>
-                  {metrics.expensesTrend !== null ? (
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold tabular-nums ${
-                        metrics.expensesTrend <= 0
-                          ? 'text-[#16A36A]'
-                          : 'text-[#EA580C]'
-                      }`}
-                    >
-                      {metrics.expensesTrend >= 0 ? '+' : ''}
-                      {metrics.expensesTrend}%
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-2 truncate text-[17px] min-[375px]:text-[19px] sm:text-[24px] xl:text-[21px] font-bold tracking-[-0.02em] text-[#17191C] tabular-nums">
-                  {formatCurrency(metrics.currentExpensesTotal)}
-                </p>
-                <p className="mt-0.5 break-words text-[11px] sm:text-[12px] text-[#667085] tabular-nums">
-                  {t('dashboard.kpiExpensesCount', { count: metrics.expensesCount })}
-                </p>
-              </div>
-
-              {/* Row 2 Col 2: Balance operativo */}
-              <div
-                className={`rounded-[14px] sm:rounded-[16px] border border-[#E7E9ED] bg-white ${
-                  compact ? 'p-3 sm:p-4' : 'p-3.5 sm:p-4 xl:p-4'
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] bg-[#EAF8F1] text-[#16A36A]">
-                    <Scale className="h-3 w-3" aria-hidden="true" />
-                  </span>
-                  <span className="break-words text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
-                    {t('dashboard.kpiOperatingBalance')}
-                  </span>
-                </div>
-                <p
-                  className={`mt-2 truncate text-[17px] min-[375px]:text-[19px] sm:text-[24px] xl:text-[21px] font-bold tracking-[-0.02em] tabular-nums ${
-                    metrics.operatingBalance >= 0
-                      ? 'text-[#17191C]'
-                      : 'text-[#E5484D]'
-                  }`}
-                >
-                  {formatCurrency(metrics.operatingBalance)}
-                </p>
-                <p className="mt-0.5 break-words text-[11px] sm:text-[12px] text-[#667085]">
-                  {t('dashboard.kpiOperatingBalanceHint')}
-                </p>
+                />
+                <KpiCard
+                  compact={compact}
+                  fitLength={kpiFitLength}
+                  title={t('dashboard.kpiExpenses')}
+                  icon={<Receipt className="h-3 w-3" aria-hidden="true" />}
+                  iconClassName="bg-[#FFF4ED] text-[#EA580C]"
+                  value={formatCurrency(metrics.currentExpensesTotal)}
+                  trend={metrics.expensesTrend}
+                  trendTone={metrics.expensesTrend !== null && metrics.expensesTrend <= 0 ? 'good' : 'warn'}
+                  footer={t('dashboard.kpiExpensesCount', { count: metrics.expensesCount })}
+                />
+                <KpiCard
+                  compact={compact}
+                  fitLength={kpiFitLength}
+                  title={t('dashboard.kpiOperatingBalance')}
+                  icon={<Scale className="h-3 w-3" aria-hidden="true" />}
+                  iconClassName="bg-[#EAF8F1] text-[#16A36A]"
+                  value={formatCurrency(metrics.operatingBalance)}
+                  valueClassName={metrics.operatingBalance >= 0 ? 'text-[#17191C]' : 'text-[#E5484D]'}
+                  footer={t('dashboard.kpiOperatingBalanceHint')}
+                />
               </div>
             </section>
           ) : (
@@ -845,7 +858,7 @@ export function HomeScreen() {
           )}
 
           {/* 2. Quick Actions (3 compact icon actions, never truncated on mobile) */}
-          <section aria-labelledby="quick-actions-heading" className="order-2">
+          <section aria-labelledby="quick-actions-heading" className="order-2 @container">
             <h2
               id="quick-actions-heading"
               className="mb-2 text-[11.5px] sm:text-[12px] font-semibold uppercase tracking-[0.05em] text-[#667085]"
@@ -894,7 +907,7 @@ export function HomeScreen() {
           <section
             aria-labelledby="inventory-summary-heading"
             className={`order-4 lg:order-5 rounded-[16px] border border-[#E7E9ED] bg-white ${
-              compact ? 'p-4' : 'p-4 sm:p-5'
+              compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5'
             }`}
           >
             <div className="flex items-center justify-between gap-2.5">
@@ -987,7 +1000,7 @@ export function HomeScreen() {
                           />
 
                           <div className="min-w-0">
-                            <p className="truncate text-[13.5px] sm:text-[14px] font-medium text-[#17191C]">
+                            <p className="line-clamp-2 break-words text-[13.5px] sm:text-[14px] font-medium text-[#17191C]">
                               {product.name}
                             </p>
                             <p className="mt-0.5 text-[11.5px] sm:text-[12px] text-[#667085] tabular-nums">
@@ -1040,7 +1053,7 @@ export function HomeScreen() {
               <section
                 aria-label={t('dashboard.topProductsTitle')}
                 className={`order-1 md:order-2 rounded-[16px] border border-[#E7E9ED] bg-white ${
-                  compact ? 'p-4' : 'p-4 sm:p-5'
+                  compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -1079,7 +1092,7 @@ export function HomeScreen() {
                                 {idx + 1}
                               </span>
                               <div className="min-w-0">
-                                <p className="truncate text-[13px] font-medium text-[#17191C]">
+                                <p className="line-clamp-2 break-words text-[13px] font-medium text-[#17191C]">
                                   {item.productName}
                                 </p>
                                 <p className="text-[11px] text-[#667085] tabular-nums">
@@ -1121,7 +1134,7 @@ export function HomeScreen() {
               <section
                 aria-label={t('dashboard.paymentMethodsTitle')}
                 className={`order-2 md:order-1 rounded-[16px] border border-[#E7E9ED] bg-white ${
-                  compact ? 'p-4' : 'p-4 sm:p-5'
+                  compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -1238,7 +1251,7 @@ export function HomeScreen() {
           <section
             aria-label={t('dashboard.recentActivityTitle')}
             className={`order-6 rounded-[16px] border border-[#E7E9ED] bg-white ${
-              compact ? 'p-4' : 'p-4 sm:p-5'
+              compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -1285,10 +1298,10 @@ export function HomeScreen() {
                         } hover:bg-[#FAFBFD] -mx-2 px-2 rounded-[10px] transition-colors cursor-pointer`}
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-[13px] font-medium text-[#17191C]">
+                          <p className="line-clamp-2 break-words text-[13px] font-medium text-[#17191C]">
                             {item.title}
                           </p>
-                          <p className="mt-0.5 truncate text-[12px] text-[#667085]">
+                          <p className="mt-0.5 break-words text-[12px] text-[#667085]">
                             {item.subtitle} · {formatRelativeDateTime(item.createdAt, tz)}
                           </p>
                         </div>

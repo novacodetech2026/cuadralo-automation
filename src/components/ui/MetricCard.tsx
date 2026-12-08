@@ -30,7 +30,7 @@ export function MetricCard({
 
   return (
     <section
-      className={`rounded-[16px] border border-[#E7E9ED] bg-white p-5 ${className}`}
+      className={`rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-5 ${className}`}
       aria-label={label}
     >
       <div className="flex items-center justify-between gap-3">

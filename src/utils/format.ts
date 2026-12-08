@@ -206,21 +206,25 @@ export function formatBusinessDate(
 ): string {
   const locale = getLocaleForLanguage(language || getActiveLanguage());
   const tz = timezone || runtimeConfig.timezone;
+  // Sentence case: only the first letter is upper-cased, so Spanish reads
+  // "Martes, 8 de diciembre de 2026" while German keeps its native nouns.
+  const sentenceCase = (value: string) =>
+    value ? value.charAt(0).toLocaleUpperCase(locale) + value.slice(1) : value;
   try {
-    return new Intl.DateTimeFormat(locale, {
+    return sentenceCase(new Intl.DateTimeFormat(locale, {
       timeZone: tz,
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-    }).format(date);
+    }).format(date));
   } catch {
-    return new Intl.DateTimeFormat(locale, {
+    return sentenceCase(new Intl.DateTimeFormat(locale, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-    }).format(date);
+    }).format(date));
   }
 }
 

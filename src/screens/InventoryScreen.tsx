@@ -95,7 +95,7 @@ export function InventoryScreen() {
   }, [products, inventoryFilter, searchQuery]);
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+    <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-5 md:px-8">
       <AppHeader
         title={t('inventory.title')}
         subtitle={products.length > 0 ? t('inventory.subtitle') : undefined}
