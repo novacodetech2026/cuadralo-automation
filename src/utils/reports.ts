@@ -327,7 +327,7 @@ export function getPerformanceComparisonWindow(
   const tz = timezone || getFormattingConfig().timezone;
   const { current, previous } = getDashboardPeriodBounds(period, customRange, reference, tz);
   const todayKey = getDateKeyInTimezone(reference, tz);
-  const spanDays = enumerateDateKeys(current.startKey, current.endKey).length || 1;
+  const spanDays = Math.max(1, daysBetweenKeys(current.startKey, current.endKey) + 1);
   return {
     current,
     previous,
@@ -439,6 +439,214 @@ export function computePerformanceMetrics(input: {
     operatingBalance,
     operatingMargin: netRevenue > 0 ? operatingBalance / netRevenue : null,
   };
+}
+
+/** Whole days from `startKey` to `endKey` (0 when equal, negative if reversed). */
+export function daysBetweenKeys(startKey: string, endKey: string): number {
+  return Math.round(
+    (dateKeyToUtcNoon(endKey).getTime() - dateKeyToUtcNoon(startKey).getTime()) / 86_400_000
+  );
+}
+
+export type ChartGranularity = 'hour' | 'day' | 'week' | 'month';
+
+/** One day → hours, up to a month → days, up to ~6 months → weeks, longer → months. */
+export function chooseChartGranularity(spanDays: number): ChartGranularity {
+  if (spanDays <= 1) return 'hour';
+  if (spanDays <= 31) return 'day';
+  if (spanDays <= 182) return 'week';
+  return 'month';
+}
+
+export interface PerformanceChartPoint {
+  key: string;
+  /** First and last business date covered by the bucket (clipped to the range). */
+  startKey: string;
+  endKey: string;
+  /** Hour of day (0–23) for hourly buckets. */
+  hour?: number;
+  /** Amounts in this bucket (or running totals up to it when `cumulative`). */
+  revenue: number;
+  expenses: number;
+  salesCount: number;
+  /** Bucket starts after "now": not plotted, kept so the axis shows the whole day. */
+  isFuture: boolean;
+}
+
+export interface PerformanceChartSeries {
+  granularity: ChartGranularity;
+  /** Hourly view shows running totals for the day (Stripe-style "today" chart). */
+  cumulative: boolean;
+  points: PerformanceChartPoint[];
+  totals: { revenue: number; expenses: number; salesCount: number };
+}
+
+function addMonthsToKey(monthKey: string, delta: number): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function lastDayOfMonthKey(monthKey: string): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${monthKey}-${String(last).padStart(2, '0')}`;
+}
+
+/** Monday of the ISO week containing `dateKey`. */
+function weekStartKey(dateKey: string): string {
+  const dow = dateKeyToUtcNoon(dateKey).getUTCDay(); // 0=Sun
+  return addDaysToDateKey(dateKey, dow === 0 ? -6 : 1 - dow);
+}
+
+function expenseDateKey(expense: Expense, tz: string): string {
+  return expense.date && /^\d{4}-\d{2}-\d{2}$/.test(expense.date)
+    ? expense.date
+    : getDateKeyInTimezone(new Date(expense.createdAt), tz);
+}
+
+/**
+ * Revenue vs. expenses series for the Home chart. Revenue is the collected total
+ * of active sales (taxes included, voids excluded) and expenses use their business
+ * date: the same definitions as the Performance Bar, so bucket sums equal its totals.
+ */
+export function computePerformanceChartSeries(input: {
+  sales: Sale[];
+  expenses: Expense[];
+  bounds: DateKeyBounds;
+  timezone?: string;
+  now?: Date;
+}): PerformanceChartSeries {
+  const tz = input.timezone || getFormattingConfig().timezone;
+  const now = input.now ?? new Date();
+  const todayKey = getDateKeyInTimezone(now, tz);
+  const { startKey, endKey } = input.bounds;
+  const inRange = (key: string) => key >= startKey && key <= endKey;
+  const sales = input.sales.filter(isActiveSale);
+  const granularity = chooseChartGranularity(daysBetweenKeys(startKey, endKey) + 1);
+
+  type Acc = { revenue: number; expenses: number; salesCount: number };
+  let points: PerformanceChartPoint[] = [];
+  const indexOf = new Map<string, number>();
+  const bucketKeyForDate = (dateKey: string): string =>
+    granularity === 'day'
+      ? dateKey
+      : granularity === 'week'
+        ? weekStartKey(dateKey)
+        : dateKey.slice(0, 7);
+
+  if (granularity === 'hour') {
+    const currentHour = startKey === todayKey ? getHourInTimezone(now, tz) : 23;
+    const isFutureDay = startKey > todayKey;
+    points = Array.from({ length: 24 }, (_, hour) => ({
+      key: `${startKey}T${String(hour).padStart(2, '0')}`,
+      startKey,
+      endKey: startKey,
+      hour,
+      revenue: 0,
+      expenses: 0,
+      salesCount: 0,
+      isFuture: isFutureDay || hour > currentHour,
+    }));
+  } else {
+    let cursor = startKey;
+    let guard = 0;
+    while (cursor <= endKey && guard < 4000) {
+      const key = bucketKeyForDate(cursor);
+      let bucketEnd: string;
+      if (granularity === 'day') bucketEnd = cursor;
+      else if (granularity === 'week') bucketEnd = addDaysToDateKey(key, 6);
+      else bucketEnd = lastDayOfMonthKey(key);
+      if (bucketEnd > endKey) bucketEnd = endKey;
+      indexOf.set(key, points.length);
+      points.push({
+        key,
+        startKey: cursor,
+        endKey: bucketEnd,
+        revenue: 0,
+        expenses: 0,
+        salesCount: 0,
+        isFuture: cursor > todayKey,
+      });
+      cursor =
+        granularity === 'month'
+          ? `${addMonthsToKey(key, 1)}-01`
+          : addDaysToDateKey(bucketEnd, 1);
+      guard += 1;
+    }
+  }
+
+  const raw: Acc[] = points.map(() => ({ revenue: 0, expenses: 0, salesCount: 0 }));
+
+  for (const sale of sales) {
+    const d = new Date(sale.createdAt);
+    if (Number.isNaN(d.getTime())) continue;
+    const dateKey = getDateKeyInTimezone(d, tz);
+    if (!inRange(dateKey)) continue;
+    const idx =
+      granularity === 'hour' ? getHourInTimezone(d, tz) : indexOf.get(bucketKeyForDate(dateKey));
+    if (idx === undefined || !raw[idx]) continue;
+    raw[idx].revenue += Number.isFinite(sale.total) ? sale.total : 0;
+    raw[idx].salesCount += 1;
+  }
+
+  for (const expense of input.expenses) {
+    const dateKey = expenseDateKey(expense, tz);
+    if (!inRange(dateKey)) continue;
+    let idx: number | undefined;
+    if (granularity === 'hour') {
+      // Expenses are dated by day. Use the registration time when it was entered
+      // that same day; otherwise it counts from the start of the day.
+      const created = new Date(expense.createdAt);
+      idx =
+        !Number.isNaN(created.getTime()) && getDateKeyInTimezone(created, tz) === dateKey
+          ? getHourInTimezone(created, tz)
+          : 0;
+    } else {
+      idx = indexOf.get(bucketKeyForDate(dateKey));
+    }
+    if (idx === undefined || !raw[idx]) continue;
+    raw[idx].expenses += Number.isFinite(expense.amount) ? expense.amount : 0;
+  }
+
+  const cumulative = granularity === 'hour';
+  let runRevenue = 0;
+  let runExpenses = 0;
+  let runCount = 0;
+  points = points.map((p, i) => {
+    const r = raw[i];
+    if (cumulative) {
+      runRevenue += r.revenue;
+      runExpenses += r.expenses;
+      runCount += r.salesCount;
+      return { ...p, revenue: roundMoney(runRevenue), expenses: roundMoney(runExpenses), salesCount: runCount };
+    }
+    return { ...p, revenue: roundMoney(r.revenue), expenses: roundMoney(r.expenses), salesCount: r.salesCount };
+  });
+
+  return {
+    granularity,
+    cumulative,
+    points,
+    totals: {
+      revenue: sumMoney(raw.map((r) => r.revenue)),
+      expenses: sumMoney(raw.map((r) => r.expenses)),
+      salesCount: raw.reduce((acc, r) => acc + r.salesCount, 0),
+    },
+  };
+}
+
+/** Rounded axis maximum and evenly spaced ticks (1, 2, 2.5, 5 × 10ⁿ steps). */
+export function computeNiceScale(maxValue: number, targetTicks = 4): { max: number; ticks: number[] } {
+  if (!Number.isFinite(maxValue) || maxValue <= 0) return { max: 1, ticks: [0, 1] };
+  const rough = maxValue / targetTicks;
+  const mag = 10 ** Math.floor(Math.log10(rough));
+  const norm = rough / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+  const max = Number((Math.ceil(maxValue / step - 1e-9) * step).toPrecision(12));
+  const ticks: number[] = [];
+  for (let v = 0; v <= max + step / 2; v += step) ticks.push(Number(v.toPrecision(12)));
+  return { max, ticks };
 }
 
 export function computePeriodFinancialSummary(

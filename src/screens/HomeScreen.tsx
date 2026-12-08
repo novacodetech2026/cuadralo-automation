@@ -41,7 +41,7 @@ import {
   addDaysToDateKey,
   buildRecentActivityFeed,
   computePaymentMethodBreakdown,
-  computeRevenueVsExpensesSeries,
+  computePerformanceChartSeries,
   computePerformanceMetrics,
   computeTopProducts,
   filterExpensesByDateKeyBounds,
@@ -49,288 +49,15 @@ import {
   filterPreviousSalesForComparison,
   filterSalesByDateKeyBounds,
   getPerformanceComparisonWindow,
-  type RevenueExpensesPoint,
 } from '../utils/reports';
 import { PerformanceBar, PerformanceBarSkeleton } from '../components/dashboard/PerformanceBar';
+import { PerformanceChart } from '../components/dashboard/PerformanceChart';
 
 const PAYMENT_COLOR: Record<string, string> = {
   Efectivo: '#2F80ED',
   Transferencia: '#16A36A',
   Tarjeta: '#64748B',
 };
-
-function RevenueExpensesChart({
-  points,
-  compact,
-}: {
-  points: RevenueExpensesPoint[];
-  compact: boolean;
-}) {
-  const { t } = useTranslation();
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-
-  const hasAnyData = points.some((p) => p.revenue > 0 || p.expenses > 0);
-  const maxVal = Math.max(
-    ...points.map((p) => Math.max(p.revenue, p.expenses)),
-    1
-  );
-
-  const activeIndex =
-    hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < points.length
-      ? hoveredIdx
-      : points.reduce(
-          (bestIdx, p, idx, arr) =>
-            p.revenue + p.expenses > arr[bestIdx].revenue + arr[bestIdx].expenses
-              ? idx
-              : bestIdx,
-          0
-        );
-
-  const activePoint = points[activeIndex] ?? null;
-
-  const width = 640;
-  const height = 210;
-  const padLeft = 10;
-  const padRight = 10;
-  const padTop = 14;
-  const padBottom = 28;
-  const plotW = width - padLeft - padRight;
-  const plotH = height - padTop - padBottom;
-
-  const xForIndex = (idx: number) => {
-    if (points.length <= 1) return padLeft + plotW / 2;
-    return padLeft + (idx / (points.length - 1)) * plotW;
-  };
-  const yForValue = (val: number) =>
-    padTop + plotH - Math.min(1, Math.max(0, val / maxVal)) * plotH;
-
-  const buildPolyline = (accessor: (p: RevenueExpensesPoint) => number) =>
-    points
-      .map((p, idx) => `${xForIndex(idx).toFixed(1)},${yForValue(accessor(p)).toFixed(1)}`)
-      .join(' ');
-
-  const buildAreaPath = (accessor: (p: RevenueExpensesPoint) => number) => {
-    if (points.length === 0) return '';
-    const lineParts = points
-      .map(
-        (p, idx) =>
-          `${idx === 0 ? 'M' : 'L'} ${xForIndex(idx).toFixed(1)} ${yForValue(accessor(p)).toFixed(1)}`
-      )
-      .join(' ');
-    const lastX = xForIndex(points.length - 1).toFixed(1);
-    const firstX = xForIndex(0).toFixed(1);
-    const baseY = (padTop + plotH).toFixed(1);
-    return `${lineParts} L ${lastX} ${baseY} L ${firstX} ${baseY} Z`;
-  };
-
-  function handlePointerScrub(clientX: number, svgEl: SVGSVGElement) {
-    if (points.length <= 1) {
-      setHoveredIdx(0);
-      return;
-    }
-    const rect = svgEl.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const relX = ((clientX - rect.left) / rect.width) * width;
-    const normalized = Math.min(1, Math.max(0, (relX - padLeft) / plotW));
-    const idx = Math.round(normalized * (points.length - 1));
-    setHoveredIdx(Math.min(points.length - 1, Math.max(0, idx)));
-  }
-
-  return (
-    <section
-      aria-label={t('dashboard.chartTitle')}
-      className={`rounded-[16px] border border-[#E7E9ED] bg-white ${
-        compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5 md:p-6'
-      }`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[15px] sm:text-[16px] font-semibold tracking-[-0.01em] text-[#17191C]">
-            {t('dashboard.chartTitle')}
-          </h2>
-          <p className="mt-0.5 text-[12px] sm:text-[13px] text-[#667085]">
-            {t('dashboard.chartSubtitle')}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3.5 text-[12px] font-medium text-[#526075]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#2F80ED]" aria-hidden="true" />
-            {t('dashboard.chartRevenue')}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#EA580C]" aria-hidden="true" />
-            {t('dashboard.chartExpenses')}
-          </span>
-        </div>
-      </div>
-
-      {!hasAnyData ? (
-        <div className="py-5 sm:py-10 text-center">
-          <p className="text-[13px] sm:text-[14px] font-medium text-[#667085]">
-            {t('dashboard.chartNoData')}
-          </p>
-        </div>
-      ) : (
-        <>
-          {activePoint && (
-            <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[10px] border border-[#F0F2F5] bg-[#FAFBFD] px-3 py-2 text-[12px] tabular-nums">
-              <span className="font-semibold text-[#17191C]">
-                {activePoint.label}
-              </span>
-              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                <span className="text-[#2F80ED] font-semibold">
-                  {t('dashboard.chartRevenue')}: {formatCurrency(activePoint.revenue)}
-                </span>
-                <span className="text-[#EA580C] font-semibold">
-                  {t('dashboard.chartExpenses')}: {formatCurrency(activePoint.expenses)}
-                </span>
-              </div>
-            </div>
-          )}
-
-          <div className="mt-2.5 sm:mt-3 flex gap-2.5">
-            <div className="hidden sm:flex min-w-16 shrink-0 flex-col justify-between whitespace-nowrap pb-7 pt-2 text-right text-[11px] font-medium text-[#667085] tabular-nums">
-              <span>{formatCurrencyCompact(maxVal)}</span>
-              <span>{formatCurrencyCompact(maxVal / 2)}</span>
-              <span>{formatCurrencyCompact(0)}</span>
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <svg
-                viewBox={`0 0 ${width} ${height}`}
-                className="w-full h-[168px] sm:h-[210px] overflow-visible select-none touch-pan-y"
-                role="img"
-                aria-label={t('dashboard.chartTitle')}
-                onMouseLeave={() => setHoveredIdx(null)}
-                onPointerDown={(e) => handlePointerScrub(e.clientX, e.currentTarget)}
-                onPointerMove={(e) => {
-                  if (e.buttons > 0 || e.pointerType === 'mouse') {
-                    handlePointerScrub(e.clientX, e.currentTarget);
-                  }
-                }}
-              >
-                <defs>
-                  <linearGradient id="cuadralo-rev-grad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2F80ED" stopOpacity="0.16" />
-                    <stop offset="100%" stopColor="#2F80ED" stopOpacity="0.01" />
-                  </linearGradient>
-                </defs>
-
-                {[0, 0.5, 1].map((ratio) => {
-                  const y = padTop + plotH * ratio;
-                  return (
-                    <line
-                      key={ratio}
-                      x1={padLeft}
-                      x2={width - padRight}
-                      y1={y}
-                      y2={y}
-                      stroke={ratio === 1 ? '#E7E9ED' : '#F0F2F5'}
-                      strokeDasharray={ratio === 1 ? undefined : '4 4'}
-                      strokeWidth="1"
-                    />
-                  );
-                })}
-
-                <path d={buildAreaPath((p) => p.revenue)} fill="url(#cuadralo-rev-grad)" />
-                <polyline
-                  fill="none"
-                  stroke="#2F80ED"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  points={buildPolyline((p) => p.revenue)}
-                />
-
-                <polyline
-                  fill="none"
-                  stroke="#EA580C"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeDasharray="5 4"
-                  points={buildPolyline((p) => p.expenses)}
-                />
-
-                {activePoint && (
-                  <line
-                    x1={xForIndex(activeIndex)}
-                    x2={xForIndex(activeIndex)}
-                    y1={padTop}
-                    y2={padTop + plotH}
-                    stroke="#D0D5DD"
-                    strokeWidth="1"
-                  />
-                )}
-
-                {activePoint && (
-                  <>
-                    <circle
-                      cx={xForIndex(activeIndex)}
-                      cy={yForValue(activePoint.revenue)}
-                      r="4.5"
-                      fill="#2F80ED"
-                      stroke="#FFFFFF"
-                      strokeWidth="2"
-                    />
-                    <circle
-                      cx={xForIndex(activeIndex)}
-                      cy={yForValue(activePoint.expenses)}
-                      r="4"
-                      fill="#EA580C"
-                      stroke="#FFFFFF"
-                      strokeWidth="2"
-                    />
-                  </>
-                )}
-
-                {points.map((p, idx) =>
-                  p.shortLabel ? (
-                    <text
-                      key={p.key}
-                      x={xForIndex(idx)}
-                      y={height - 6}
-                      textAnchor={
-                        idx === 0
-                          ? 'start'
-                          : idx === points.length - 1
-                            ? 'end'
-                            : 'middle'
-                      }
-                      fontSize="11"
-                      fill="#667085"
-                    >
-                      {p.shortLabel}
-                    </text>
-                  ) : null
-                )}
-
-                {points.map((p, idx) => {
-                  const colW = plotW / Math.max(points.length, 1);
-                  const cx = xForIndex(idx) - colW / 2;
-                  return (
-                    <rect
-                      key={p.key}
-                      x={Math.max(0, cx)}
-                      y={padTop}
-                      width={Math.max(colW, 8)}
-                      height={plotH}
-                      fill="transparent"
-                      className="cursor-pointer"
-                      onMouseEnter={() => setHoveredIdx(idx)}
-                      onClick={() => setHoveredIdx(idx)}
-                    />
-                  );
-                })}
-              </svg>
-            </div>
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
 
 export function HomeScreen() {
   const { t, i18n } = useTranslation();
@@ -466,16 +193,14 @@ export function HomeScreen() {
 
   const chartSeries = useMemo(
     () =>
-      canViewFinancials
-        ? computeRevenueVsExpensesSeries(
-            periodSales,
-            periodExpenses,
-            bounds.current,
-            period,
-            tz
-          )
-        : [],
-    [canViewFinancials, periodSales, periodExpenses, bounds.current, period, tz]
+      computePerformanceChartSeries({
+        sales: periodSales,
+        expenses: periodExpenses,
+        bounds: bounds.current,
+        timezone: tz,
+        now: new Date(nowMinute * 60_000),
+      }),
+    [periodSales, periodExpenses, bounds.current, tz, nowMinute]
   );
 
   const paymentBreakdown = useMemo(
@@ -768,7 +493,7 @@ export function HomeScreen() {
           {/* 3. Business Performance Chart */}
           {canViewFinancials && !isLoading && (
             <div className="order-3">
-              <RevenueExpensesChart points={chartSeries} compact={compact} />
+              <PerformanceChart series={chartSeries} compact={compact} />
             </div>
           )}
 
