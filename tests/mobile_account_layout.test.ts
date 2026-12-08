@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const profile = readFileSync(new URL('../src/screens/ProfileScreen.tsx', import.meta.url), 'utf8');
 const home = readFileSync(new URL('../src/screens/HomeScreen.tsx', import.meta.url), 'utf8');
+const perfBar = readFileSync(new URL('../src/components/dashboard/PerformanceBar.tsx', import.meta.url), 'utf8');
 
 describe('Mobile account and dashboard layout', () => {
   it('shows a compact section list on phones and keeps the desktop sidebar', () => {
@@ -19,9 +20,12 @@ describe('Mobile account and dashboard layout', () => {
   });
 
   it('keeps KPI trends under the amount and never truncates KPI titles', () => {
-    expect(home).toContain('function KpiCard');
-    const kpi = home.slice(home.indexOf('function KpiCard'), home.indexOf('export function HomeScreen'));
-    expect(kpi).not.toContain('truncate');
+    expect(home).toContain('<PerformanceBar');
+    const cell = perfBar.slice(perfBar.indexOf('function MetricCell'), perfBar.indexOf('export function PerformanceBarSkeleton'));
+    expect(cell.length).toBeGreaterThan(0);
+    // The change badge sits in its own row under the amount; titles wrap instead of truncating.
+    expect(cell.indexOf('{value}')).toBeLessThan(cell.indexOf('{delta}'));
+    expect(cell).not.toContain('truncate');
     expect(home).not.toContain('capitalize text-[#667085]');
   });
 });

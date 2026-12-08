@@ -123,11 +123,15 @@ describe('i18n Completeness Across 8 Languages', () => {
 
     expect(homeSource).toContain("t('dashboard.tabAnalytics')");
     expect(homeSource).toContain("t('dashboard.tabAi')");
-    // KPI grid: 2 columns by default, 4 only when the KPI container itself is wide enough.
-    expect(homeSource).toContain('@container');
-    expect(homeSource).toContain('@[18rem]:grid-cols-2');
-    expect(homeSource).toContain('@[46rem]:grid-cols-4');
-    expect(homeSource).toContain('grid-rows-subgrid');
+    // Performance Bar: 2x2 by default, 4 columns only when its own container is wide enough.
+    const perfBarSource = readFileSync(
+      resolve(process.cwd(), 'src/components/dashboard/PerformanceBar.tsx'),
+      'utf8'
+    );
+    expect(homeSource).toContain('<PerformanceBar');
+    expect(perfBarSource).toContain('@container/perf');
+    expect(perfBarSource).toContain('grid grid-cols-2 @[46rem]/perf:grid-cols-4');
+    expect(perfBarSource).toContain('grid-rows-subgrid');
     expect(homeSource).toContain("canViewFinancials ? 'grid-cols-3' : 'grid-cols-2'");
     expect(homeSource).toContain('order-4 lg:order-5');
     expect(homeSource).toContain('order-5 lg:order-4');

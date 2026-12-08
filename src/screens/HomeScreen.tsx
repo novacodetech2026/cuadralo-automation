@@ -1,5 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeAccountLanguage } from '../i18n';
 import {
@@ -15,12 +14,8 @@ import {
   Package,
   PackagePlus,
   Receipt,
-  Scale,
   ShoppingBag,
   Sparkles,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
 } from 'lucide-react';
 import {
   AIInsightCard,
@@ -47,13 +42,16 @@ import {
   buildRecentActivityFeed,
   computePaymentMethodBreakdown,
   computeRevenueVsExpensesSeries,
+  computePerformanceMetrics,
   computeTopProducts,
-  computeTrendPercentage,
   filterExpensesByDateKeyBounds,
+  filterPreviousExpensesForComparison,
+  filterPreviousSalesForComparison,
   filterSalesByDateKeyBounds,
-  getDashboardPeriodBounds,
+  getPerformanceComparisonWindow,
   type RevenueExpensesPoint,
 } from '../utils/reports';
+import { PerformanceBar, PerformanceBarSkeleton } from '../components/dashboard/PerformanceBar';
 
 const PAYMENT_COLOR: Record<string, string> = {
   Efectivo: '#2F80ED',
@@ -334,84 +332,6 @@ function RevenueExpensesChart({
   );
 }
 
-interface KpiCardProps {
-  title: string;
-  icon: ReactNode;
-  iconClassName: string;
-  value: string;
-  valueClassName?: string;
-  footer: string;
-  trend?: number | null;
-  trendTone?: 'good' | 'bad' | 'warn';
-  showTrendIcon?: boolean;
-  compact?: boolean;
-  /** Longest value in the KPI row, so every amount gets the same font size. */
-  fitLength?: number;
-}
-
-/**
- * Dashboard KPI tile. The trend percentage sits under the amount (never beside
- * the title) so long titles such as "Balance operativo" / "Betriebsergebnis"
- * always read in full. Uses subgrid rows so amounts align across a row.
- */
-function KpiCard({
-  title,
-  icon,
-  iconClassName,
-  value,
-  valueClassName = 'text-[#17191C]',
-  footer,
-  trend = null,
-  trendTone = 'good',
-  showTrendIcon = false,
-  compact = false,
-  fitLength,
-}: KpiCardProps) {
-  const hasTrend = typeof trend === 'number' && Number.isFinite(trend);
-  const toneClass =
-    trendTone === 'good' ? 'text-[#16A36A]' : trendTone === 'warn' ? 'text-[#EA580C]' : 'text-[#E5484D]';
-  return (
-    <div
-      className={`@container row-span-3 grid min-w-0 grid-rows-subgrid gap-y-1.5 rounded-[14px] border border-[#E7E9ED] bg-white sm:rounded-[16px] ${
-        compact ? 'p-3 sm:p-3.5' : 'p-3 sm:p-4'
-      }`}
-    >
-      <div className="flex min-w-0 items-start gap-1.5">
-        <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] ${iconClassName}`}>
-          {icon}
-        </span>
-        <span className="min-w-0 text-[11px] font-semibold uppercase leading-[1.35] tracking-[0.03em] text-[#667085] [overflow-wrap:anywhere] [hyphens:auto] sm:text-[12px]">
-          {title}
-        </span>
-      </div>
-      <p
-        className={`min-w-0 self-end whitespace-nowrap font-bold leading-[1.15] tracking-[-0.02em] tabular-nums [--kpi-max:19px] sm:[--kpi-max:22px] ${valueClassName}`}
-        style={{
-          // Shrinks long amounts to the card's own width (cqi) so they stay on one line.
-          fontSize: `clamp(12px, calc(100cqi / ${Math.max(fitLength ?? value.length, 6) * 0.62}), var(--kpi-max))`,
-        }}
-      >
-        {value}
-      </p>
-      <p className="min-w-0 text-[11px] leading-snug text-[#667085] tabular-nums sm:text-[12px]">
-        {hasTrend && (
-          <span className={`mr-1 inline-flex items-center gap-0.5 whitespace-nowrap font-semibold ${toneClass}`}>
-            {showTrendIcon &&
-              (trend >= 0 ? (
-                <TrendingUp className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <TrendingDown className="h-3 w-3" aria-hidden="true" />
-              ))}
-            {trend >= 0 ? '+' : ''}
-            {trend}%
-          </span>
-        )}
-        <span className="break-words">{footer}</span>
-      </p>
-    </div>
-  );
-}
-
 export function HomeScreen() {
   const { t, i18n } = useTranslation();
   const {
@@ -457,7 +377,15 @@ export function HomeScreen() {
 
   const compact = displayPreferences.compactMode;
   const tz = currentBusiness?.timezone;
-  const todayKey = getDateKeyInTimezone(new Date(), tz);
+  // Minute clock: keeps "today" correct past midnight and the same-time-of-day
+  // comparison current while the dashboard stays open.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const nowMinute = Math.floor(nowMs / 60_000);
+  const todayKey = getDateKeyInTimezone(new Date(nowMs), tz);
 
   const [period, setPeriod] = useState<DashboardPeriod>('hoy');
   const [customRange, setCustomRange] = useState<CustomDateRange>(() => ({
@@ -493,10 +421,11 @@ export function HomeScreen() {
     return () => window.removeEventListener('resize', measureChatHeight);
   }, [homeMobileTab, viewportHeight, isKeyboardOpen]);
 
-  const bounds = useMemo(
-    () => getDashboardPeriodBounds(period, customRange, new Date(), tz),
-    [period, customRange, tz]
+  const comparisonWindow = useMemo(
+    () => getPerformanceComparisonWindow(period, customRange, new Date(nowMinute * 60_000), tz),
+    [period, customRange, tz, nowMinute]
   );
+  const bounds = comparisonWindow;
 
   const periodSales = useMemo(
     () =>
@@ -505,8 +434,8 @@ export function HomeScreen() {
   );
   const previousSales = useMemo(
     () =>
-      canViewFinancials ? filterSalesByDateKeyBounds(sales, bounds.previous, tz) : [],
-    [canViewFinancials, sales, bounds.previous, tz]
+      canViewFinancials ? filterPreviousSalesForComparison(sales, comparisonWindow, tz) : [],
+    [canViewFinancials, sales, comparisonWindow, tz]
   );
 
   const periodExpenses = useMemo(
@@ -519,31 +448,21 @@ export function HomeScreen() {
   const previousExpenses = useMemo(
     () =>
       canViewFinancials
-        ? filterExpensesByDateKeyBounds(expenses, bounds.previous, tz)
+        ? filterPreviousExpensesForComparison(expenses, comparisonWindow, tz)
         : [],
-    [canViewFinancials, expenses, bounds.previous, tz]
+    [canViewFinancials, expenses, comparisonWindow, tz]
   );
 
-  const metrics = useMemo(() => {
-    const currentRevenue = periodSales.reduce((acc, s) => acc + s.total, 0);
-    const prevRevenue = previousSales.reduce((acc, s) => acc + s.total, 0);
-    const currentExpensesTotal = periodExpenses.reduce((acc, e) => acc + e.amount, 0);
-    const prevExpensesTotal = previousExpenses.reduce((acc, e) => acc + e.amount, 0);
-    const salesCount = periodSales.length;
-    const avgTicket = salesCount > 0 ? currentRevenue / salesCount : 0;
-    const operatingBalance = currentRevenue - currentExpensesTotal;
-
-    return {
-      currentRevenue,
-      revenueTrend: computeTrendPercentage(currentRevenue, prevRevenue),
-      salesCount,
-      avgTicket,
-      currentExpensesTotal,
-      expensesCount: periodExpenses.length,
-      expensesTrend: computeTrendPercentage(currentExpensesTotal, prevExpensesTotal),
-      operatingBalance,
-    };
-  }, [periodSales, previousSales, periodExpenses, previousExpenses]);
+  const metrics = useMemo(
+    () =>
+      computePerformanceMetrics({
+        currentSales: periodSales,
+        previousSales,
+        currentExpenses: periodExpenses,
+        previousExpenses,
+      }),
+    [periodSales, previousSales, periodExpenses, previousExpenses]
+  );
 
   const chartSeries = useMemo(
     () =>
@@ -596,11 +515,6 @@ export function HomeScreen() {
   const greetingTitle = businessName
     ? `${greetingPrefix}, ${businessName}`
     : greetingPrefix;
-  const kpiFitLength = Math.max(
-    formatCurrency(metrics.currentRevenue).length,
-    formatCurrency(metrics.currentExpensesTotal).length,
-    formatCurrency(metrics.operatingBalance).length
-  );
   const activeLanguage = normalizeAccountLanguage(
     i18n.resolvedLanguage ?? i18n.language,
     userLanguage
@@ -781,63 +695,18 @@ export function HomeScreen() {
         >
           {/* 1. Financial KPIs: strict 2x2 on mobile/tablet/1024px, 1x4 on desktop xl */}
           {isLoading ? (
-            <LoadingState variant="card" />
+            canViewFinancials ? (
+              <PerformanceBarSkeleton label={t('reports.title')} />
+            ) : (
+              <LoadingState variant="card" />
+            )
           ) : canViewFinancials ? (
-            <section aria-label={t('reports.title')} className="order-1 @container">
-              {/* Columns follow the space actually available to the KPI block (not the
-                  viewport), so titles never get squeezed next to the AI panel. Cards
-                  share subgrid rows: title, amount and footer line up across a row. */}
-              <div className="grid grid-cols-1 gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-3 @[18rem]:grid-cols-2 @[46rem]:grid-cols-4">
-                <KpiCard
-                  compact={compact}
-                  fitLength={kpiFitLength}
-                  title={t('dashboard.kpiRevenue')}
-                  icon={<Wallet className="h-3 w-3" aria-hidden="true" />}
-                  iconClassName="bg-[#EAF3FF] text-[#2F80ED]"
-                  value={formatCurrency(metrics.currentRevenue)}
-                  trend={metrics.revenueTrend}
-                  trendTone={metrics.revenueTrend !== null && metrics.revenueTrend >= 0 ? 'good' : 'bad'}
-                  showTrendIcon
-                  footer={
-                    metrics.revenueTrend !== null
-                      ? t('dashboard.vsPriorPeriod')
-                      : t('dashboard.noPriorComparison')
-                  }
-                />
-                <KpiCard
-                  compact={compact}
-                  fitLength={kpiFitLength}
-                  title={t('dashboard.kpiSales')}
-                  icon={<ShoppingBag className="h-3 w-3" aria-hidden="true" />}
-                  iconClassName="bg-[#F2F4F7] text-[#526075]"
-                  value={String(metrics.salesCount)}
-                  footer={t('dashboard.kpiAverageTicket', {
-                    amount: formatCurrencyCompact(metrics.avgTicket),
-                  })}
-                />
-                <KpiCard
-                  compact={compact}
-                  fitLength={kpiFitLength}
-                  title={t('dashboard.kpiExpenses')}
-                  icon={<Receipt className="h-3 w-3" aria-hidden="true" />}
-                  iconClassName="bg-[#FFF4ED] text-[#EA580C]"
-                  value={formatCurrency(metrics.currentExpensesTotal)}
-                  trend={metrics.expensesTrend}
-                  trendTone={metrics.expensesTrend !== null && metrics.expensesTrend <= 0 ? 'good' : 'warn'}
-                  footer={t('dashboard.kpiExpensesCount', { count: metrics.expensesCount })}
-                />
-                <KpiCard
-                  compact={compact}
-                  fitLength={kpiFitLength}
-                  title={t('dashboard.kpiOperatingBalance')}
-                  icon={<Scale className="h-3 w-3" aria-hidden="true" />}
-                  iconClassName="bg-[#EAF8F1] text-[#16A36A]"
-                  value={formatCurrency(metrics.operatingBalance)}
-                  valueClassName={metrics.operatingBalance >= 0 ? 'text-[#17191C]' : 'text-[#E5484D]'}
-                  footer={t('dashboard.kpiOperatingBalanceHint')}
-                />
-              </div>
-            </section>
+            <PerformanceBar
+              ariaLabel={t('reports.title')}
+              metrics={metrics}
+              window={comparisonWindow}
+              period={period}
+            />
           ) : (
             <section
               aria-label={t('dashboard.restrictedTitle')}

@@ -277,6 +277,170 @@ export function computeTrendPercentage(
   return Math.round(((currentValue - previousValue) / previousValue) * 100);
 }
 
+/**
+ * Relative change as a fraction (0.125 = +12.5%), unrounded so the UI decides
+ * the precision. `null` when there is no comparable base (previous <= 0).
+ */
+export function computeChangeRatio(currentValue: number, previousValue: number): number | null {
+  if (!Number.isFinite(previousValue) || !Number.isFinite(currentValue)) return null;
+  if (previousValue <= 0) return null;
+  return (currentValue - previousValue) / previousValue;
+}
+
+/** Minutes elapsed since local midnight in the business timezone (0–1439). */
+export function getMinutesOfDayInTimezone(date: Date, timezone?: string): number {
+  const tz = timezone || getFormattingConfig().timezone;
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(date);
+    const h = Number(parts.find((p) => p.type === 'hour')?.value);
+    const m = Number(parts.find((p) => p.type === 'minute')?.value);
+    if (Number.isFinite(h) && Number.isFinite(m)) return (h % 24) * 60 + m;
+  } catch {
+    /* fall through to the device clock */
+  }
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+export interface PerformanceComparisonWindow {
+  current: DateKeyBounds;
+  previous: DateKeyBounds;
+  /**
+   * When the current period ends today it is still in progress, so the last day
+   * of the previous period is only counted up to the same time of day. `null`
+   * means whole days are compared (periods that already ended).
+   */
+  cutoffMinutes: number | null;
+  spanDays: number;
+}
+
+export function getPerformanceComparisonWindow(
+  period: DashboardPeriod,
+  customRange: CustomDateRange | undefined,
+  reference = new Date(),
+  timezone?: string
+): PerformanceComparisonWindow {
+  const tz = timezone || getFormattingConfig().timezone;
+  const { current, previous } = getDashboardPeriodBounds(period, customRange, reference, tz);
+  const todayKey = getDateKeyInTimezone(reference, tz);
+  const spanDays = enumerateDateKeys(current.startKey, current.endKey).length || 1;
+  return {
+    current,
+    previous,
+    cutoffMinutes: current.endKey >= todayKey ? getMinutesOfDayInTimezone(reference, tz) : null,
+    spanDays,
+  };
+}
+
+function isBeforeCutoff(
+  timestamp: string,
+  dayKey: string,
+  cutoffMinutes: number,
+  tz: string
+): boolean {
+  const d = new Date(timestamp);
+  if (Number.isNaN(d.getTime())) return true;
+  // Records entered on another day (back-dated expenses) carry no usable time.
+  if (getDateKeyInTimezone(d, tz) !== dayKey) return true;
+  return getMinutesOfDayInTimezone(d, tz) <= cutoffMinutes;
+}
+
+/** Active sales of the previous window, cut at the same time of day when needed. */
+export function filterPreviousSalesForComparison(
+  sales: Sale[],
+  window: PerformanceComparisonWindow,
+  timezone?: string
+): Sale[] {
+  const tz = timezone || getFormattingConfig().timezone;
+  const inRange = filterSalesByDateKeyBounds(sales, window.previous, tz);
+  if (window.cutoffMinutes === null) return inRange;
+  const lastDay = window.previous.endKey;
+  const cutoff = window.cutoffMinutes;
+  return inRange.filter(
+    (s) =>
+      getDateKeyInTimezone(new Date(s.createdAt), tz) !== lastDay ||
+      isBeforeCutoff(s.createdAt, lastDay, cutoff, tz)
+  );
+}
+
+export function filterPreviousExpensesForComparison(
+  expenses: Expense[],
+  window: PerformanceComparisonWindow,
+  timezone?: string
+): Expense[] {
+  const tz = timezone || getFormattingConfig().timezone;
+  const inRange = filterExpensesByDateKeyBounds(expenses, window.previous, tz);
+  if (window.cutoffMinutes === null) return inRange;
+  const lastDay = window.previous.endKey;
+  const cutoff = window.cutoffMinutes;
+  return inRange.filter(
+    (e) => e.date !== lastDay || isBeforeCutoff(e.createdAt, lastDay, cutoff, tz)
+  );
+}
+
+export interface PerformanceMetrics {
+  /** Total collected from active sales (discounts applied, taxes included). */
+  revenue: number;
+  previousRevenue: number;
+  revenueChange: number | null;
+  salesCount: number;
+  previousSalesCount: number;
+  salesCountChange: number | null;
+  averageTicket: number | null;
+  expenses: number;
+  previousExpenses: number;
+  expensesChange: number | null;
+  expensesCount: number;
+  taxCollected: number;
+  /** Revenue without collected taxes (taxes are owed, not earned). */
+  netRevenue: number;
+  /** netRevenue − expenses. Same definition as Reportes. */
+  operatingBalance: number;
+  /** operatingBalance / netRevenue; null without net revenue. */
+  operatingMargin: number | null;
+}
+
+const sumMoney = (values: number[]) =>
+  roundMoney(values.reduce((acc, v) => acc + (Number.isFinite(v) ? v : 0), 0));
+
+export function computePerformanceMetrics(input: {
+  currentSales: Sale[];
+  previousSales: Sale[];
+  currentExpenses: Expense[];
+  previousExpenses: Expense[];
+}): PerformanceMetrics {
+  const current = input.currentSales.filter(isActiveSale);
+  const previous = input.previousSales.filter(isActiveSale);
+  const revenue = sumMoney(current.map((s) => s.total));
+  const previousRevenue = sumMoney(previous.map((s) => s.total));
+  const taxCollected = sumMoney(current.map((s) => s.taxAmount ?? 0));
+  const expenses = sumMoney(input.currentExpenses.map((e) => e.amount));
+  const previousExpenses = sumMoney(input.previousExpenses.map((e) => e.amount));
+  const netRevenue = roundMoney(revenue - taxCollected);
+  const operatingBalance = roundMoney(netRevenue - expenses);
+  return {
+    revenue,
+    previousRevenue,
+    revenueChange: computeChangeRatio(revenue, previousRevenue),
+    salesCount: current.length,
+    previousSalesCount: previous.length,
+    salesCountChange: computeChangeRatio(current.length, previous.length),
+    averageTicket: current.length > 0 ? roundMoney(revenue / current.length) : null,
+    expenses,
+    previousExpenses,
+    expensesChange: computeChangeRatio(expenses, previousExpenses),
+    expensesCount: input.currentExpenses.length,
+    taxCollected,
+    netRevenue,
+    operatingBalance,
+    operatingMargin: netRevenue > 0 ? operatingBalance / netRevenue : null,
+  };
+}
+
 export function computePeriodFinancialSummary(
   sales: Sale[],
   expenses: Expense[],
