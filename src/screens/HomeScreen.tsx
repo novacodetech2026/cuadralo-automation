@@ -2,16 +2,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeAccountLanguage } from '../i18n';
 import {
-  Activity,
   ArrowRight,
   BarChart3,
   Bell,
   Check,
   ChevronDown,
   ChevronUp,
-  CreditCard,
   Lock,
-  Package,
   PackagePlus,
   Receipt,
   ShoppingBag,
@@ -31,7 +28,6 @@ import type { CustomDateRange, DashboardPeriod } from '../types/cuadralo';
 import {
   formatBusinessDate,
   formatCountLabel,
-  formatCurrency,
   formatCurrencyCompact,
   formatRelativeDateTime,
   getDateKeyInTimezone,
@@ -104,15 +100,41 @@ export function HomeScreen() {
 
   const compact = displayPreferences.compactMode;
   const tz = currentBusiness?.timezone;
-  // Minute clock: keeps "today" correct past midnight and the same-time-of-day
-  // comparison current while the dashboard stays open.
+
+  // Live minute-aligned clock: updates greeting ("Buenos días" / "Buenas tardes" /
+  // "Buenas noches"), business date, and same-time-of-day comparison automatically
+  // at exact minute boundaries and immediately when returning to an open tab.
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
-    return () => window.clearInterval(id);
+    let intervalId: number | undefined;
+    const syncNow = () => setNowMs(Date.now());
+    const msUntilNextMinute = 60_000 - (Date.now() % 60_000) + 50;
+
+    const timeoutId = window.setTimeout(() => {
+      syncNow();
+      intervalId = window.setInterval(syncNow, 60_000);
+    }, msUntilNextMinute);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncNow();
+      }
+    };
+
+    window.addEventListener('focus', syncNow);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncNow);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
+
+  const nowDate = useMemo(() => new Date(nowMs), [nowMs]);
   const nowMinute = Math.floor(nowMs / 60_000);
-  const todayKey = getDateKeyInTimezone(new Date(nowMs), tz);
+  const todayKey = getDateKeyInTimezone(nowDate, tz);
 
   const [period, setPeriod] = useState<DashboardPeriod>('hoy');
   const [customRange, setCustomRange] = useState<CustomDateRange>(() => ({
@@ -236,15 +258,12 @@ export function HomeScreen() {
   );
 
   const businessName = currentBusiness?.name;
-  const greetingPrefix = getTimeGreeting(new Date(), tz);
-  const greetingTitle = businessName
-    ? `${greetingPrefix}, ${businessName}`
-    : greetingPrefix;
   const activeLanguage = normalizeAccountLanguage(
     i18n.resolvedLanguage ?? i18n.language,
     userLanguage
   );
-  const formattedDate = formatBusinessDate(new Date(), tz, activeLanguage);
+  const greetingPrefix = getTimeGreeting(nowDate, tz);
+  const formattedDate = formatBusinessDate(nowDate, tz, activeLanguage);
 
   const periodTabs: Array<{ id: DashboardPeriod; label: string }> = [
     { id: 'hoy', label: t('dashboard.periodToday') },
@@ -263,16 +282,16 @@ export function HomeScreen() {
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 md:px-8">
       {/* Mobile & Tablet Top Segmented Navigation (hidden on Desktop >= 1024px) */}
-      <div className="sticky top-0 z-20 -mx-4 bg-app-bg/95 px-4 pt-2 pb-2 backdrop-blur-md sm:-mx-5 sm:px-5 md:-mx-8 md:px-8 md:pt-4 md:pb-3 lg:hidden">
+      <div className="sticky top-0 z-20 -mx-4 bg-app-bg/95 px-4 pt-2 pb-2.5 backdrop-blur-md sm:-mx-5 sm:px-5 md:-mx-8 md:px-8 md:pt-4 md:pb-3 lg:hidden">
         <div
           role="tablist"
           aria-label={t('nav.home')}
-          className="relative grid grid-cols-2 rounded-[12px] border border-[#E7E9ED] bg-white p-1"
+          className="relative grid grid-cols-2 rounded-[12px] border border-[#E7E9ED] bg-[#F2F4F7] p-1"
         >
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-[9px] bg-[#2F80ED] transition-transform duration-200 ease-out ${
-              isAiMobile ? 'translate-x-[calc(100%+2px)]' : 'translate-x-0'
+            className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-[9px] bg-white shadow-xs transition-transform duration-200 ease-out ${
+              isAiMobile ? 'translate-x-full' : 'translate-x-0'
             }`}
           />
           <button
@@ -282,8 +301,8 @@ export function HomeScreen() {
             onClick={() => setHomeMobileTab('analytics')}
             className={`relative z-10 flex min-h-[40px] items-center justify-center gap-1.5 rounded-[9px] px-3 text-[13.5px] font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
               isAnalyticsMobile
-                ? 'text-white'
-                : 'text-[#526075] hover:text-[#17191C]'
+                ? 'text-[#2F80ED]'
+                : 'text-[#667085] hover:text-[#17191C]'
             }`}
           >
             <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -296,7 +315,9 @@ export function HomeScreen() {
             aria-selected={isAiMobile}
             onClick={() => setHomeMobileTab('ai')}
             className={`relative z-10 flex min-h-[40px] items-center justify-center gap-1.5 rounded-[9px] px-3 text-[13.5px] font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
-              isAiMobile ? 'text-white' : 'text-[#526075] hover:text-[#17191C]'
+              isAiMobile
+                ? 'text-[#2F80ED]'
+                : 'text-[#667085] hover:text-[#17191C]'
             }`}
           >
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -309,14 +330,14 @@ export function HomeScreen() {
       <header
         className={`${
           isAiMobile ? 'hidden lg:flex' : 'flex'
-        } flex-col gap-2.5 pt-1 pb-3 sm:gap-4 sm:pt-4 sm:pb-5 lg:pt-8 lg:pb-6`}
+        } flex-col gap-3.5 pt-2 pb-4 sm:gap-4 sm:pt-5 sm:pb-5 lg:pt-8 lg:pb-6`}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-[19px] min-[375px]:text-[21px] sm:text-[26px] lg:text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#17191C] text-balance">
-              {greetingTitle}
+            <h1 className="text-[22px] sm:text-[26px] lg:text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#17191C]">
+              {businessName ? `${greetingPrefix}, ${businessName}` : greetingPrefix}
             </h1>
-            <p className="mt-0.5 text-[12px] sm:text-[13.5px] text-[#667085]">
+            <p className="mt-1 text-[13px] sm:text-[14px] text-[#667085]">
               {formattedDate}
             </p>
           </div>
@@ -331,11 +352,11 @@ export function HomeScreen() {
                   })})`
                 : t('dashboard.notificationsLabel')
             }
-            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-[#E7E9ED] bg-white text-[#17191C] hover:border-[#D0D5DD] hover:bg-[#F9FAFB] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+            className="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-[12px] border border-[#E7E9ED] bg-white text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/30"
           >
             <Bell className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden="true" />
             {unreadNotificationsCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#2F80ED] px-1 text-[10px] font-semibold leading-none text-white tabular-nums">
+              <span className="absolute -right-1 -top-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#2F80ED] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-[#F8FAFC] tabular-nums">
                 {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
               </span>
             )}
@@ -348,7 +369,7 @@ export function HomeScreen() {
             <div
               role="tablist"
               aria-label={t('reports.title')}
-              className="flex w-full overflow-x-auto rounded-[11px] border border-[#E7E9ED] bg-white p-1 sm:inline-flex sm:w-auto"
+              className="flex w-full overflow-x-auto rounded-[12px] border border-[#E7E9ED] bg-white p-1 sm:inline-flex sm:w-auto"
             >
               {periodTabs.map((tab) => {
                 const active = period === tab.id;
@@ -359,10 +380,10 @@ export function HomeScreen() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setPeriod(tab.id)}
-                    className={`flex-1 sm:flex-initial whitespace-nowrap shrink-0 rounded-[8px] px-2.5 py-1.5 text-[12px] sm:px-3.5 sm:text-[13px] font-medium transition-colors cursor-pointer ${
+                    className={`flex-1 sm:flex-initial whitespace-nowrap shrink-0 rounded-[9px] px-3 py-1.5 text-[12.5px] sm:px-3.5 sm:text-[13px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/30 ${
                       active
-                        ? 'bg-[#2F80ED] text-white'
-                        : 'text-[#526075] hover:bg-[#F7F8FA] hover:text-[#17191C]'
+                        ? 'bg-[#2F80ED] font-semibold text-white'
+                        : 'font-medium text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C]'
                     }`}
                   >
                     {tab.label}
@@ -372,8 +393,8 @@ export function HomeScreen() {
             </div>
 
             {period === 'custom' && (
-              <div className="grid grid-cols-2 gap-2 text-[12.5px] sm:flex sm:flex-wrap sm:items-center sm:text-[13px]">
-                <label className="flex flex-col gap-1 text-[#526075] sm:flex-row sm:items-center sm:gap-1.5">
+              <div className="grid grid-cols-2 gap-2.5 text-[12.5px] sm:flex sm:flex-wrap sm:items-center sm:text-[13px]">
+                <label className="flex flex-col gap-1 text-[#667085] sm:flex-row sm:items-center sm:gap-2">
                   <span className="font-medium">{t('dashboard.fromDate')}</span>
                   <input
                     type="date"
@@ -385,10 +406,10 @@ export function HomeScreen() {
                         startDate: e.target.value,
                       }))
                     }
-                    className="w-full min-h-[38px] rounded-[9px] border border-[#E7E9ED] bg-white px-2.5 py-1.5 text-[12.5px] sm:text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                    className="w-full min-h-[38px] rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 py-1.5 text-[12.5px] sm:text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-[#526075] sm:flex-row sm:items-center sm:gap-1.5">
+                <label className="flex flex-col gap-1 text-[#667085] sm:flex-row sm:items-center sm:gap-2">
                   <span className="font-medium">{t('dashboard.toDate')}</span>
                   <input
                     type="date"
@@ -401,7 +422,7 @@ export function HomeScreen() {
                         endDate: e.target.value,
                       }))
                     }
-                    className="w-full min-h-[38px] rounded-[9px] border border-[#E7E9ED] bg-white px-2.5 py-1.5 text-[12.5px] sm:text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                    className="w-full min-h-[38px] rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 py-1.5 text-[12.5px] sm:text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
                   />
                 </label>
               </div>
@@ -411,12 +432,12 @@ export function HomeScreen() {
       </header>
 
       {/* Main Layout: Analytics Column + Cuadralo AI Column */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.82fr)] xl:grid-cols-[minmax(0,1.2fr)_minmax(480px,1fr)] lg:items-start lg:gap-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.82fr)] xl:grid-cols-[minmax(0,1.2fr)_minmax(480px,1fr)] lg:items-start lg:gap-6">
         {/* Analytics Content */}
         <div
           className={`${
             isAiMobile ? 'hidden lg:flex' : 'flex'
-          } min-w-0 flex-col gap-3 sm:gap-5 lg:gap-6`}
+          } min-w-0 flex-col gap-4 sm:gap-5 lg:gap-6`}
         >
           {/* 1. Financial KPIs: strict 2x2 on mobile/tablet/1024px, 1x4 on desktop xl */}
           {isLoading ? (
@@ -455,13 +476,13 @@ export function HomeScreen() {
           <section aria-labelledby="quick-actions-heading" className="order-2 @container">
             <h2
               id="quick-actions-heading"
-              className="mb-2 text-[11.5px] sm:text-[12px] font-semibold uppercase tracking-[0.05em] text-[#667085]"
+              className="mb-2.5 text-[13px] font-semibold text-[#667085]"
             >
               {t('dashboard.quickActionsTitle')}
             </h2>
 
             <div
-              className={`grid gap-2 sm:gap-3 ${
+              className={`grid gap-2.5 sm:gap-3 ${
                 canViewFinancials ? 'grid-cols-3' : 'grid-cols-2'
               }`}
             >
@@ -469,21 +490,21 @@ export function HomeScreen() {
                 mobileTile
                 label={t('dashboard.quickNewSale')}
                 priority="primary"
-                icon={<ShoppingBag className="h-[18px] w-[18px]" />}
+                icon={<ShoppingBag className="h-[17px] w-[17px]" />}
                 trailing={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 onClick={() => navigateTo('ventas')}
               />
               <QuickAction
                 mobileTile
                 label={t('dashboard.quickAddProduct')}
-                icon={<PackagePlus className="h-[18px] w-[18px]" />}
+                icon={<PackagePlus className="h-[17px] w-[17px]" />}
                 onClick={() => navigateTo('agregar-producto')}
               />
               {canViewFinancials && (
                 <QuickAction
                   mobileTile
                   label={t('dashboard.quickAddExpense')}
-                  icon={<Receipt className="h-[18px] w-[18px]" />}
+                  icon={<Receipt className="h-[17px] w-[17px]" />}
                   onClick={() => navigateTo('registrar-gasto')}
                 />
               )}
@@ -501,13 +522,13 @@ export function HomeScreen() {
           <section
             aria-labelledby="inventory-summary-heading"
             className={`order-4 lg:order-5 rounded-[16px] border border-[#E7E9ED] bg-white ${
-              compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5'
+              compact ? 'p-4' : 'p-4 sm:p-5'
             }`}
           >
             <div className="flex items-center justify-between gap-2.5">
               <h2
                 id="inventory-summary-heading"
-                className="text-[15px] sm:text-[16px] font-semibold tracking-[-0.01em] text-[#17191C]"
+                className="text-[15px] sm:text-[16px] font-semibold text-[#17191C]"
               >
                 {t('dashboard.inventorySummaryTitle')}
               </h2>
@@ -518,44 +539,43 @@ export function HomeScreen() {
                     ? openAttentionInventory
                     : () => navigateTo('inventario')
                 }
-                className="min-h-[36px] px-3 text-[12.5px] sm:text-[13px] whitespace-nowrap shrink-0"
+                className="min-h-[34px] px-3 text-[12.5px] sm:text-[13px] whitespace-nowrap shrink-0"
               >
                 {t('dashboard.goToInventory')}
               </SecondaryButton>
             </div>
 
-            {/* 3 compact inventory indicators */}
-            <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3 tabular-nums">
-              <div className="rounded-[11px] border border-[#F0F2F5] bg-[#FAFBFD] px-2.5 py-2 sm:px-3 sm:py-2.5">
-                <p className="break-words text-[11px] font-medium text-[#667085]">
+            <div className="mt-3.5 grid grid-cols-3 gap-2.5 tabular-nums">
+              <div className="rounded-[12px] border border-[#E7E9ED] bg-[#F8FAFC] px-3 py-2.5 sm:px-3.5 sm:py-3">
+                <p className="break-words text-[11.5px] font-medium text-[#667085]">
                   {t('dashboard.inventoryTotal')}
                 </p>
-                <p className="mt-0.5 text-[16px] sm:text-[18px] font-bold text-[#17191C]">
+                <p className="mt-0.5 text-[17px] sm:text-[19px] font-semibold text-[#17191C]">
                   {products.length}
                 </p>
               </div>
-              <div className="rounded-[11px] border border-[#F0F2F5] bg-[#FAFBFD] px-2.5 py-2 sm:px-3 sm:py-2.5">
-                <p className="break-words text-[11px] font-medium text-[#667085]">
+              <div className="rounded-[12px] border border-[#E7E9ED] bg-[#F8FAFC] px-3 py-2.5 sm:px-3.5 sm:py-3">
+                <p className="break-words text-[11.5px] font-medium text-[#667085]">
                   {t('dashboard.inventoryLow')}
                 </p>
-                <p className="mt-0.5 text-[16px] sm:text-[18px] font-bold text-[#B45309]">
+                <p className="mt-0.5 text-[17px] sm:text-[19px] font-semibold text-[#B45309]">
                   {lowStockCount}
                 </p>
               </div>
-              <div className="rounded-[11px] border border-[#F0F2F5] bg-[#FAFBFD] px-2.5 py-2 sm:px-3 sm:py-2.5">
-                <p className="break-words text-[11px] font-medium text-[#667085]">
+              <div className="rounded-[12px] border border-[#E7E9ED] bg-[#F8FAFC] px-3 py-2.5 sm:px-3.5 sm:py-3">
+                <p className="break-words text-[11.5px] font-medium text-[#667085]">
                   {t('dashboard.inventoryOut')}
                 </p>
-                <p className="mt-0.5 text-[16px] sm:text-[18px] font-bold text-[#E5484D]">
+                <p className="mt-0.5 text-[17px] sm:text-[19px] font-semibold text-[#E5484D]">
                   {outOfStockCount}
                 </p>
               </div>
             </div>
 
             {attentionProducts.length === 0 ? (
-              <div className="mt-3 flex items-center gap-2 border-t border-[#F0F2F5] pt-3 text-[13px] text-[#17191C]">
+              <div className="mt-3.5 flex items-center gap-2 border-t border-[#E7E9ED] pt-3 text-[13px] text-[#17191C]">
                 <span
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#16A36A]/12 text-[#16A36A]"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ECFDF3] text-[#16A36A]"
                   aria-hidden="true"
                 >
                   <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
@@ -564,7 +584,7 @@ export function HomeScreen() {
               </div>
             ) : (
               <>
-                <div className="mt-3 divide-y divide-[#F0F2F5] rounded-[12px] border border-[#E7E9ED]">
+                <div className="mt-3.5 divide-y divide-[#E7E9ED] border-t border-[#E7E9ED]">
                   {attentionProducts.slice(0, 6).map((product, idx) => {
                     const isOut = product.stock <= 0;
                     const hiddenOnMobile = !showAllAttention && idx >= 3;
@@ -582,9 +602,9 @@ export function HomeScreen() {
                         }}
                         className={`${
                           hiddenOnMobile ? 'hidden md:flex' : 'flex'
-                        } items-center justify-between gap-3 px-3.5 sm:px-4 ${
+                        } -mx-2 items-center justify-between gap-3 rounded-[10px] px-2 ${
                           compact ? 'py-2' : 'py-2.5 sm:py-3'
-                        } hover:bg-[#FAFBFD] transition-colors cursor-pointer`}
+                        } hover:bg-[#F7F8FA] transition-colors cursor-pointer`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                           <ProductImage
@@ -642,36 +662,28 @@ export function HomeScreen() {
 
           {/* 5 (mobile) / 4 (desktop): Complementary Cards (Top Products & Payment Methods) */}
           {canViewFinancials && !isLoading && (
-            <div className="order-5 lg:order-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
+            <div className="order-5 lg:order-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5">
               {/* Top Products (first on mobile, second on md+ tablet/desktop) */}
               <section
                 aria-label={t('dashboard.topProductsTitle')}
                 className={`order-1 md:order-2 rounded-[16px] border border-[#E7E9ED] bg-white ${
-                  compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5'
+                  compact ? 'p-4' : 'p-4 sm:p-5'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="text-[15px] font-semibold text-[#17191C]">
-                      {t('dashboard.topProductsTitle')}
-                    </h2>
-                    <p className="mt-0.5 text-[12px] text-[#667085]">
-                      {t('dashboard.topProductsSubtitle')}
-                    </p>
-                  </div>
-                  <Package
-                    className="h-4 w-4 shrink-0 text-[#667085]"
-                    aria-hidden="true"
-                  />
-                </div>
+                <h2 className="text-[15px] font-semibold text-[#17191C]">
+                  {t('dashboard.topProductsTitle')}
+                </h2>
+                <p className="mt-0.5 text-[12px] text-[#667085]">
+                  {t('dashboard.topProductsSubtitle')}
+                </p>
 
                 {topProducts.length === 0 ? (
-                  <p className="py-4 sm:py-8 text-center text-[13px] text-[#667085]">
+                  <p className="py-6 sm:py-8 text-center text-[13px] text-[#667085]">
                     {t('dashboard.noTopProducts')}
                   </p>
                 ) : (
                   <>
-                    <div className="mt-3.5 divide-y divide-[#F0F2F5]">
+                    <div className="mt-3.5 divide-y divide-[#E7E9ED]">
                       {topProducts.map((item, idx) => {
                         const hiddenOnMobile = !showAllTopProducts && idx >= 3;
                         return (
@@ -682,14 +694,14 @@ export function HomeScreen() {
                             } items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0`}
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#F7F8FA] text-[11px] font-semibold text-[#667085] tabular-nums">
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#F2F4F7] text-[11px] font-semibold text-[#475467] tabular-nums">
                                 {idx + 1}
                               </span>
                               <div className="min-w-0">
                                 <p className="line-clamp-2 break-words text-[13px] font-medium text-[#17191C]">
                                   {item.productName}
                                 </p>
-                                <p className="text-[11px] text-[#667085] tabular-nums">
+                                <p className="text-[11.5px] text-[#667085] tabular-nums">
                                   {t('dashboard.unitsSold', { count: item.unitsSold })}
                                 </p>
                               </div>
@@ -728,26 +740,18 @@ export function HomeScreen() {
               <section
                 aria-label={t('dashboard.paymentMethodsTitle')}
                 className={`order-2 md:order-1 rounded-[16px] border border-[#E7E9ED] bg-white ${
-                  compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5'
+                  compact ? 'p-4' : 'p-4 sm:p-5'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="text-[15px] font-semibold text-[#17191C]">
-                      {t('dashboard.paymentMethodsTitle')}
-                    </h2>
-                    <p className="mt-0.5 text-[12px] text-[#667085]">
-                      {t('dashboard.paymentMethodsSubtitle')}
-                    </p>
-                  </div>
-                  <CreditCard
-                    className="h-4 w-4 shrink-0 text-[#667085]"
-                    aria-hidden="true"
-                  />
-                </div>
+                <h2 className="text-[15px] font-semibold text-[#17191C]">
+                  {t('dashboard.paymentMethodsTitle')}
+                </h2>
+                <p className="mt-0.5 text-[12px] text-[#667085]">
+                  {t('dashboard.paymentMethodsSubtitle')}
+                </p>
 
                 {totalPaymentRevenue <= 0 ? (
-                  <p className="py-4 sm:py-8 text-center text-[13px] text-[#667085]">
+                  <p className="py-6 sm:py-8 text-center text-[13px] text-[#667085]">
                     {t('dashboard.paymentNoData')}
                   </p>
                 ) : (
@@ -759,8 +763,8 @@ export function HomeScreen() {
                           cy="50"
                           r={donutRadius}
                           fill="transparent"
-                          stroke="#F0F2F5"
-                          strokeWidth="12"
+                          stroke="#EEF0F3"
+                          strokeWidth="11"
                         />
                         {
                           paymentBreakdown.reduce<{
@@ -782,7 +786,7 @@ export function HomeScreen() {
                                     r={donutRadius}
                                     fill="transparent"
                                     stroke={PAYMENT_COLOR[item.method] || '#2F80ED'}
-                                    strokeWidth="12"
+                                    strokeWidth="11"
                                     strokeDasharray={`${length} ${donutCircumference}`}
                                     strokeDashoffset={-acc.offset}
                                   />
@@ -796,22 +800,22 @@ export function HomeScreen() {
                         }
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                        <span className="text-[15px] sm:text-[16px] font-bold text-[#17191C] tabular-nums">
+                        <span className="text-[16px] font-semibold text-[#17191C] tabular-nums">
                           {metrics.salesCount}
                         </span>
-                        <span className="text-[10px] font-medium text-[#667085]">
+                        <span className="text-[10.5px] font-medium text-[#667085]">
                           {t('dashboard.kpiSales')}
                         </span>
                       </div>
                     </div>
 
-                    <div className="w-full min-w-0 flex-1 space-y-2">
+                    <div className="w-full min-w-0 flex-1 space-y-2.5">
                       {paymentBreakdown.map((item) => (
                         <div
                           key={item.method}
-                          className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 text-[13px]"
+                          className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-[13px]"
                         >
-                          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                          <div className="flex min-w-0 items-center gap-2">
                             <span
                               className="h-2.5 w-2.5 shrink-0 rounded-full"
                               style={{
@@ -820,15 +824,15 @@ export function HomeScreen() {
                               }}
                               aria-hidden="true"
                             />
-                            <span className="min-w-0 [overflow-wrap:anywhere] font-medium text-[#17191C]">
+                            <span className="min-w-0 break-words font-medium text-[#17191C]">
                               {t(`pos.methods.${item.method}`)}
                             </span>
                           </div>
-                          <div className="min-w-0 text-right tabular-nums">
+                          <div className="flex items-baseline gap-2 text-right tabular-nums">
                             <span className="font-semibold text-[#17191C]">
                               {formatCurrencyCompact(item.total)}
                             </span>
-                            <span className="block text-[11px] text-[#667085]">
+                            <span className="text-[11.5px] text-[#667085]">
                               {Math.round(item.percentage)}%
                             </span>
                           </div>
@@ -845,28 +849,23 @@ export function HomeScreen() {
           <section
             aria-label={t('dashboard.recentActivityTitle')}
             className={`order-6 rounded-[16px] border border-[#E7E9ED] bg-white ${
-              compact ? 'p-3.5 sm:p-4' : 'p-3.5 sm:p-5'
+              compact ? 'p-4' : 'p-4 sm:p-5'
             }`}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-[15px] sm:text-[16px] font-semibold tracking-[-0.01em] text-[#17191C]">
-                  {t('dashboard.recentActivityTitle')}
-                </h2>
-                <p className="mt-0.5 text-[12px] text-[#667085]">
-                  {t('dashboard.recentActivitySubtitle')}
-                </p>
-              </div>
-              <Activity className="h-4 w-4 shrink-0 text-[#667085]" aria-hidden="true" />
-            </div>
+            <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#17191C]">
+              {t('dashboard.recentActivityTitle')}
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#667085]">
+              {t('dashboard.recentActivitySubtitle')}
+            </p>
 
             {recentActivity.length === 0 ? (
-              <p className="py-4 sm:py-8 text-center text-[13px] text-[#667085]">
+              <p className="py-6 sm:py-8 text-center text-[13px] text-[#667085]">
                 {t('dashboard.noRecentActivity')}
               </p>
             ) : (
               <>
-                <div className="mt-3.5 divide-y divide-[#F0F2F5]">
+                <div className="mt-3.5 divide-y divide-[#E7E9ED]">
                   {recentActivity.map((item, idx) => {
                     const hiddenOnMobile = !showAllActivity && idx >= 3;
                     return (
@@ -889,10 +888,10 @@ export function HomeScreen() {
                           hiddenOnMobile ? 'hidden md:flex' : 'flex'
                         } w-full items-center justify-between gap-3 text-left ${
                           compact ? 'py-2' : 'py-2.5 sm:py-3'
-                        } hover:bg-[#FAFBFD] -mx-2 px-2 rounded-[10px] transition-colors cursor-pointer`}
+                        } hover:bg-[#F7F8FA] -mx-2 px-2 rounded-[10px] transition-colors cursor-pointer`}
                       >
                         <div className="min-w-0">
-                          <p className="line-clamp-2 break-words text-[13px] font-medium text-[#17191C]">
+                          <p className="line-clamp-2 break-words text-[13.5px] font-medium text-[#17191C]">
                             {item.title}
                           </p>
                           <p className="mt-0.5 break-words text-[12px] text-[#667085]">

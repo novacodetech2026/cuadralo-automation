@@ -169,13 +169,13 @@ export function formatCountLabel(
 }
 
 export function getHourInTimezone(date: Date, timezone?: string): number {
-  const tz = timezone || runtimeConfig.timezone;
+  const tz = timezone?.trim() || runtimeConfig.timezone;
   if (tz) {
     try {
       const part = new Intl.DateTimeFormat('en-US', {
         timeZone: tz,
         hour: 'numeric',
-        hour12: false,
+        hourCycle: 'h23',
       })
         .formatToParts(date)
         .find((item) => item.type === 'hour');

@@ -253,27 +253,27 @@ export function PerformanceChart({
       aria-labelledby={titleId}
       data-perf-chart=""
       className={`rounded-[16px] border border-[#E7E9ED] bg-white ${
-        compact ? 'p-3.5 sm:p-4' : 'p-4 sm:p-5'
+        compact ? 'p-4' : 'p-4 sm:p-5'
       }`}
     >
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-[15px] font-semibold tracking-[-0.01em] text-[#17191C] sm:text-[16px]">
+          <h2 id={titleId} className="text-[15px] font-semibold text-[#17191C] sm:text-[16px]">
             {t('dashboard.chartTitle')}
           </h2>
           <p className="mt-0.5 text-[12.5px] text-[#667085]">{subtitle}</p>
         </div>
-        <dl className="flex flex-wrap items-start gap-x-6 gap-y-2">
+        <dl className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {[
             { label: t('dashboard.chartRevenue'), color: REVENUE, value: totals.revenue },
             { label: t('dashboard.chartExpenses'), color: EXPENSES, value: totals.expenses },
           ].map((item) => (
             <div key={item.label} className="min-w-0">
-              <dt className="flex items-center gap-1.5 text-[12px] font-medium text-[#667085]">
+              <dt className="flex items-center gap-1.5 text-[12px] text-[#667085]">
                 <span className="h-[3px] w-3 rounded-full" style={{ background: item.color }} aria-hidden="true" />
                 {item.label}
               </dt>
-              <dd className="mt-0.5 text-[15px] font-semibold leading-tight tracking-[-0.01em] text-[#17191C] tabular-nums">
+              <dd className="mt-0.5 text-[15px] font-semibold leading-tight text-[#17191C] tabular-nums">
                 {formatCurrency(item.value)}
               </dd>
             </div>
@@ -284,7 +284,7 @@ export function PerformanceChart({
       <div ref={wrapRef} className="relative mt-4">
         {!hasData ? (
           <div
-            className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[#E4E7EC] px-4 text-center"
+            className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[#E7E9ED] bg-[#F8FAFC] px-4 text-center"
             style={{ height }}
           >
             <p className="max-w-[300px] text-[13px] text-[#667085]">{t('dashboard.chartNoData')}</p>
@@ -315,8 +315,8 @@ export function PerformanceChart({
               >
                 <defs>
                   <linearGradient id={`${gradientId}-rev`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={REVENUE} stopOpacity="0.12" />
-                    <stop offset="100%" stopColor={REVENUE} stopOpacity="0" />
+                    <stop offset="0%" stopColor={REVENUE} stopOpacity="0.14" />
+                    <stop offset="100%" stopColor={REVENUE} stopOpacity="0.01" />
                   </linearGradient>
                 </defs>
 
@@ -327,7 +327,7 @@ export function PerformanceChart({
                       x2={width - padR}
                       y1={y(v)}
                       y2={y(v)}
-                      stroke={v === 0 ? '#E4E7EC' : GRID}
+                      stroke={v === 0 ? '#E7E9ED' : GRID}
                       strokeWidth="1"
                     />
                     <text
@@ -389,7 +389,14 @@ export function PerformanceChart({
 
                 {activePoint && active !== null && (
                   <g>
-                    <line x1={x(active)} x2={x(active)} y1={padT} y2={padT + plotH} stroke="#C4CAD4" strokeWidth="1" />
+                    <line
+                      x1={x(active)}
+                      x2={x(active)}
+                      y1={padT}
+                      y2={padT + plotH}
+                      stroke="#D0D5DD"
+                      strokeWidth="1"
+                    />
                     <circle cx={x(active)} cy={y(activePoint.expenses)} r="4.5" fill={EXPENSES} stroke="#fff" strokeWidth="2" />
                     <circle cx={x(active)} cy={y(activePoint.revenue)} r="4.5" fill={REVENUE} stroke="#fff" strokeWidth="2" />
                   </g>
@@ -405,12 +412,12 @@ export function PerformanceChart({
         {activePoint && active !== null && (
           <div
             role="presentation"
-            className="pointer-events-none absolute top-0 z-10 rounded-[10px] border border-[#E7E9ED] bg-white/95 px-3 py-2.5 shadow-[0_8px_24px_rgba(16,24,40,0.12)] backdrop-blur-sm"
+            className="pointer-events-none absolute top-0 z-10 rounded-[12px] border border-[#E7E9ED] bg-white px-3 py-2.5 shadow-lg"
             style={{ left: tipLeft, width: tooltipWidth }}
           >
             <p className="text-[12px] font-semibold text-[#17191C]">{labels.tooltip(activePoint, active)}</p>
             {series.cumulative && (
-              <p className="text-[11px] text-[#8A94A6]">{t('dashboard.chart.cumulativeNote')}</p>
+              <p className="text-[11px] text-[#667085]">{t('dashboard.chart.cumulativeNote')}</p>
             )}
             <dl className="mt-1.5 space-y-1 text-[12px] tabular-nums">
               {[
@@ -418,7 +425,7 @@ export function PerformanceChart({
                 { label: t('dashboard.chartExpenses'), color: EXPENSES, value: activePoint.expenses },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between gap-3">
-                  <dt className="flex items-center gap-1.5 text-[#526075]">
+                  <dt className="flex items-center gap-1.5 text-[#667085]">
                     <span className="h-2 w-2 rounded-full" style={{ background: row.color }} aria-hidden="true" />
                     {row.label}
                   </dt>
@@ -426,7 +433,7 @@ export function PerformanceChart({
                 </div>
               ))}
             </dl>
-            <p className="mt-1.5 border-t border-[#F0F2F5] pt-1.5 text-[11.5px] text-[#667085]">
+            <p className="mt-1.5 border-t border-[#E7E9ED] pt-1.5 text-[11.5px] text-[#667085]">
               {salesLabel(activePoint.salesCount)}
             </p>
           </div>

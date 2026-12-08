@@ -34,7 +34,15 @@ function formatClock(minutes: number, locale: string) {
 }
 
 /** Accessible info tooltip: hover, keyboard focus and tap all open it. */
-function InfoTip({ label, text, alignClass }: { label: string; text: string; alignClass: string }) {
+function InfoTip({
+  label,
+  text,
+  alignClass,
+}: {
+  label: string;
+  text: string;
+  alignClass: string;
+}) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const ref = useRef<HTMLSpanElement | null>(null);
@@ -57,7 +65,7 @@ function InfoTip({ label, text, alignClass }: { label: string; text: string; ali
   return (
     <span
       ref={ref}
-      className="relative inline-flex"
+      className="relative inline-flex shrink-0"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
@@ -69,7 +77,7 @@ function InfoTip({ label, text, alignClass }: { label: string; text: string; ali
         onClick={() => setOpen((v) => !v)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        className="-m-1.5 grid h-6 w-6 place-items-center rounded-full text-[#98A2B3] transition-colors hover:text-[#526075] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-help"
+        className="grid h-5 w-5 place-items-center rounded-full text-[#98A2B3] transition-colors hover:text-[#475467] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-help"
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
@@ -77,7 +85,7 @@ function InfoTip({ label, text, alignClass }: { label: string; text: string; ali
         <span
           id={id}
           role="tooltip"
-          className={`absolute top-[calc(100%+6px)] z-30 w-[min(248px,70vw)] rounded-[10px] bg-[#17191C] px-3 py-2 text-left text-[12px] font-normal normal-case leading-[1.45] tracking-normal text-white shadow-lg ${alignClass}`}
+          className={`absolute top-[calc(100%+6px)] z-30 w-[min(256px,72vw)] rounded-[10px] bg-[#17191C] px-3 py-2.5 text-left text-[12px] font-normal normal-case leading-[1.5] tracking-normal text-white shadow-lg ${alignClass}`}
         >
           {text}
         </span>
@@ -105,10 +113,10 @@ function DeltaBadge({
   const locale = useLocale();
 
   if (current === 0 && previous === 0) {
-    return <span className="text-[12px] text-[#98A2B3]">{t('dashboard.perf.noActivity')}</span>;
+    return <span className="text-[12px] text-[#667085]">{t('dashboard.perf.noActivity')}</span>;
   }
   if (ratio === null) {
-    return <span className="text-[12px] text-[#98A2B3]">{t('dashboard.perf.noBaseline')}</span>;
+    return <span className="text-[12px] text-[#667085]">{t('dashboard.perf.noBaseline')}</span>;
   }
 
   const direction: Direction =
@@ -116,10 +124,10 @@ function DeltaBadge({
   const good = direction === 'flat' ? null : (direction === 'up') === upIsGood;
   const tone =
     good === null
-      ? 'bg-[#F2F4F7] text-[#526075]'
+      ? 'bg-[#F2F4F7] text-[#475467]'
       : good
-        ? 'bg-[#ECFDF3] text-[#067647]'
-        : 'bg-[#FEF3F2] text-[#B42318]';
+        ? 'bg-[#ECFDF3] text-[#15803D]'
+        : 'bg-[#FEF2F2] text-[#D92D20]';
   const value = formatPercent(ratio, locale, 'abs');
   const spoken =
     direction === 'flat'
@@ -131,13 +139,13 @@ function DeltaBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-[2px] text-[12px] font-semibold leading-none tabular-nums ${tone}`}
+      className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11.5px] font-semibold leading-none tabular-nums ${tone}`}
       title={spoken}
     >
       <span className="sr-only">{spoken}</span>
       <span aria-hidden="true" className="inline-flex items-center gap-0.5">
-        {direction === 'up' && <ArrowUpRight className="h-3 w-3" strokeWidth={2.5} />}
-        {direction === 'down' && <ArrowDownRight className="h-3 w-3" strokeWidth={2.5} />}
+        {direction === 'up' && <ArrowUpRight className="h-3 w-3" strokeWidth={2.4} />}
+        {direction === 'down' && <ArrowDownRight className="h-3 w-3" strokeWidth={2.4} />}
         {direction === 'flat' ? formatPercent(0, locale, 'abs') : value}
       </span>
     </span>
@@ -179,10 +187,10 @@ function MetricCell({
   const { t } = useTranslation();
   return (
     <div
-      className={`row-span-4 grid min-w-0 grid-rows-subgrid content-start gap-y-1 border-[#EEF0F3] px-3 py-3 min-[375px]:px-3.5 sm:px-4 sm:py-3.5 ${CELL_BORDERS[index]}`}
+      className={`row-span-4 grid min-w-0 grid-rows-subgrid gap-y-2 border-[#E7E9ED] px-4 py-4 sm:px-5 sm:py-4.5 ${CELL_BORDERS[index]}`}
     >
-      <div className="flex min-w-0 items-start gap-1">
-        <span className="min-w-0 text-[12.5px] font-medium leading-[1.35] text-[#526075] [overflow-wrap:anywhere] sm:text-[13px]">
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <span className="text-[13px] font-medium leading-[1.35] text-[#667085] break-words">
           {label}
         </span>
         <InfoTip
@@ -191,19 +199,27 @@ function MetricCell({
           alignClass={TIP_ALIGN[index]}
         />
       </div>
+
       <div className="@container min-w-0 self-end">
         <p
-          className={`mt-0.5 min-w-0 whitespace-nowrap font-semibold leading-[1.15] tracking-[-0.025em] tabular-nums [--perf-max:22px] sm:[--perf-max:26px] ${valueClassName}`}
+          className={`min-w-0 whitespace-nowrap font-bold leading-[1.15] tracking-[-0.025em] tabular-nums [--perf-max:22px] sm:[--perf-max:26px] ${valueClassName}`}
           style={{
             // Shrinks long amounts to the cell's own width so they never wrap or clip.
-            fontSize: `clamp(14px, calc(100cqi / ${Math.max(fitLength, 6) * 0.6}), var(--perf-max))`,
+            fontSize: `clamp(15px, calc(100cqi / ${Math.max(fitLength, 6) * 0.58}), var(--perf-max))`,
           }}
         >
           {value}
         </p>
       </div>
-      <div className="flex min-h-[20px] min-w-0 items-center">{delta}</div>
-      <p title={footer} className="line-clamp-2 min-w-0 text-[12px] leading-[1.4] text-[#667085] tabular-nums">{footer}</p>
+
+      <div className="flex min-h-[22px] min-w-0 items-center">{delta}</div>
+
+      <p
+        title={footer}
+        className="min-w-0 text-[12px] leading-[1.35] text-[#667085] tabular-nums break-words"
+      >
+        {footer}
+      </p>
     </div>
   );
 }
@@ -215,13 +231,14 @@ export function PerformanceBarSkeleton({ label }: { label: string }) {
       aria-busy="true"
       className="order-1 overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white"
     >
-      <div className="h-[41px] border-b border-[#EEF0F3]" />
+      <div className="h-[44px] border-b border-[#E7E9ED]" />
       <div className="grid grid-cols-2 @container/perf">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={`space-y-2.5 border-[#EEF0F3] px-4 py-4 ${CELL_BORDERS[i]}`}>
-            <div className="h-3 w-16 rounded-full bg-[#F0F2F5] motion-safe:animate-pulse" />
-            <div className="h-6 w-28 max-w-full rounded-md bg-[#F0F2F5] motion-safe:animate-pulse" />
-            <div className="h-3 w-20 rounded-full bg-[#F0F2F5] motion-safe:animate-pulse" />
+          <div key={i} className={`space-y-2.5 border-[#E7E9ED] px-4 py-4 sm:px-5 ${CELL_BORDERS[i]}`}>
+            <div className="h-3.5 w-16 rounded-full bg-[#F2F4F7] motion-safe:animate-pulse" />
+            <div className="h-7 w-28 max-w-full rounded-md bg-[#F2F4F7] motion-safe:animate-pulse" />
+            <div className="h-4 w-16 rounded-full bg-[#F2F4F7] motion-safe:animate-pulse" />
+            <div className="h-3 w-24 max-w-full rounded-full bg-[#F2F4F7] motion-safe:animate-pulse" />
           </div>
         ))}
       </div>
@@ -266,9 +283,11 @@ export function PerformanceBar({
       data-perf-bar=""
       className="order-1 rounded-[16px] border border-[#E7E9ED] bg-white"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-[#EEF0F3] px-3.5 py-2.5 sm:px-4">
-        <h2 className="text-[13px] font-semibold text-[#17191C]">{t('dashboard.perf.title')}</h2>
-        <div className="flex min-w-0 items-center gap-1 text-[12px] text-[#667085]">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#E7E9ED] px-4 py-3 sm:px-5">
+        <h2 className="text-[14px] font-semibold text-[#17191C]">
+          {t('dashboard.perf.title')}
+        </h2>
+        <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#667085]">
           <span className="truncate">{compareLabel}</span>
           <InfoTip
             label={t('dashboard.perf.moreInfo', { metric: t('dashboard.perf.title') })}
@@ -348,18 +367,18 @@ export function PerformanceBar({
             label={t('dashboard.kpiOperatingBalance')}
             info={t('dashboard.perf.balanceInfo')}
             value={money(metrics.operatingBalance)}
-            valueClassName={metrics.operatingBalance < 0 ? 'text-[#C63237]' : 'text-[#17191C]'}
+            valueClassName={metrics.operatingBalance < 0 ? 'text-[#D92D20]' : 'text-[#17191C]'}
             fitLength={fitLength}
             delta={
-              <span
-                className={`text-[12px] tabular-nums ${
-                  margin !== null ? 'font-medium text-[#526075]' : 'text-[#98A2B3]'
-                }`}
-              >
-                {margin !== null
-                  ? t('dashboard.perf.margin', { value: formatPercent(margin, locale, 'raw') })
-                  : t('dashboard.perf.noNetRevenue')}
-              </span>
+              margin !== null ? (
+                <span className="text-[12px] font-medium text-[#475467] tabular-nums">
+                  {t('dashboard.perf.margin', { value: formatPercent(margin, locale, 'raw') })}
+                </span>
+              ) : (
+                <span className="text-[12px] text-[#667085]">
+                  {t('dashboard.perf.noNetRevenue')}
+                </span>
+              )
             }
             footer={t('dashboard.perf.balanceFooter')}
           />
