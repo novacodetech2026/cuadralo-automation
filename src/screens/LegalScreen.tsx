@@ -41,7 +41,7 @@ export function LegalScreen({ kind }: { kind: 'terms' | 'privacy' }) {
   const link = 'rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
   const tabs = (['terms','privacy'] as const);
   return (
-    <main className="min-h-dvh bg-[#F8FAFC] text-[#17191C]" style={{colorScheme:'light'}}>
+    <main className="min-h-dvh bg-app-bg text-[#17191C]" style={{colorScheme:'light'}}>
       <header className={`border-b ${card}`}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <a href="#/" className={`flex items-center gap-3 ${link}`}><CuadraloLogoMark className="h-10 w-10"/><div><p className="text-xl font-bold tracking-tight">Cuadralo</p><p className={`text-xs ${muted}`}>Novacode Tech LLC</p></div></a>

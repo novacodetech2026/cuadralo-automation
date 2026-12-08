@@ -7,7 +7,11 @@
   --color-primary-dark: #1D64D8;
   --color-primary-light: #EAF3FF;
 
-  --color-bg: #F7F8FA;
+  /* Fondo global de la app (detrás de tarjetas y contenedores). Única fuente de verdad. */
+  --color-app-bg: #F8FAFC;
+  /* Alias heredado: mantener apuntando al fondo global. */
+  --color-bg: var(--color-app-bg);
+  /* Tarjetas y contenedores. */
   --color-surface: #FFFFFF;
   --color-text-primary: #17191C;
   --color-text-secondary: #667085;
@@ -21,7 +25,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: var(--color-bg);
+    background-color: var(--color-app-bg);
     color: var(--color-text-primary);
     -webkit-tap-highlight-color: transparent;
   }
@@ -29,7 +33,7 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: var(--color-bg);
+    background-color: var(--color-app-bg);
     color: var(--color-text-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     overflow-x: clip;

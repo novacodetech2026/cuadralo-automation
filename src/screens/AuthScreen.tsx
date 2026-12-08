@@ -277,7 +277,7 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="relative min-h-dvh bg-[#F8FAFC] text-[#17191C] overflow-x-clip">
+    <div className="relative min-h-dvh bg-app-bg text-[#17191C] overflow-x-clip">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0"

@@ -624,7 +624,7 @@ export function HomeScreen() {
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 md:px-8">
       {/* Mobile & Tablet Top Segmented Navigation (hidden on Desktop >= 1024px) */}
-      <div className="sticky top-0 z-20 -mx-4 bg-[#F7F8FA]/95 px-4 pt-2 pb-2 backdrop-blur-md sm:-mx-5 sm:px-5 md:-mx-8 md:px-8 md:pt-4 md:pb-3 lg:hidden">
+      <div className="sticky top-0 z-20 -mx-4 bg-app-bg/95 px-4 pt-2 pb-2 backdrop-blur-md sm:-mx-5 sm:px-5 md:-mx-8 md:px-8 md:pt-4 md:pb-3 lg:hidden">
         <div
           role="tablist"
           aria-label={t('nav.home')}

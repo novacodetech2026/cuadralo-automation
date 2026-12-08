@@ -10,7 +10,7 @@ export function SupabaseConfigScreen() {
   const { t } = useTranslation();
 
   return (
-    <div className="min-h-dvh bg-[#F7F8FA] px-5 py-10 text-[#17191C] flex items-center justify-center">
+    <div className="min-h-dvh bg-app-bg px-5 py-10 text-[#17191C] flex items-center justify-center">
       <div className="w-full max-w-[520px] space-y-6">
         <div className="flex items-center justify-center gap-3.5">
           <CuadraloLogoMark className="h-12 w-12" />

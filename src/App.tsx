@@ -160,7 +160,7 @@ function CuadraloShell() {
 
   if (isAuthLoading) {
     return (
-      <div className="min-h-dvh bg-[#F8FAFC] px-5 flex flex-col items-center justify-center gap-3 text-[#17191C]">
+      <div className="min-h-dvh bg-app-bg px-5 flex flex-col items-center justify-center gap-3 text-[#17191C]">
         <CuadraloLogoMark className="h-12 w-12 sm:h-14 sm:w-14 animate-pulse motion-reduce:animate-none" />
         <p className="text-[14px] font-medium text-[#526075]">{t('common.loading')}</p>
       </div>
@@ -224,7 +224,7 @@ function CuadraloShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#F7F8FA] text-[#17191C] md:flex">
+    <div className="min-h-dvh bg-app-bg text-[#17191C] md:flex">
       <DesktopSidebar
         activeTab={activeTab}
         onSelectTab={selectTab}
