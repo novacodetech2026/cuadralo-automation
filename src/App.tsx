@@ -119,8 +119,8 @@ function FloatingAI({ hidden }: { hidden: boolean }) {
   ) : (
     <button type="button" aria-label={t('ai.title')} title={t('ai.title')} aria-expanded={false}
       onClick={() => setOpen(true)}
-      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-[45] grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 md:bottom-6 md:right-6">
-      <Sparkles className="h-6 w-6" aria-hidden="true" />
+      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-[45] grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 md:bottom-6 md:right-6 md:h-14 md:w-14">
+      <Sparkles className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
     </button>
   ), document.body);
 }
