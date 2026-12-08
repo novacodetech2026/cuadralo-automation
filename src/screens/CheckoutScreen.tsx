@@ -300,7 +300,7 @@ export function CheckoutScreen() {
 
               <section
                 aria-labelledby="payment-method-heading"
-                className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] sm:p-6"
+                className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] sm:p-6"
               >
                 <h2
                   id="payment-method-heading"
@@ -385,7 +385,7 @@ export function CheckoutScreen() {
             <aside className="min-w-0 lg:col-span-5 lg:sticky lg:top-6">
               <section
                 aria-labelledby="financial-summary-heading"
-                className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 shadow-[0_4px_16px_rgba(16,24,40,0.05)] sm:p-6"
+                className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-5 shadow-[0_4px_16px_rgba(16,24,40,0.05)] sm:p-6"
               >
                 <h2
                   id="financial-summary-heading"

@@ -221,7 +221,7 @@ export function ExpenseForm({
     <>
       <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-6">
         {/* Dominant Amount Input */}
-        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6">
+        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6">
           <label
             htmlFor="expense-amount"
             className="block text-[13px] font-medium text-[#667085]"
@@ -260,7 +260,7 @@ export function ExpenseForm({
         </section>
 
         {/* Core Details */}
-        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6 space-y-5">
+        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-5">
           <div>
             <label
               htmlFor="expense-description"

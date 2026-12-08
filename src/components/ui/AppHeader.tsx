@@ -24,7 +24,7 @@ export function AppHeader({
 
   return (
     <header
-      className={`flex items-start justify-between gap-4 pt-6 pb-5 sm:items-center md:pt-8 md:pb-6 ${className}`}
+      className={`flex items-start justify-between gap-3 pt-4 pb-3.5 sm:gap-4 sm:pt-6 sm:pb-5 sm:items-center md:pt-8 md:pb-6 ${className}`}
     >
       <div className="flex items-start gap-3 min-w-0">
         {onBack && (
@@ -38,11 +38,11 @@ export function AppHeader({
           </button>
         )}
         <div className="min-w-0">
-          <h1 className="text-[24px] sm:text-[28px] lg:text-[30px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#17191C] text-balance">
+          <h1 className="text-[22px] sm:text-[28px] lg:text-[30px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#17191C] text-balance">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-1 text-[14px] sm:text-[15px] leading-snug text-[#667085]">
+            <p className="mt-0.5 text-[13.5px] sm:mt-1 sm:text-[15px] leading-snug text-[#667085]">
               {subtitle}
             </p>
           )}

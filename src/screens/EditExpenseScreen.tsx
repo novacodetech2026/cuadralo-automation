@@ -16,8 +16,8 @@ export function EditExpenseScreen() {
 
   if (!canViewFinancials) {
     return (
-      <div className="mx-auto w-full max-w-[760px] px-5 pt-10 md:px-8">
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-6 text-center space-y-3">
+      <div className="mx-auto w-full max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8">
+        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center space-y-3">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -41,7 +41,7 @@ export function EditExpenseScreen() {
 
   if (!expense) {
     return (
-      <div className="mx-auto w-full max-w-[720px] px-5 md:px-8">
+      <div className="mx-auto w-full max-w-[720px] px-4 sm:px-5 md:px-8">
         <AppHeader
           title={t('expenses.editTitle')}
           onBack={() => navigateTo('gastos')}
@@ -62,7 +62,7 @@ export function EditExpenseScreen() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 md:px-8">
+    <div className="mx-auto w-full max-w-[720px] px-4 sm:px-5 md:px-8">
       <AppHeader
         title={t('expenses.editTitle')}
         subtitle={expense.description}

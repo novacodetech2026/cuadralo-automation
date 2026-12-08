@@ -61,7 +61,7 @@ export function SubscriptionLimitDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="subscription-limit-dialog-title"
-        className="w-full max-w-[460px] rounded-[18px] border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] space-y-5"
+        className="w-full max-w-[460px] rounded-[18px] border border-[#E5E7EB] bg-white p-4 sm:p-6 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] space-y-5"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">

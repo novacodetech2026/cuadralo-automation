@@ -235,7 +235,7 @@ export function NotificationsScreen() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[820px] px-5 pb-12 md:px-8">
+    <div className="mx-auto w-full max-w-[820px] px-4 pb-12 sm:px-5 md:px-8">
       <AppHeader
         title={t('notifications.title')}
         subtitle={subtitleText}

@@ -11,7 +11,7 @@ export function LoadingState({ variant = 'list', rows = 4 }: LoadingStateProps) 
   if (variant === 'card') {
     return (
       <div
-        className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 animate-pulse"
+        className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-5 animate-pulse"
         aria-busy="true"
         aria-label={t('common.loading')}
       >

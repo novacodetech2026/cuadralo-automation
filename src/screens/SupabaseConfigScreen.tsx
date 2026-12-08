@@ -19,7 +19,7 @@ export function SupabaseConfigScreen() {
           </span>
         </div>
 
-        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-6 sm:p-7 space-y-5">
+        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-7 space-y-5">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[#F5A524]/15 text-[#A86804]">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />

@@ -67,8 +67,8 @@ export function EditProductScreen() {
 
   if (!canViewFinancials) {
     return (
-      <div className="mx-auto w-full max-w-[760px] px-5 pt-10 md:px-8">
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-6 text-center space-y-3">
+      <div className="mx-auto w-full max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8">
+        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center space-y-3">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -90,7 +90,7 @@ export function EditProductScreen() {
 
   if (!product) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-5 pb-28">
+      <div className="mx-auto w-full max-w-2xl px-4 pb-28 sm:px-5">
         <AppHeader
           title={t('inventory.editTitle')}
           onBack={() => navigateTo('inventario')}
@@ -213,7 +213,7 @@ export function EditProductScreen() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 md:px-8">
+    <div className="mx-auto w-full max-w-[720px] px-4 sm:px-5 md:px-8">
       <AppHeader
         title={t('inventory.editTitle')}
         subtitle={t('inventory.formSubtitle')}
@@ -329,7 +329,7 @@ export function EditProductScreen() {
         </section>
 
         {/* Editable fields */}
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6 space-y-5">
+        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-5">
           <div>
             <label
               htmlFor="edit-product-name"

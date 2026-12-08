@@ -58,7 +58,7 @@ export function NewSaleScreen() {
 
   return (
     <div
-      className={`mx-auto w-full max-w-[1200px] px-5 md:px-8 ${
+      className={`mx-auto w-full max-w-[1200px] px-4 sm:px-5 md:px-8 ${
         hasCartItems ? 'pb-20 lg:pb-0' : ''
       }`}
     >
@@ -118,7 +118,7 @@ export function NewSaleScreen() {
         </div>
 
         <aside className="hidden lg:block lg:sticky lg:top-6">
-          <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-5">
+          <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[17px] font-semibold text-[#17191C]">
                 {t('pos.orderSummary')}

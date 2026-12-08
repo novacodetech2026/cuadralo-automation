@@ -37,7 +37,7 @@ export function ProductDetailScreen() {
 
   if (!product) {
     return (
-      <div className="mx-auto w-full max-w-[760px] px-5 md:px-8">
+      <div className="mx-auto w-full max-w-[760px] px-4 sm:px-5 md:px-8">
         <AppHeader
           title={t('inventory.detailTitle')}
           onBack={() => navigateTo('inventario')}
@@ -73,7 +73,7 @@ export function ProductDetailScreen() {
   const unitText = safeDisplayText(product.unit);
 
   return (
-    <div className="mx-auto w-full max-w-[760px] px-5 md:px-8">
+    <div className="mx-auto w-full max-w-[760px] px-4 sm:px-5 md:px-8">
       <AppHeader
         title={t('inventory.detailTitle')}
         onBack={() => navigateTo('inventario')}

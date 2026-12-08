@@ -288,7 +288,7 @@ export function FirstStepsGuide() {
           aria-labelledby="business-profile-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
         >
-          <div className="w-full max-w-[440px] rounded-[18px] border border-[#E7E9ED] bg-white p-6 shadow-xl space-y-4">
+          <div className="w-full max-w-[440px] rounded-[18px] border border-[#E7E9ED] bg-white p-4 sm:p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h3
                 id="business-profile-modal-title"
