@@ -137,14 +137,16 @@ function DeltaBadge({
 
 /** Two-point sparkline uses the real current/previous comparison values; empty data stays neutral. */
 function ComparisonSparkline({
-  current, previous, color, id,
-}: { current: number; previous: number; color: string; id: string }) {
-  const hasActivity = current !== 0 || previous !== 0;
-  const max = Math.max(current, previous, 1);
-  const y1 = 27 - (previous / max) * 18;
+  current, previous, color,
+}: { current: number; previous: number | null; color: string }) {
+  const hasActivity = current !== 0 || (previous ?? 0) !== 0;
+  const max = Math.max(current, previous ?? 0, 1);
+  const y1 = previous === null ? 27 - (current / max) * 18 : 27 - (previous / max) * 18;
   const y2 = 27 - (current / max) * 18;
   const path = hasActivity
-    ? `M 2 ${y1.toFixed(1)} C 18 ${y1.toFixed(1)}, 27 ${y2.toFixed(1)}, 42 ${y2.toFixed(1)}`
+    ? previous === null
+      ? `M 42 ${y2.toFixed(1)}`
+      : `M 2 ${y1.toFixed(1)} C 18 ${y1.toFixed(1)}, 27 ${y2.toFixed(1)}, 42 ${y2.toFixed(1)}`
     : 'M 2 24 L 42 24';
   return (
     <svg viewBox="0 0 44 32" className="h-8 w-11 shrink-0" fill="none" aria-hidden="true">
@@ -238,12 +240,6 @@ export function PerformanceBar({
       : t('dashboard.perf.comparePrevDays', { count: window.spanDays });
 
   const money = (n: number) => formatCurrency(n);
-  const fitLength = Math.max(
-    money(metrics.revenue).length,
-    money(metrics.expenses).length,
-    money(metrics.operatingBalance).length,
-    String(metrics.salesCount).length
-  );
   const margin = metrics.operatingMargin;
 
   return (
@@ -300,7 +296,7 @@ export function PerformanceBar({
           value={money(metrics.operatingBalance)}
           valueClassName={metrics.operatingBalance < 0 ? 'text-rose-600 dark:text-rose-400' : METRIC_CONFIG[3].value}
           current={metrics.operatingBalance}
-          previous={metrics.netRevenue - metrics.previousExpenses}
+          previous={null}
           delta={margin !== null ? (
             <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums ${margin < 0 ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300' : 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300'}`}>
               {t('dashboard.perf.margin', { value: formatPercent(margin, locale, 'raw') })}
