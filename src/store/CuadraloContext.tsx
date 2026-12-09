@@ -36,6 +36,7 @@ import {
   normalizeThemeId,
   persistStoredTheme,
 } from '../theme/themes';
+import { isAllowedLanguage } from '../utils/preferencesDraft';
 import type {
   AIAttachment,
   AIImportMode,
@@ -159,6 +160,9 @@ interface CuadraloContextValue {
   profileSection: ProfileSectionId;
   setProfileSection: (section: ProfileSectionId) => void;
   openProfileSection: (section: ProfileSectionId) => void;
+  registerNavigationGuard: (
+    guard: ((proceed: () => void) => boolean) | null
+  ) => void;
   displayPreferences: DisplayPreferences;
   updateUserPreferences: (patch: {
     language?: AccountLanguage;
@@ -1215,9 +1219,15 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       notificationPreference?: boolean;
       displayPreferences?: DisplayPreferences;
     }) => {
-      if (patch.language) {
-        setGuestLanguage(patch.language);
-        await changeAppLanguage(patch.language);
+      // 1. Validate inputs before touching database, localStorage, or live UI
+      if (patch.language !== undefined && !isAllowedLanguage(patch.language)) {
+        throw new Error(i18n.t('theme.form.invalidLanguageError'));
+      }
+      if (
+        patch.displayPreferences?.theme !== undefined &&
+        !isValidThemeId(patch.displayPreferences.theme)
+      ) {
+        throw new Error(i18n.t('theme.form.invalidThemeError'));
       }
 
       let mergedDisplayPreferences: DisplayPreferences | undefined;
@@ -1227,18 +1237,35 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
           profileRecord?.displayPreferences?.theme ??
           themeContext?.theme;
         mergedDisplayPreferences = {
-          compactMode: patch.displayPreferences.compactMode,
-          showCurrencyCode: patch.displayPreferences.showCurrencyCode,
+          compactMode: Boolean(patch.displayPreferences.compactMode),
+          showCurrencyCode: Boolean(patch.displayPreferences.showCurrencyCode),
           ...(currentTheme ? { theme: normalizeThemeId(currentTheme) } : {}),
         };
-        if (mergedDisplayPreferences.theme) {
-          if (themeContext) {
-            themeContext.setTheme(mergedDisplayPreferences.theme, { animate: true });
-          } else {
-            persistStoredTheme(mergedDisplayPreferences.theme);
-            applyThemeToDocument(mergedDisplayPreferences.theme, { animate: true });
-          }
+      }
+
+      // 2. Persist to database FIRST when signed in; if this fails, nothing is applied
+      if (authUser) {
+        await businessRepository.updateUserProfileAndPreferences(authUser.id, {
+          ...patch,
+          ...(mergedDisplayPreferences
+            ? { displayPreferences: mergedDisplayPreferences }
+            : {}),
+        });
+      }
+
+      // 3. Only AFTER persistence succeeds, update localStorage and apply globally
+      if (mergedDisplayPreferences?.theme) {
+        if (themeContext) {
+          themeContext.setTheme(mergedDisplayPreferences.theme, { animate: true });
+        } else {
+          persistStoredTheme(mergedDisplayPreferences.theme);
+          applyThemeToDocument(mergedDisplayPreferences.theme, { animate: true });
         }
+      }
+
+      if (patch.language) {
+        setGuestLanguage(patch.language);
+        await changeAppLanguage(patch.language);
       }
 
       setProfileRecord((prev) =>
@@ -1253,14 +1280,6 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
           : prev
       );
 
-      if (authUser) {
-        await businessRepository.updateUserProfileAndPreferences(authUser.id, {
-          ...patch,
-          ...(mergedDisplayPreferences
-            ? { displayPreferences: mergedDisplayPreferences }
-            : {}),
-        });
-      }
       showFeedback(i18n.t('account.preferencesSection.savedSuccess'));
     },
     [authUser, profileRecord?.displayPreferences?.theme, showFeedback, themeContext]
@@ -1876,13 +1895,31 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
 
   const activeTab = useMemo(() => getTabForRoute(activeRoute), [activeRoute]);
 
+  const navigationGuardRef = useRef<((proceed: () => void) => boolean) | null>(null);
+
+  const registerNavigationGuard = useCallback(
+    (guard: ((proceed: () => void) => boolean) | null) => {
+      navigationGuardRef.current = guard;
+    },
+    []
+  );
+
   const navigateTo = useCallback(
     (route: AppRoute) => {
-      if (route === 'registrar-gasto') {
-        setExpenseReturnRoute(activeRoute === 'inicio' ? 'inicio' : 'gastos');
+      const performNavigation = () => {
+        if (route === 'registrar-gasto') {
+          setExpenseReturnRoute(activeRoute === 'inicio' ? 'inicio' : 'gastos');
+        }
+        setActiveRoute(route);
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      };
+
+      if (route !== activeRoute && navigationGuardRef.current) {
+        const blocked = navigationGuardRef.current(performNavigation);
+        if (blocked) return;
       }
-      setActiveRoute(route);
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+
+      performNavigation();
     },
     [activeRoute]
   );
@@ -3713,6 +3750,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       profileSection,
       setProfileSection,
       openProfileSection,
+      registerNavigationGuard,
       displayPreferences,
       updateUserPreferences,
       updateUserProfile,
@@ -3864,6 +3902,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       updateNotificationPreferences,
       profileSection,
       openProfileSection,
+      registerNavigationGuard,
       displayPreferences,
       updateUserPreferences,
       updateUserProfile,

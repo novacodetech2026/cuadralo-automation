@@ -5,9 +5,10 @@ import type { ThemeDefinition, ThemeId } from '../../theme/themes';
 
 interface ThemeSelectorProps {
   themes: readonly ThemeDefinition[];
-  value: ThemeId;
+  value: ThemeId | string;
   onChange: (nextTheme: ThemeId) => void;
   disabled?: boolean;
+  error?: string;
 }
 
 function ThemeMiniaturePreview({ theme }: { theme: ThemeDefinition }) {
@@ -170,10 +171,12 @@ export function ThemeSelector({
   value,
   onChange,
   disabled = false,
+  error,
 }: ThemeSelectorProps) {
   const { t } = useTranslation();
   const labelId = useId();
   const hintId = useId();
+  const errorId = useId();
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -218,7 +221,8 @@ export function ThemeSelector({
       <div
         role="radiogroup"
         aria-labelledby={labelId}
-        aria-describedby={hintId}
+        aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+        aria-invalid={Boolean(error)}
         className="grid grid-cols-1 gap-2.5 md:grid-cols-2"
       >
         {themes.map((themeDef, index) => {
@@ -291,6 +295,11 @@ export function ThemeSelector({
           );
         })}
       </div>
+      {error && (
+        <p id={errorId} role="alert" className="text-[12px] font-medium text-danger-text">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

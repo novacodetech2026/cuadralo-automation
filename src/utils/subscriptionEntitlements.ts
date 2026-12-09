@@ -139,13 +139,31 @@ export function formatSubscriptionDate(
 }
 
 /**
+ * Validates that an RPC payload actually represents a BusinessEntitlements object
+ * (and not an empty array `[]` or partial/malformed payload).
+ */
+export function isValidBusinessEntitlements(
+  value: unknown
+): value is BusinessEntitlements {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.businessId === 'string' &&
+    typeof record.isWriteAllowed === 'boolean' &&
+    typeof record.isReadOnly === 'boolean'
+  );
+}
+
+/**
  * Determine if a business has active access to a specific feature based on backend entitlements.
  */
 export function hasFeatureEntitlement(
   entitlements: BusinessEntitlements | null | undefined,
   featureKey: SubscriptionFeatureKey
 ): boolean {
-  if (!entitlements) return true; // Avoid blocking UI while initial load or pre-migration state resolves
+  if (!isValidBusinessEntitlements(entitlements)) return true; // Avoid blocking UI while initial load or pre-migration state resolves
   if (entitlements.isLegacyMigration) {
     return featureKey !== 'priority_support';
   }
@@ -164,7 +182,7 @@ export function isFeatureInPlan(
   entitlements: BusinessEntitlements | null | undefined,
   featureKey: SubscriptionFeatureKey
 ): boolean {
-  if (!entitlements) return true;
+  if (!isValidBusinessEntitlements(entitlements)) return true;
   if (entitlements.isLegacyMigration) {
     return featureKey !== 'priority_support';
   }
@@ -218,7 +236,7 @@ export function getUsageTone(
 export function isReadOnlySubscription(
   entitlements: BusinessEntitlements | null | undefined
 ): boolean {
-  if (!entitlements) return false;
+  if (!isValidBusinessEntitlements(entitlements)) return false;
   if (entitlements.isLegacyMigration) return false;
   return Boolean(entitlements.isReadOnly || !entitlements.isWriteAllowed);
 }

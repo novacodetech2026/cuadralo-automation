@@ -1,6 +1,7 @@
 import { i18n } from '../i18n';
 import { requireSupabase } from '../lib/supabaseClient';
 import { translateSupabaseError } from '../services/supabaseErrors';
+import { isValidBusinessEntitlements } from '../utils/subscriptionEntitlements';
 import { isMissingSchemaObjectError } from './businessRepository';
 import type {
   BusinessEntitlements,
@@ -39,7 +40,7 @@ export const subscriptionRepository = {
       throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
     }
 
-    return (data as BusinessEntitlements | null) ?? null;
+    return isValidBusinessEntitlements(data) ? data : null;
   },
 
   async startBusinessTrial(params: {

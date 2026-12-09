@@ -59,6 +59,7 @@ export function HomeScreen() {
   const { t, i18n } = useTranslation();
   const {
     isLoading,
+    dataLoadError,
     currentBusiness,
     canViewFinancials,
     userLanguage,
@@ -439,8 +440,8 @@ export function HomeScreen() {
             isAiMobile ? 'hidden lg:flex' : 'flex'
           } min-w-0 flex-col gap-4 sm:gap-5 lg:gap-6`}
         >
-          {/* 1. Financial KPIs: strict 2x2 on mobile/tablet/1024px, 1x4 on desktop xl */}
-          {isLoading ? (
+          {/* 1. Financial KPIs: strict 2x2 across mobile and desktop; never show zero metrics when core reads fail */}
+          {dataLoadError ? null : isLoading ? (
             canViewFinancials ? (
               <PerformanceBarSkeleton label={t('reports.title')} />
             ) : (
@@ -512,7 +513,7 @@ export function HomeScreen() {
           </section>
 
           {/* 3. Business Performance Chart */}
-          {canViewFinancials && !isLoading && (
+          {canViewFinancials && !isLoading && !dataLoadError && (
             <div className="order-3">
               <PerformanceChart series={chartSeries} compact={compact} />
             </div>

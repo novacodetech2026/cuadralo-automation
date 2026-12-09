@@ -69,12 +69,12 @@ function InfoTip({ label, text, alignClass }: { label: string; text: string; ali
         onClick={() => setOpen((v) => !v)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        className="grid h-7 w-7 place-items-center rounded-full text-slate-400 transition-colors hover:bg-[#EAF3FF] hover:text-[#2F80ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-help"
+        className="grid h-7 w-7 place-items-center rounded-full text-text-icon transition-colors hover:bg-primary-soft hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-help"
       >
         <Info className="h-4 w-4" aria-hidden="true" />
       </button>
       {open && (
-        <span id={id} role="tooltip" className={`absolute top-[calc(100%+7px)] z-30 w-[min(256px,72vw)] rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-left text-[12px] font-normal normal-case leading-[1.55] tracking-normal text-slate-700 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.20)] ${alignClass}`}>
+        <span id={id} role="tooltip" className={`absolute top-[calc(100%+7px)] z-30 w-[min(256px,72vw)] rounded-xl border border-border bg-surface px-3.5 py-3 text-left text-[12px] font-normal normal-case leading-[1.55] tracking-normal text-text-muted shadow-[0_16px_40px_-12px_rgba(15,23,42,0.20)] ${alignClass}`}>
           {text}
         </span>
       )}
@@ -98,23 +98,23 @@ function DeltaBadge({
 
   if (current === 0 && previous === 0) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-        <span className="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-text-secondary">
+        <span className="h-1.5 w-1.5 rounded-full bg-text-subtle" aria-hidden="true" />
         {t('dashboard.perf.noActivity')}
       </span>
     );
   }
   if (ratio === null) {
-    return <span className="text-[11px] font-medium text-slate-500">{t('dashboard.perf.noBaseline')}</span>;
+    return <span className="text-[11px] font-medium text-text-secondary">{t('dashboard.perf.noBaseline')}</span>;
   }
 
   const direction: Direction = Math.abs(ratio) < FLAT_THRESHOLD ? 'flat' : ratio > 0 ? 'up' : 'down';
   const good = direction === 'flat' ? null : (direction === 'up') === upIsGood;
   const tone = good === null
-    ? 'border-slate-200 bg-slate-50 text-slate-600'
+    ? 'border-border bg-surface-subtle text-text-secondary'
     : good
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-      : 'border-rose-200 bg-rose-50 text-rose-700';
+      ? 'border-success-border bg-success-soft text-success-text'
+      : 'border-danger-border bg-danger-soft text-danger-text';
   const value = formatPercent(ratio, locale);
   const spoken = direction === 'flat'
     ? t('dashboard.perf.srFlat', { compare: compareLabel })
@@ -145,21 +145,21 @@ function ComparisonSparkline({ current, previous, color }: { current: number; pr
 
   return (
     <svg viewBox="0 0 44 32" className="h-8 w-11 shrink-0" fill="none" aria-hidden="true">
-      <path d="M 2 29 H 42" stroke="currentColor" className="text-slate-200" strokeWidth="1" strokeDasharray={hasActivity ? '0' : '2 3'} />
-      <path d={path} stroke={hasActivity ? color : '#94A3B8'} strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M 2 29 H 42" stroke="currentColor" className="text-border" strokeWidth="1" strokeDasharray={hasActivity ? '0' : '2 3'} />
+      <path d={path} stroke={hasActivity ? color : 'var(--theme-text-subtle)'} strokeWidth="2.2" strokeLinecap="round" />
       {hasActivity && <circle cx="42" cy={y2} r="2.4" fill={color} />}
     </svg>
   );
 }
 
 const METRIC_CONFIG = [
-  { icon: Wallet, accent: '#2F80ED', iconBg: 'bg-[#EAF3FF] text-[#2F80ED]', value: 'text-[#2F80ED]' },
-  { icon: ShoppingCart, accent: '#16A36A', iconBg: 'bg-[#E9F7F0] text-[#16A36A]', value: 'text-slate-950' },
-  { icon: ReceiptText, accent: '#E5484D', iconBg: 'bg-[#FFF0F0] text-[#E5484D]', value: 'text-slate-950' },
-  { icon: Scale, accent: '#2F80ED', iconBg: 'bg-[#EAF3FF] text-[#2F80ED]', value: 'text-[#2F80ED]' },
+  { icon: Wallet, accent: 'var(--theme-primary)', iconBg: 'bg-primary-soft text-primary-text', value: 'text-primary-text' },
+  { icon: ShoppingCart, accent: 'var(--theme-success)', iconBg: 'bg-success-soft text-success', value: 'text-text-primary' },
+  { icon: ReceiptText, accent: 'var(--theme-danger)', iconBg: 'bg-danger-soft text-danger', value: 'text-text-primary' },
+  { icon: Scale, accent: 'var(--theme-primary)', iconBg: 'bg-primary-soft text-primary-text', value: 'text-primary-text' },
 ] as const;
 
-function MetricCard({
+function MetricCell({
   index, label, info, value, valueClassName, delta, footer, current, previous,
 }: {
   index: number;
@@ -177,24 +177,28 @@ function MetricCard({
   const Icon = config.icon;
 
   return (
-    <article className={`group relative flex min-h-[174px] min-w-0 flex-col overflow-visible rounded-2xl border bg-white p-4 text-slate-900 shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_12px_28px_-16px_rgba(47,128,237,0.20)] sm:min-h-[190px] sm:p-5 ${index === 0 ? 'border-blue-100' : 'border-slate-200'}`}>
-      <div className="flex min-w-0 items-center justify-between gap-2">
+    <article
+      className={`group relative grid row-span-3 grid-rows-subgrid min-h-[174px] min-w-0 overflow-visible rounded-2xl border bg-surface p-4 text-text-primary shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-border hover:shadow-[0_12px_28px_-16px_rgba(47,128,237,0.20)] sm:min-h-[190px] sm:p-5 ${
+        index === 0 ? 'border-primary-border' : 'border-border'
+      } ${index >= 2 ? 'mt-3 sm:mt-4' : ''}`}
+    >
+      <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${config.iconBg}`}>
             <Icon className="h-[17px] w-[17px]" strokeWidth={1.9} aria-hidden="true" />
           </span>
-          <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-slate-700">{label}</span>
+          <span className="min-w-0 break-words text-[13px] font-semibold leading-snug tracking-[-0.01em] text-text-muted">{label}</span>
         </div>
         <InfoTip label={t('dashboard.perf.moreInfo', { metric: label })} text={info} alignClass={index % 2 === 0 ? 'left-0' : 'right-0'} />
       </div>
 
       <div className="mt-5 min-w-0">
-        <p className={`truncate text-[clamp(25px,4vw,32px)] font-bold leading-none tracking-[-0.045em] tabular-nums ${valueClassName}`}>{value}</p>
-        <div className="mt-3 flex min-h-[25px] items-center">{delta}</div>
+        <p className={`break-words text-[clamp(18px,5.2cqi,32px)] font-bold leading-none tracking-[-0.045em] tabular-nums ${valueClassName}`}>{value}</p>
+        <div className="mt-3 flex min-h-[25px] flex-wrap items-center">{delta}</div>
       </div>
 
-      <div className="mt-auto flex min-w-0 items-end justify-between gap-3 border-t border-slate-100 pt-3">
-        <p title={footer} className="min-w-0 text-[11.5px] leading-[1.45] text-slate-500">{footer}</p>
+      <div className="mt-4 flex min-w-0 items-end justify-between gap-3 self-end border-t border-border-subtle pt-3">
+        <p title={footer} className="min-w-0 text-[11.5px] leading-[1.45] text-text-secondary">{footer}</p>
         <ComparisonSparkline current={current} previous={previous} color={config.accent} />
       </div>
     </article>
@@ -204,13 +208,13 @@ function MetricCard({
 export function PerformanceBarSkeleton({ label }: { label: string }) {
   return (
     <section aria-label={label} aria-busy="true" className="order-1 space-y-3">
-      <div className="h-7 w-36 rounded-lg bg-slate-200 motion-safe:animate-pulse" />
+      <div className="h-7 w-36 rounded-lg bg-surface-hover motion-safe:animate-pulse" />
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="min-h-[174px] rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-            <div className="h-9 w-28 rounded-lg bg-slate-100 motion-safe:animate-pulse" />
-            <div className="mt-6 h-8 w-32 max-w-full rounded-md bg-slate-100 motion-safe:animate-pulse" />
-            <div className="mt-4 h-4 w-24 rounded-full bg-slate-100 motion-safe:animate-pulse" />
+          <div key={i} className="min-h-[174px] rounded-2xl border border-border bg-surface p-4 sm:p-5">
+            <div className="h-9 w-28 rounded-lg bg-surface-muted motion-safe:animate-pulse" />
+            <div className="mt-6 h-8 w-32 max-w-full rounded-md bg-surface-muted motion-safe:animate-pulse" />
+            <div className="mt-4 h-4 w-24 rounded-full bg-surface-muted motion-safe:animate-pulse" />
           </div>
         ))}
       </div>
@@ -242,69 +246,71 @@ export function PerformanceBar({
     <section aria-label={ariaLabel} data-perf-bar="" className="order-1 min-w-0 space-y-3.5">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0.5">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-gradient-to-r from-[#2F80ED] to-[#16A36A] shadow-[0_0_0_4px_rgba(47,128,237,0.10)]" aria-hidden="true" />
-          <h2 className="text-[15px] font-bold tracking-[-0.025em] text-slate-900">{t('dashboard.perf.title')}</h2>
+          <span className="h-2 w-2 rounded-full bg-gradient-to-r from-primary to-success shadow-[0_0_0_4px_rgba(47,128,237,0.10)]" aria-hidden="true" />
+          <h2 className="text-[15px] font-bold tracking-[-0.025em] text-text-primary">{t('dashboard.perf.title')}</h2>
         </div>
-        <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-slate-500">
+        <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-text-secondary">
           <span className="break-words">{compareLabel}</span>
           <InfoTip label={t('dashboard.perf.moreInfo', { metric: t('dashboard.perf.title') })} text={t('dashboard.perf.compareInfo')} alignClass="right-0" />
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <MetricCard
-          index={0}
-          label={t('dashboard.kpiRevenue')}
-          info={t('dashboard.perf.revenueInfo')}
-          value={money(metrics.revenue)}
-          valueClassName={METRIC_CONFIG[0].value}
-          current={metrics.revenue}
-          previous={metrics.previousRevenue}
-          delta={<DeltaBadge ratio={metrics.revenueChange} current={metrics.revenue} previous={metrics.previousRevenue} upIsGood compareLabel={compareLabel} />}
-          footer={metrics.taxCollected > 0 ? t('dashboard.perf.taxIncluded', { amount: money(metrics.taxCollected) }) : t('dashboard.perf.revenueFooter')}
-        />
-        <MetricCard
-          index={1}
-          label={t('dashboard.kpiSales')}
-          info={t('dashboard.perf.salesInfo')}
-          value={new Intl.NumberFormat(locale).format(metrics.salesCount)}
-          valueClassName={METRIC_CONFIG[1].value}
-          current={metrics.salesCount}
-          previous={metrics.previousSalesCount}
-          delta={<DeltaBadge ratio={metrics.salesCountChange} current={metrics.salesCount} previous={metrics.previousSalesCount} upIsGood compareLabel={compareLabel} />}
-          footer={metrics.averageTicket !== null ? t('dashboard.perf.averageTicket', { amount: money(metrics.averageTicket) }) : t('dashboard.perf.noSales')}
-        />
-        <MetricCard
-          index={2}
-          label={t('dashboard.kpiExpenses')}
-          info={t('dashboard.perf.expensesInfo')}
-          value={money(metrics.expenses)}
-          valueClassName={METRIC_CONFIG[2].value}
-          current={metrics.expenses}
-          previous={metrics.previousExpenses}
-          delta={<DeltaBadge ratio={metrics.expensesChange} current={metrics.expenses} previous={metrics.previousExpenses} upIsGood={false} compareLabel={compareLabel} />}
-          footer={metrics.expensesCount > 0 ? t('dashboard.perf.expensesCount', { count: metrics.expensesCount }) : t('dashboard.perf.noExpenses')}
-        />
-        <MetricCard
-          index={3}
-          label={t('dashboard.kpiOperatingBalance')}
-          info={t('dashboard.perf.balanceInfo')}
-          value={money(metrics.operatingBalance)}
-          valueClassName={metrics.operatingBalance < 0 ? 'text-rose-600' : METRIC_CONFIG[3].value}
-          current={metrics.operatingBalance}
-          previous={null}
-          delta={margin !== null ? (
-            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums ${margin < 0 ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-blue-200 bg-blue-50 text-blue-700'}`}>
-              {t('dashboard.perf.margin', { value: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(margin) })}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500">
-              <span className="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true" />
-              {t('dashboard.perf.noNetRevenue')}
-            </span>
-          )}
-          footer={t('dashboard.perf.balanceFooter')}
-        />
+      <div className="@container/perf">
+        <div className="grid grid-cols-2 grid-rows-[auto_auto_auto_auto_auto_auto] gap-x-3 sm:gap-x-4">
+          <MetricCell
+            index={0}
+            label={t('dashboard.kpiRevenue')}
+            info={t('dashboard.perf.revenueInfo')}
+            value={money(metrics.revenue)}
+            valueClassName={METRIC_CONFIG[0].value}
+            current={metrics.revenue}
+            previous={metrics.previousRevenue}
+            delta={<DeltaBadge ratio={metrics.revenueChange} current={metrics.revenue} previous={metrics.previousRevenue} upIsGood compareLabel={compareLabel} />}
+            footer={metrics.taxCollected > 0 ? t('dashboard.perf.taxIncluded', { amount: money(metrics.taxCollected) }) : t('dashboard.perf.revenueFooter')}
+          />
+          <MetricCell
+            index={1}
+            label={t('dashboard.kpiSales')}
+            info={t('dashboard.perf.salesInfo')}
+            value={new Intl.NumberFormat(locale).format(metrics.salesCount)}
+            valueClassName={METRIC_CONFIG[1].value}
+            current={metrics.salesCount}
+            previous={metrics.previousSalesCount}
+            delta={<DeltaBadge ratio={metrics.salesCountChange} current={metrics.salesCount} previous={metrics.previousSalesCount} upIsGood compareLabel={compareLabel} />}
+            footer={metrics.averageTicket !== null ? t('dashboard.perf.averageTicket', { amount: money(metrics.averageTicket) }) : t('dashboard.perf.noSales')}
+          />
+          <MetricCell
+            index={2}
+            label={t('dashboard.kpiExpenses')}
+            info={t('dashboard.perf.expensesInfo')}
+            value={money(metrics.expenses)}
+            valueClassName={METRIC_CONFIG[2].value}
+            current={metrics.expenses}
+            previous={metrics.previousExpenses}
+            delta={<DeltaBadge ratio={metrics.expensesChange} current={metrics.expenses} previous={metrics.previousExpenses} upIsGood={false} compareLabel={compareLabel} />}
+            footer={metrics.expensesCount > 0 ? t('dashboard.perf.expensesCount', { count: metrics.expensesCount }) : t('dashboard.perf.noExpenses')}
+          />
+          <MetricCell
+            index={3}
+            label={t('dashboard.kpiOperatingBalance')}
+            info={t('dashboard.perf.balanceInfo')}
+            value={money(metrics.operatingBalance)}
+            valueClassName={metrics.operatingBalance < 0 ? 'text-danger' : METRIC_CONFIG[3].value}
+            current={metrics.operatingBalance}
+            previous={null}
+            delta={margin !== null ? (
+              <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums ${margin < 0 ? 'border-danger-border bg-danger-soft text-danger-text' : 'border-primary-border bg-primary-soft text-primary-text'}`}>
+                {t('dashboard.perf.margin', { value: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(margin) })}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-text-secondary">
+                <span className="h-1.5 w-1.5 rounded-full bg-text-subtle" aria-hidden="true" />
+                {t('dashboard.perf.noNetRevenue')}
+              </span>
+            )}
+            footer={t('dashboard.perf.balanceFooter')}
+          />
+        </div>
       </div>
     </section>
   );

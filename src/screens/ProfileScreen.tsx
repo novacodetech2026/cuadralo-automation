@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
@@ -33,6 +33,13 @@ import { HelpChat } from '../components/account/HelpChat';
 import { ThemeSelector } from '../components/account/ThemeSelector';
 import { SubscriptionSection } from '../components/subscription/SubscriptionSection';
 import { useTheme } from '../theme/ThemeProvider';
+import type { ThemeId } from '../theme/themes';
+import {
+  arePreferencesDraftsEqual,
+  validatePreferencesDraft,
+  type PreferencesDraft,
+  type PreferencesFieldErrors,
+} from '../utils/preferencesDraft';
 import {
   currencies,
   deviceTimezone,
@@ -107,6 +114,7 @@ export function ProfileScreen() {
     updateNotificationPreferences,
     profileSection,
     setProfileSection,
+    registerNavigationGuard,
     navigateTo,
     getAccountDeletionEligibility,
     deleteOwnAccount,
@@ -114,7 +122,7 @@ export function ProfileScreen() {
     setOwnerSecurityPin,
     signOut,
   } = useCuadralo();
-  const { theme, themes, setTheme } = useTheme();
+  const { theme, themes } = useTheme();
 
   const owner = businessMembership?.role === 'owner';
   const manager =
@@ -215,8 +223,43 @@ export function ProfileScreen() {
     };
   }, [activeSection, owner, currentBusiness?.id, getOwnerPinStatus]);
 
-  // 6. Preferencias state
+  // 6. Preferencias state (draft separated from saved values; nothing applies until saved)
+  const savedTheme: ThemeId = displayPreferences.theme ?? theme;
+  const savedPreferencesDraft = useMemo<PreferencesDraft>(
+    () => ({
+      language: userLanguage,
+      theme: savedTheme,
+      notificationPreference,
+      compactMode: displayPreferences.compactMode,
+      showCurrencyCode: displayPreferences.showCurrencyCode,
+      categories: {
+        inventory: notificationPreferences?.inventory ?? true,
+        sales: notificationPreferences?.sales ?? true,
+        finances: notificationPreferences?.finances ?? manager,
+        team: notificationPreferences?.team ?? true,
+        security: notificationPreferences?.security ?? true,
+        subscription: notificationPreferences?.subscription ?? owner,
+      },
+    }),
+    [
+      userLanguage,
+      savedTheme,
+      notificationPreference,
+      displayPreferences.compactMode,
+      displayPreferences.showCurrencyCode,
+      notificationPreferences?.inventory,
+      notificationPreferences?.sales,
+      notificationPreferences?.finances,
+      notificationPreferences?.team,
+      notificationPreferences?.security,
+      notificationPreferences?.subscription,
+      manager,
+      owner,
+    ]
+  );
+
   const [prefLanguage, setPrefLanguage] = useState<AccountLanguage>(userLanguage);
+  const [prefTheme, setPrefTheme] = useState<ThemeId>(savedTheme);
   const [prefNotifications, setPrefNotifications] = useState(notificationPreference);
   const [prefCompact, setPrefCompact] = useState(displayPreferences.compactMode);
   const [prefCurrencyCode, setPrefCurrencyCode] = useState(
@@ -236,14 +279,77 @@ export function ProfileScreen() {
   const [catSubscription, setCatSubscription] = useState(
     notificationPreferences?.subscription ?? owner
   );
+  const [prefFieldErrors, setPrefFieldErrors] = useState<PreferencesFieldErrors>({});
+  const [prefSaveError, setPrefSaveError] = useState<string | null>(null);
+  const [pendingLeaveAction, setPendingLeaveAction] = useState<(() => void) | null>(null);
+  const savingPreferencesRef = useRef(false);
+
+  const currentPreferencesDraft = useMemo<PreferencesDraft>(
+    () => ({
+      language: prefLanguage,
+      theme: prefTheme,
+      notificationPreference: prefNotifications,
+      compactMode: prefCompact,
+      showCurrencyCode: prefCurrencyCode,
+      categories: {
+        inventory: catInventory,
+        sales: catSales,
+        finances: catFinances,
+        team: catTeam,
+        security: catSecurity,
+        subscription: catSubscription,
+      },
+    }),
+    [
+      prefLanguage,
+      prefTheme,
+      prefNotifications,
+      prefCompact,
+      prefCurrencyCode,
+      catInventory,
+      catSales,
+      catFinances,
+      catTeam,
+      catSecurity,
+      catSubscription,
+    ]
+  );
+
+  const isPreferencesDirty = useMemo(
+    () =>
+      !arePreferencesDraftsEqual(currentPreferencesDraft, savedPreferencesDraft, {
+        includeBusinessCategories: Boolean(currentBusiness),
+        isManager: manager,
+        isOwner: owner,
+      }),
+    [currentPreferencesDraft, savedPreferencesDraft, currentBusiness, manager, owner]
+  );
+
+  const resetPreferencesDraft = useCallback(() => {
+    setPrefLanguage(savedPreferencesDraft.language as AccountLanguage);
+    setPrefTheme(savedPreferencesDraft.theme as ThemeId);
+    setPrefNotifications(savedPreferencesDraft.notificationPreference);
+    setPrefCompact(savedPreferencesDraft.compactMode);
+    setPrefCurrencyCode(savedPreferencesDraft.showCurrencyCode);
+    setCatInventory(savedPreferencesDraft.categories.inventory);
+    setCatSales(savedPreferencesDraft.categories.sales);
+    setCatFinances(savedPreferencesDraft.categories.finances);
+    setCatTeam(savedPreferencesDraft.categories.team);
+    setCatSecurity(savedPreferencesDraft.categories.security);
+    setCatSubscription(savedPreferencesDraft.categories.subscription);
+    setPrefFieldErrors({});
+    setPrefSaveError(null);
+  }, [savedPreferencesDraft]);
 
   useEffect(() => {
     setPrefLanguage(userLanguage);
+    setPrefTheme(savedTheme);
     setPrefNotifications(notificationPreference);
     setPrefCompact(displayPreferences.compactMode);
     setPrefCurrencyCode(displayPreferences.showCurrencyCode);
   }, [
     userLanguage,
+    savedTheme,
     notificationPreference,
     displayPreferences.compactMode,
     displayPreferences.showCurrencyCode,
@@ -258,6 +364,40 @@ export function ProfileScreen() {
     setCatSecurity(notificationPreferences.security);
     setCatSubscription(notificationPreferences.subscription);
   }, [notificationPreferences]);
+
+  // Warn before leaving Preferences with unsaved changes (app navigation + browser reload/close)
+  const hasActiveUnsavedPreferences =
+    activeSection === 'preferences' && !showingMobileMenu && isPreferencesDirty;
+
+  useEffect(() => {
+    if (!hasActiveUnsavedPreferences) {
+      registerNavigationGuard(null);
+      return;
+    }
+
+    registerNavigationGuard((proceed) => {
+      setPendingLeaveAction(() => () => {
+        resetPreferencesDraft();
+        registerNavigationGuard(null);
+        proceed();
+      });
+      return true;
+    });
+
+    return () => {
+      registerNavigationGuard(null);
+    };
+  }, [hasActiveUnsavedPreferences, registerNavigationGuard, resetPreferencesDraft]);
+
+  useEffect(() => {
+    if (!hasActiveUnsavedPreferences) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasActiveUnsavedPreferences]);
 
   // 8. Account management state
   const [deletionEligibility, setDeletionEligibility] =
@@ -276,10 +416,12 @@ export function ProfileScreen() {
   }, [activeSection, getAccountDeletionEligibility]);
 
   useEffect(() => {
-    if (!memberToRemove && !transferModalOpen && !deleteModalOpen) return;
+    if (!memberToRemove && !transferModalOpen && !deleteModalOpen && !pendingLeaveAction) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || busyAction) return;
-      if (deleteModalOpen) {
+      if (pendingLeaveAction) {
+        setPendingLeaveAction(null);
+      } else if (deleteModalOpen) {
         setDeleteModalOpen(false);
       } else if (transferModalOpen) {
         setTransferModalOpen(false);
@@ -289,7 +431,7 @@ export function ProfileScreen() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [memberToRemove, transferModalOpen, deleteModalOpen, busyAction]);
+  }, [memberToRemove, transferModalOpen, deleteModalOpen, pendingLeaveAction, busyAction]);
 
   const zonesList = useMemo(() => timezones(bizTimezone), [bizTimezone]);
   const filteredZones = useMemo(() => {
@@ -583,33 +725,97 @@ export function ProfileScreen() {
     });
   }
 
+  async function executeSavePreferences() {
+    if (savingPreferencesRef.current || busyAction || !isPreferencesDirty) return;
+
+    const validation = validatePreferencesDraft(currentPreferencesDraft);
+    if (!validation.valid) {
+      setPrefFieldErrors(validation.errors);
+      setPrefSaveError(null);
+      return;
+    }
+
+    savingPreferencesRef.current = true;
+    setBusyAction('save-preferences');
+    setPrefFieldErrors({});
+    setPrefSaveError(null);
+    setStatusBanner(null);
+
+    try {
+      // Save to DB first; CuadraloContext applies theme/language/localStorage ONLY after DB succeeds
+      await updateUserPreferences({
+        language: prefLanguage,
+        notificationPreference: prefNotifications,
+        displayPreferences: {
+          compactMode: prefCompact,
+          showCurrencyCode: prefCurrencyCode,
+          theme: prefTheme,
+        },
+      });
+      if (currentBusiness?.id) {
+        await updateNotificationPreferences({
+          inventory: prefNotifications && catInventory,
+          sales: prefNotifications && catSales,
+          finances: manager && prefNotifications && catFinances,
+          team: prefNotifications && catTeam,
+          security: prefNotifications && catSecurity,
+          subscription: owner && prefNotifications && catSubscription,
+        });
+      }
+      setStatusBanner({
+        tone: 'success',
+        text: t('account.preferencesSection.savedSuccess'),
+      });
+    } catch (err) {
+      setPrefSaveError(
+        err instanceof Error && err.message
+          ? err.message
+          : t('theme.form.saveErrorFallback')
+      );
+    } finally {
+      savingPreferencesRef.current = false;
+      setBusyAction(null);
+    }
+  }
+
   function handleSavePreferences(e: FormEvent) {
     e.preventDefault();
-    void runAction(
-      'save-preferences',
-      async () => {
-        await updateUserPreferences({
-          language: prefLanguage,
-          notificationPreference: prefNotifications,
-          displayPreferences: {
-            compactMode: prefCompact,
-            showCurrencyCode: prefCurrencyCode,
-            theme,
-          },
-        });
-        if (currentBusiness?.id) {
-          await updateNotificationPreferences({
-            inventory: prefNotifications && catInventory,
-            sales: prefNotifications && catSales,
-            finances: manager && prefNotifications && catFinances,
-            team: prefNotifications && catTeam,
-            security: prefNotifications && catSecurity,
-            subscription: owner && prefNotifications && catSubscription,
-          });
-        }
-      },
-      t('account.preferencesSection.savedSuccess')
-    );
+    void executeSavePreferences();
+  }
+
+  function requestSectionChange(nextSection: AccountSectionId) {
+    if (
+      activeSection === 'preferences' &&
+      nextSection !== 'preferences' &&
+      isPreferencesDirty
+    ) {
+      setPendingLeaveAction(() => () => {
+        resetPreferencesDraft();
+        setActiveSection(nextSection);
+        setStatusBanner(null);
+      });
+      return;
+    }
+    if (nextSection === 'preferences') {
+      resetPreferencesDraft();
+    }
+    setActiveSection(nextSection);
+    setStatusBanner(null);
+  }
+
+  function requestMobileBackToMenu() {
+    if (activeSection === 'preferences' && isPreferencesDirty) {
+      setPendingLeaveAction(() => () => {
+        resetPreferencesDraft();
+        setMobileView('menu');
+        setStatusBanner(null);
+        window.scrollTo({ top: 0 });
+      });
+      return;
+    }
+    setMobileView('menu');
+    setStatusBanner(null);
+    window.scrollTo({ top: 0 });
   }
 
   return (
@@ -736,6 +942,9 @@ export function ProfileScreen() {
                       <button
                         type="button"
                         onClick={() => {
+                          if (item.id === 'preferences') {
+                            resetPreferencesDraft();
+                          }
                           setActiveSection(item.id);
                           setStatusBanner(null);
                           setMobileView('section');
@@ -808,10 +1017,7 @@ export function ProfileScreen() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => {
-                        setActiveSection(item.id);
-                        setStatusBanner(null);
-                      }}
+                      onClick={() => requestSectionChange(item.id)}
                       className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                         active ? 'bg-primary-soft text-primary-text font-semibold' : 'text-text-muted hover:bg-surface-muted hover:text-text-primary'
                       }`}
@@ -834,11 +1040,7 @@ export function ProfileScreen() {
         >
           <button
             type="button"
-            onClick={() => {
-              setMobileView('menu');
-              setStatusBanner(null);
-              window.scrollTo({ top: 0 });
-            }}
+            onClick={requestMobileBackToMenu}
             className="-ml-1.5 inline-flex min-h-[44px] items-center gap-1 rounded-[10px] px-1.5 text-[14px] font-semibold text-primary-text hover:bg-primary-soft cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 md:hidden"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -1910,25 +2112,59 @@ export function ProfileScreen() {
 
           {/* 6. PREFERENCIAS */}
           {activeSection === 'preferences' && (
-            <form onSubmit={handleSavePreferences} className={cardCls}>
-              <div>
-                <h2 className="text-[17px] font-semibold text-text-primary">
-                  {t('account.preferencesSection.title')}
-                </h2>
-                <p className="mt-0.5 text-[13px] text-text-secondary">
-                  {t('account.preferencesSection.subtitle')}
-                </p>
+            <form onSubmit={handleSavePreferences} noValidate className={cardCls}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[17px] font-semibold text-text-primary">
+                    {t('account.preferencesSection.title')}
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-text-secondary">
+                    {t('account.preferencesSection.subtitle')}
+                  </p>
+                </div>
+                {isPreferencesDirty && (
+                  <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-warning-border bg-warning-soft px-2.5 py-1 text-[12px] font-medium text-warning-text">
+                    {t('theme.form.pendingBadge')}
+                  </span>
+                )}
               </div>
+
+              {prefSaveError && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-danger-border bg-danger-soft px-4 py-3 text-[13px] text-danger-text"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="font-semibold">{t('theme.form.saveErrorTitle')}</p>
+                      <p className="mt-0.5 text-[12.5px] opacity-90">{prefSaveError}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => void executeSavePreferences()}
+                    className="inline-flex min-h-[36px] items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-[8px] border border-danger/30 bg-surface px-3 py-1.5 text-[12.5px] font-semibold text-danger-text hover:bg-danger-soft cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('theme.form.retryBtn')}</span>
+                  </button>
+                </div>
+              )}
 
               <div className="space-y-4 border-t border-border-subtle pt-4">
                 <label className="block text-[13px] font-medium text-text-primary">
                   {t('account.preferencesSection.languageLabel')}
                   <select
                     value={prefLanguage}
+                    disabled={Boolean(busyAction)}
+                    aria-invalid={Boolean(prefFieldErrors.language)}
                     onChange={(e) => {
                       const nextLang = e.target.value as AccountLanguage;
                       setPrefLanguage(nextLang);
-                      void updateUserPreferences({ language: nextLang });
+                      setPrefFieldErrors((prev) => ({ ...prev, language: undefined }));
+                      setPrefSaveError(null);
                     }}
                     className={inputCls}
                   >
@@ -1938,6 +2174,14 @@ export function ProfileScreen() {
                       </option>
                     ))}
                   </select>
+                  {prefFieldErrors.language && (
+                    <span
+                      role="alert"
+                      className="mt-1.5 block text-[12px] font-medium text-danger-text"
+                    >
+                      {t(`theme.form.${prefFieldErrors.language}`)}
+                    </span>
+                  )}
                   <span className="mt-1.5 block text-[12px] font-normal text-text-secondary">
                     {t('account.preferencesSection.languageHint')}
                   </span>
@@ -1945,17 +2189,17 @@ export function ProfileScreen() {
 
                 <ThemeSelector
                   themes={themes}
-                  value={theme}
+                  value={prefTheme}
                   disabled={Boolean(busyAction)}
+                  error={
+                    prefFieldErrors.theme
+                      ? t(`theme.form.${prefFieldErrors.theme}`)
+                      : undefined
+                  }
                   onChange={(nextTheme) => {
-                    setTheme(nextTheme, { animate: true });
-                    void updateUserPreferences({
-                      displayPreferences: {
-                        compactMode: prefCompact,
-                        showCurrencyCode: prefCurrencyCode,
-                        theme: nextTheme,
-                      },
-                    });
+                    setPrefTheme(nextTheme);
+                    setPrefFieldErrors((prev) => ({ ...prev, theme: undefined }));
+                    setPrefSaveError(null);
                   }}
                 />
 
@@ -2151,16 +2395,31 @@ export function ProfileScreen() {
                 </label>
               </div>
 
-              <div className="flex justify-end border-t border-border-subtle pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border-subtle pt-4">
+                <button
+                  type="button"
+                  disabled={!isPreferencesDirty || Boolean(busyAction)}
+                  onClick={() => {
+                    resetPreferencesDraft();
+                    setStatusBanner(null);
+                  }}
+                  className={secondaryBtnCls}
+                >
+                  <span>{t('theme.form.discardBtn')}</span>
+                </button>
                 <button
                   type="submit"
-                  disabled={Boolean(busyAction)}
+                  disabled={!isPreferencesDirty || Boolean(busyAction)}
                   className={primaryBtnCls}
                 >
                   {busyAction === 'save-preferences' && (
                     <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
                   )}
-                  <span>{t('account.preferencesSection.savePreferencesBtn')}</span>
+                  <span>
+                    {busyAction === 'save-preferences'
+                      ? t('theme.form.saving')
+                      : t('account.preferencesSection.savePreferencesBtn')}
+                  </span>
                 </button>
               </div>
             </form>
@@ -2473,6 +2732,65 @@ export function ProfileScreen() {
                   <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
                 )}
                 <span>{t('account.dangerSection.modalConfirmBtn')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unsaved Preferences Leave Confirmation Modal */}
+      {pendingLeaveAction && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unsaved-prefs-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !busyAction) {
+              setPendingLeaveAction(null);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/55 px-5 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-[440px] rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-4 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h3
+                id="unsaved-prefs-modal-title"
+                className="text-[17px] font-semibold text-text-primary"
+              >
+                {t('theme.form.leaveModalTitle')}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPendingLeaveAction(null)}
+                aria-label={t('common.close')}
+                className="rounded-[6px] p-1 text-text-secondary hover:bg-surface-muted hover:text-text-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="text-[13px] leading-relaxed text-text-muted">
+              {t('theme.form.leaveModalDescription')}
+            </p>
+
+            <div className="flex flex-wrap justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingLeaveAction(null)}
+                className={secondaryBtnCls}
+              >
+                {t('theme.form.stayBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const action = pendingLeaveAction;
+                  setPendingLeaveAction(null);
+                  action();
+                }}
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-danger px-4 py-2 text-[13px] font-semibold text-white hover:bg-danger-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
+              >
+                <span>{t('theme.form.leaveConfirmBtn')}</span>
               </button>
             </div>
           </div>

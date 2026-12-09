@@ -190,7 +190,7 @@ describe('Theme Anti-FOUC, Persistence & 8-Language i18n Parity', () => {
   it('integrates ThemeSelector into ProfileScreen Preferences and persists theme in displayPreferences', () => {
     const profileSource = readFileSync(resolve('src/screens/ProfileScreen.tsx'), 'utf8');
     expect(profileSource).toContain('<ThemeSelector');
-    expect(profileSource).toContain('theme: nextTheme');
+    expect(profileSource).toContain('theme: prefTheme');
   });
 
   it('provides complete theme translations in all 8 supported languages', () => {

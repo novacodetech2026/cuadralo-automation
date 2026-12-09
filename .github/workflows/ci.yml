@@ -31,11 +31,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install audio fixture encoder
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
       - name: TypeScript typecheck
         run: npm run lint
 
       - name: Run automated test suites
-        run: npm run test
+        run: |
+          printf '%s\n' 'VITE_SUPABASE_URL=https://xtumewhjfajrwgadzysi.supabase.co' 'VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_isolated_test_fixture' > .env
+          npm run test
 
       - name: Build production bundle
         run: npm run build
