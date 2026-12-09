@@ -205,6 +205,21 @@ function mapInvitation(row: InvitationRow): BusinessInvitationRecord {
   };
 }
 
+// FunctionsHttpError wraps the server's JSON response in context.
+async function readInvitationFunctionError(error: unknown, fallback?: string): Promise<unknown> {
+  if (fallback) return fallback;
+  const context = (error as { context?: unknown } | null)?.context;
+  if (context instanceof Response) {
+    try {
+      const body = await context.clone().json() as { error?: unknown };
+      if (typeof body.error === 'string') return { message: body.error, status: context.status };
+    } catch {
+      // Preserve the original error if the response is not JSON.
+    }
+  }
+  return error;
+}
+
 export const businessRepository = {
   async getMembershipsForUser(userId: string): Promise<BusinessMembership[]> {
     const client = requireSupabase();
@@ -718,7 +733,7 @@ export const businessRepository = {
     if (error || data?.error || !data?.invitation) {
       throw new Error(
         translateSupabaseError(
-          error ?? data?.error,
+          await readInvitationFunctionError(error, data?.error),
           i18n.t('common.errorGeneric')
         )
       );
@@ -741,7 +756,7 @@ export const businessRepository = {
     if (error || data?.error || !data?.invitation) {
       throw new Error(
         translateSupabaseError(
-          error ?? data?.error,
+          await readInvitationFunctionError(error, data?.error),
           i18n.t('common.errorGeneric')
         )
       );
