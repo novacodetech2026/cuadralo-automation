@@ -244,6 +244,22 @@ async function optimizeImageBlob(
   }
 }
 
+// Normalize browser-decodable product photos to a safe storage format.
+async function normalizeProductPhoto(file: File): Promise<File> {
+  if (!file.size || file.size > MAX_PRODUCT_IMAGE_BYTES) {
+    throw new Error(file.size ? 'La imagen supera el máximo de 8 MB.' : i18n.t('common.errorGeneric'));
+  }
+  if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?|ico|svg)$/i.test(file.name)) {
+    throw new Error(i18n.t('account.profileSection.photoHint'));
+  }
+  if (ALLOWED_IMAGE_MIME_TYPES.has(file.type.toLowerCase())) return file;
+  const optimized = await optimizeImageBlob(file, { targetSize: 1600, squareCrop: false, forceJpeg: true });
+  if (optimized.blob === file || !ALLOWED_IMAGE_MIME_TYPES.has(optimized.mimeType)) {
+    throw new Error(i18n.t('inventory.imageDecodeError', { defaultValue: 'No se pudo abrir esta imagen. Convierte el archivo a JPG o PNG e inténtalo nuevamente.' }));
+  }
+  return new File([optimized.blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: optimized.mimeType });
+}
+
 export class SupabaseStorageService implements StorageService {
   private activeBusinessId: string | null = null;
 
@@ -266,6 +282,7 @@ export class SupabaseStorageService implements StorageService {
     file: File,
     productId?: string
   ): Promise<StorageUploadResult> {
+    file = await normalizeProductPhoto(file);
     const validationError = validateProductImageFile(file);
     if (validationError) {
       throw new Error(validationError);
