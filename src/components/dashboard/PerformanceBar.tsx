@@ -72,7 +72,7 @@ function InfoTip({ label, text, alignClass }: { label: string; text: string; ali
         onClick={() => setOpen((v) => !v)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        className="grid h-7 w-7 place-items-center rounded-full text-[#98A2B3] transition-colors hover:bg-[#EEF4FF] hover:text-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/40 cursor-help"
+        className="grid h-7 w-7 place-items-center rounded-full text-[#98A2B3] transition-colors hover:bg-[#EEF4FF] hover:text-[#2F80ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/40 cursor-help"
       >
         <Info className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -117,7 +117,7 @@ function DeltaBadge({
     ? 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
     : good
       ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300'
-      : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300';
+      : 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300';
   const value = formatPercent(ratio, locale, 'abs');
   const spoken = direction === 'flat'
     ? t('dashboard.perf.srFlat', { compare: compareLabel })
@@ -158,10 +158,10 @@ function ComparisonSparkline({
 }
 
 const METRIC_CONFIG = [
-  { icon: Wallet, accent: '#4F46E5', iconBg: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300', value: 'text-indigo-700 dark:text-indigo-300' },
-  { icon: ShoppingCart, accent: '#0284C7', iconBg: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300', value: 'text-slate-950 dark:text-white' },
-  { icon: ReceiptText, accent: '#E11D48', iconBg: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300', value: 'text-slate-950 dark:text-white' },
-  { icon: Scale, accent: '#2563EB', iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300', value: 'text-blue-700 dark:text-blue-300' },
+  { icon: Wallet, accent: '#2F80ED', iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300', value: 'text-blue-700 dark:text-blue-300' },
+  { icon: ShoppingCart, accent: '#16A36A', iconBg: 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300', value: 'text-slate-950 dark:text-white' },
+  { icon: ReceiptText, accent: '#E5484D', iconBg: 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300', value: 'text-slate-950 dark:text-white' },
+  { icon: Scale, accent: '#2F80ED', iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300', value: 'text-blue-700 dark:text-blue-300' },
 ] as const;
 
 function MetricCard({
@@ -181,7 +181,7 @@ function MetricCard({
   const config = METRIC_CONFIG[index];
   const Icon = config.icon;
   return (
-    <article className={`group relative flex min-h-[174px] min-w-0 flex-col overflow-visible rounded-2xl border bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_12px_28px_-16px_rgba(37,99,235,0.22)] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none dark:hover:border-blue-500/30 sm:min-h-[190px] sm:p-5 ${index === 0 ? 'border-indigo-100 dark:border-indigo-500/20' : 'border-slate-200'}`}>
+    <article className={`group relative flex min-h-[174px] min-w-0 flex-col overflow-visible rounded-2xl border bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_12px_28px_-16px_rgba(47,128,237,0.20)] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none dark:hover:border-blue-500/30 sm:min-h-[190px] sm:p-5 ${index === 0 ? 'border-blue-100 dark:border-blue-500/20' : 'border-slate-200'}`}>
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${config.iconBg}`}>
@@ -246,7 +246,7 @@ export function PerformanceBar({
     <section aria-label={ariaLabel} data-perf-bar="" className="order-1 min-w-0 space-y-3.5">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0.5">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-gradient-to-r from-indigo-500 to-blue-500 shadow-[0_0_0_4px_rgba(79,70,229,0.09)]" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-full bg-gradient-to-r from-blue-500 to-blue-500 shadow-[0_0_0_4px_rgba(47,128,237,0.10)]" aria-hidden="true" />
           <h2 className="text-[15px] font-bold tracking-[-0.025em] text-slate-900 dark:text-white">{t('dashboard.perf.title')}</h2>
         </div>
         <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-slate-500 dark:text-slate-400">
@@ -294,11 +294,11 @@ export function PerformanceBar({
           label={t('dashboard.kpiOperatingBalance')}
           info={t('dashboard.perf.balanceInfo')}
           value={money(metrics.operatingBalance)}
-          valueClassName={metrics.operatingBalance < 0 ? 'text-rose-600 dark:text-rose-400' : METRIC_CONFIG[3].value}
+          valueClassName={metrics.operatingBalance < 0 ? 'text-red-600 dark:text-red-400' : METRIC_CONFIG[3].value}
           current={metrics.operatingBalance}
           previous={null}
           delta={margin !== null ? (
-            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums ${margin < 0 ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300' : 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300'}`}>
+            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums ${margin < 0 ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300' : 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300'}`}>
               {t('dashboard.perf.margin', { value: formatPercent(margin, locale, 'raw') })}
             </span>
           ) : (
