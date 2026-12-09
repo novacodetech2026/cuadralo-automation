@@ -226,17 +226,17 @@ export function DeleteProductModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[480px] overflow-hidden rounded-t-[20px] border border-[#E7E9ED] bg-white shadow-xl sm:rounded-[18px]"
+        className="w-full max-w-[480px] overflow-hidden rounded-t-[20px] border border-border bg-surface shadow-xl sm:rounded-[18px]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#F0F2F5] px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#FEF2F2] text-[#C62828]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-danger-soft text-danger-text">
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </div>
             <h2
               id="delete-product-modal-title"
-              className="truncate text-[17px] font-semibold text-[#17191C]"
+              className="truncate text-[17px] font-semibold text-text-primary"
             >
               {t('inventory.deleteProduct.modalTitle')}
             </h2>
@@ -246,7 +246,7 @@ export function DeleteProductModal({
             disabled={isSubmitting}
             onClick={onClose}
             aria-label={t('common.close')}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-muted hover:text-text-primary cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <X className="h-4 w-4" />
           </button>
@@ -255,19 +255,19 @@ export function DeleteProductModal({
         {/* Body */}
         <div className="max-h-[78dvh] overflow-y-auto px-5 py-4 space-y-4">
           {/* Product summary */}
-          <div className="flex items-center gap-3.5 rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-3">
+          <div className="flex items-center gap-3.5 rounded-[12px] border border-border bg-surface-subtle p-3">
             <ProductImage
               src={product.imageUrl}
               alt={product.name}
-              className="h-14 w-14 shrink-0 rounded-[10px] border border-[#E7E9ED]"
+              className="h-14 w-14 shrink-0 rounded-[10px] border border-border"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-semibold text-[#17191C]">
+              <p className="truncate text-[15px] font-semibold text-text-primary">
                 {product.name}
               </p>
-              <p className="mt-0.5 text-[13px] text-[#667085] tabular-nums">
+              <p className="mt-0.5 text-[13px] text-text-secondary tabular-nums">
                 {t('inventory.deleteProduct.availableStockLabel')}:{' '}
-                <span className="font-semibold text-[#17191C]">
+                <span className="font-semibold text-text-primary">
                   {formatQuantity(product.stock)}
                   {unitText ? ` ${unitText}` : ''}
                 </span>
@@ -277,13 +277,13 @@ export function DeleteProductModal({
 
           {/* Warning & Historical integrity */}
           <div className="space-y-2.5">
-            <div className="flex items-start gap-2.5 rounded-[12px] border border-[#F8D7DA] bg-[#FEF2F2] p-3.5">
+            <div className="flex items-start gap-2.5 rounded-[12px] border border-danger-border bg-danger-soft p-3.5">
               <AlertTriangle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#C62828]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-danger-text"
                 aria-hidden="true"
               />
               <div className="min-w-0 text-[13px] leading-relaxed">
-                <p className="font-semibold text-[#991B1B]">
+                <p className="font-semibold text-danger-text">
                   {t('inventory.deleteProduct.catalogWarningTitle')}
                 </p>
                 <p className="mt-0.5 text-[#7F1D1D]">
@@ -292,12 +292,12 @@ export function DeleteProductModal({
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] p-3.5">
+            <div className="flex items-start gap-2.5 rounded-[12px] border border-border bg-surface-muted p-3.5">
               <ShieldCheck
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#168052]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-success-text"
                 aria-hidden="true"
               />
-              <p className="text-[13px] leading-relaxed text-[#475467]">
+              <p className="text-[13px] leading-relaxed text-text-secondary">
                 {t('inventory.deleteProduct.historyPreservedNote')}
               </p>
             </div>
@@ -306,20 +306,20 @@ export function DeleteProductModal({
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-[10px] border border-[#F8D7DA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] font-medium text-[#B42328]"
+              className="rounded-[10px] border border-danger-border bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger-text"
             >
               {errorMessage}
             </div>
           )}
 
           {isLoadingStatus ? (
-            <div className="flex items-center justify-center gap-2 py-5 text-[13px] text-[#667085]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#2F80ED]" />
+            <div className="flex items-center justify-center gap-2 py-5 text-[13px] text-text-secondary">
+              <Loader2 className="h-4 w-4 animate-spin text-primary-text" />
               <span>{t('inventory.deleteProduct.loadingPinStatus')}</span>
             </div>
           ) : needsSetup ? (
             <form onSubmit={handleSetupPin} className="space-y-3.5 pt-1">
-              <div className="rounded-[12px] border border-[#DBEAFE] bg-[#EFF6FF] p-3.5">
+              <div className="rounded-[12px] border border-[#DBEAFE] bg-primary-soft p-3.5">
                 <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#1E3A8A]">
                   <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('inventory.deleteProduct.setupPinTitle')}</span>
@@ -330,7 +330,7 @@ export function DeleteProductModal({
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="block text-[13px] font-medium text-[#17191C]">
+                <label className="block text-[13px] font-medium text-text-primary">
                   {t('inventory.deleteProduct.newPinLabel')}
                   <input
                     type="password"
@@ -345,11 +345,11 @@ export function DeleteProductModal({
                     }}
                     placeholder={t('account.securitySection.pinPlaceholder')}
                     disabled={isSubmitting}
-                    className="mt-1.5 w-full min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 py-2 text-[14px] text-[#17191C] tracking-widest placeholder:tracking-normal placeholder:text-[#7B8494] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15 disabled:bg-[#F7F8FA]"
+                    className="mt-1.5 w-full min-h-[42px] rounded-[10px] border border-border bg-surface px-3.5 py-2 text-[14px] text-text-primary tracking-widest placeholder:tracking-normal placeholder:text-text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:bg-surface-muted"
                   />
                 </label>
 
-                <label className="block text-[13px] font-medium text-[#17191C]">
+                <label className="block text-[13px] font-medium text-text-primary">
                   {t('inventory.deleteProduct.confirmPinLabel')}
                   <input
                     type="password"
@@ -364,17 +364,17 @@ export function DeleteProductModal({
                     }}
                     placeholder={t('account.securitySection.pinPlaceholder')}
                     disabled={isSubmitting}
-                    className="mt-1.5 w-full min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 py-2 text-[14px] text-[#17191C] tracking-widest placeholder:tracking-normal placeholder:text-[#7B8494] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15 disabled:bg-[#F7F8FA]"
+                    className="mt-1.5 w-full min-h-[42px] rounded-[10px] border border-border bg-surface px-3.5 py-2 text-[14px] text-text-primary tracking-widest placeholder:tracking-normal placeholder:text-text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:bg-surface-muted"
                   />
                 </label>
               </div>
 
-              <div className="flex flex-col-reverse gap-2.5 border-t border-[#F0F2F5] pt-4 sm:flex-row sm:justify-end">
+              <div className="flex flex-col-reverse gap-2.5 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={onClose}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-[10px] border border-border bg-surface px-4 py-2.5 text-[14px] font-semibold text-text-primary hover:bg-surface-muted cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
                 >
                   {t('inventory.deleteProduct.cancelBtn')}
                 </button>
@@ -383,7 +383,7 @@ export function DeleteProductModal({
                   disabled={
                     isSubmitting || newPin.length < 4 || newPin !== confirmPin
                   }
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#2F80ED] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1D64D8] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-primary-hover cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
                 >
                   {isSubmitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -400,9 +400,9 @@ export function DeleteProductModal({
             </form>
           ) : (
             <form onSubmit={handleConfirmDelete} className="space-y-4 pt-1">
-              <label className="block text-[13px] font-medium text-[#17191C]">
+              <label className="block text-[13px] font-medium text-text-primary">
                 <span className="flex items-center gap-1.5">
-                  <Lock className="h-3.5 w-3.5 text-[#667085]" aria-hidden="true" />
+                  <Lock className="h-3.5 w-3.5 text-text-secondary" aria-hidden="true" />
                   <span>{t('inventory.deleteProduct.pinSectionLabel')}</span>
                 </span>
                 <input
@@ -419,16 +419,16 @@ export function DeleteProductModal({
                   }}
                   placeholder={t('inventory.deleteProduct.pinPlaceholder')}
                   disabled={isSubmitting || isLocked}
-                  className="mt-1.5 w-full min-h-[44px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 py-2 text-[15px] text-[#17191C] tracking-widest placeholder:tracking-normal placeholder:text-[#7B8494] focus:border-[#C62828] focus:outline-none focus:ring-2 focus:ring-[#C62828]/15 disabled:bg-[#F7F8FA] disabled:text-[#667085]"
+                  className="mt-1.5 w-full min-h-[44px] rounded-[10px] border border-border bg-surface px-3.5 py-2 text-[15px] text-text-primary tracking-widest placeholder:tracking-normal placeholder:text-text-subtle focus:border-[#C62828] focus:outline-none focus:ring-2 focus:ring-[#C62828]/15 disabled:bg-surface-muted disabled:text-text-secondary"
                 />
               </label>
 
-              <div className="flex flex-col-reverse gap-2.5 border-t border-[#F0F2F5] pt-4 sm:flex-row sm:justify-end">
+              <div className="flex flex-col-reverse gap-2.5 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={onClose}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-[10px] border border-border bg-surface px-4 py-2.5 text-[14px] font-semibold text-text-primary hover:bg-surface-muted cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
                 >
                   {t('inventory.deleteProduct.cancelBtn')}
                 </button>

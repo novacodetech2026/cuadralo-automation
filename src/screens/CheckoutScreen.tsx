@@ -210,16 +210,16 @@ export function CheckoutScreen() {
             <div className="min-w-0 space-y-5 lg:col-span-7">
               <section
                 aria-labelledby="checkout-items-heading"
-                className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.04)]"
+                className="overflow-hidden rounded-[16px] border border-border bg-surface shadow-[0_1px_3px_rgba(16,24,40,0.04)]"
               >
-                <div className="flex items-center justify-between gap-3 border-b border-[#F0F2F5] px-5 py-4">
+                <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
                   <h2
                     id="checkout-items-heading"
-                    className="text-[15px] font-semibold tracking-[-0.01em] text-[#17191C]"
+                    className="text-[15px] font-semibold tracking-[-0.01em] text-text-primary"
                   >
                     {t('pos.productsSectionTitle')}
                   </h2>
-                  <span className="text-[13px] font-medium text-[#667085] tabular-nums">
+                  <span className="text-[13px] font-medium text-text-secondary tabular-nums">
                     {formatCountLabel(
                       cartItemCount,
                       t('common.productSingular'),
@@ -228,7 +228,7 @@ export function CheckoutScreen() {
                   </span>
                 </div>
 
-                <div className="divide-y divide-[#F0F2F5]">
+                <div className="divide-y divide-border-subtle">
                   {cart.map((item) => {
                     const liveProduct = productById.get(item.productId);
                     const maxStock = liveProduct?.stock ?? item.availableStock;
@@ -238,22 +238,22 @@ export function CheckoutScreen() {
                     return (
                       <div
                         key={item.productId}
-                        className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAFBFD] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-4"
+                        className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-4"
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-3.5">
                           <ProductImage
                             src={liveProduct?.imageUrl ?? item.imageUrl}
                             alt={item.name}
-                            className="h-12 w-12 shrink-0 rounded-[11px] border border-[#E7E9ED]"
+                            className="h-12 w-12 shrink-0 rounded-[11px] border border-border"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[15px] font-medium leading-snug text-[#17191C]">
+                            <p className="truncate text-[15px] font-medium leading-snug text-text-primary">
                               {item.name}
                             </p>
-                            <p className="mt-0.5 text-[13px] text-[#667085] tabular-nums">
+                            <p className="mt-0.5 text-[13px] text-text-secondary tabular-nums">
                               {formatCurrency(item.unitPrice)} {t('pos.unitPriceEach')}
                               {atLimit && (
-                                <span className="text-[#98A2B3]">
+                                <span className="text-text-icon">
                                   {' · '}
                                   {t('pos.maxStockHint', { count: maxStock })}
                                 </span>
@@ -263,13 +263,13 @@ export function CheckoutScreen() {
                         </div>
 
                         <div className="flex items-center justify-between gap-4 pl-[62px] sm:justify-end sm:gap-5 sm:pl-0">
-                          <div className="inline-flex shrink-0 items-center rounded-[10px] border border-[#E2E6EC] bg-[#F8F9FB] p-0.5">
+                          <div className="inline-flex shrink-0 items-center rounded-[10px] border border-border bg-surface-muted p-0.5">
                             <button
                               type="button"
                               disabled={isSubmittingSale}
                               onClick={() => decrementCartItem(item.productId)}
                               aria-label={`${item.name} -`}
-                              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E7E9ED] bg-white text-[#17191C] transition-all hover:border-[#D0D5DD] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 active:scale-[0.96] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 sm:h-8 sm:w-8"
+                              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-surface text-text-primary transition-all hover:border-border-strong hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.96] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 sm:h-8 sm:w-8"
                             >
                               <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -284,10 +284,10 @@ export function CheckoutScreen() {
                               disabled={isSubmittingSale || atLimit}
                               onClick={() => incrementCartItem(item.productId)}
                               aria-label={`${item.name} +`}
-                              className={`flex h-9 w-9 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all sm:h-8 sm:w-8 ${
+                              className={`flex h-9 w-9 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-all sm:h-8 sm:w-8 ${
                                 isSubmittingSale || atLimit
-                                  ? 'bg-[#E7E9ED] text-[#98A2B3] cursor-not-allowed'
-                                  : 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] active:scale-[0.96] cursor-pointer'
+                                  ? 'bg-surface-control text-text-icon cursor-not-allowed'
+                                  : 'bg-primary text-white hover:bg-primary-hover active:scale-[0.96] cursor-pointer'
                               }`}
                             >
                               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -295,7 +295,7 @@ export function CheckoutScreen() {
                           </div>
 
                           <div className="min-w-[88px] text-right">
-                            <p className="text-[15px] font-semibold text-[#17191C] tabular-nums">
+                            <p className="text-[15px] font-semibold text-text-primary tabular-nums">
                               {formatCurrency(lineTotal)}
                             </p>
                           </div>
@@ -308,11 +308,11 @@ export function CheckoutScreen() {
 
               <section
                 aria-labelledby="payment-method-heading"
-                className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.04)] sm:p-6"
+                className="rounded-[16px] border border-border bg-surface p-4 shadow-[0_1px_3px_rgba(16,24,40,0.04)] sm:p-6"
               >
                 <h2
                   id="payment-method-heading"
-                  className="mb-3.5 text-[15px] font-semibold tracking-[-0.01em] text-[#17191C]"
+                  className="mb-3.5 text-[15px] font-semibold tracking-[-0.01em] text-text-primary"
                 >
                   {t('pos.paymentMethodTitle')}
                 </h2>
@@ -327,18 +327,18 @@ export function CheckoutScreen() {
                         disabled={isSubmittingSale}
                         onClick={() => setPaymentMethod(id)}
                         aria-pressed={isSelected}
-                        className={`group flex min-h-[58px] items-center justify-between gap-3 rounded-[14px] border px-4 py-3 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 sm:min-h-[104px] sm:flex-col sm:items-stretch sm:justify-between sm:p-4 ${
+                        className={`group flex min-h-[58px] items-center justify-between gap-3 rounded-[14px] border px-4 py-3 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:min-h-[104px] sm:flex-col sm:items-stretch sm:justify-between sm:p-4 ${
                           isSelected
-                            ? 'border-[#2F80ED] bg-[#F5F9FF] ring-1 ring-[#2F80ED]/15'
-                            : 'border-[#E7E9ED] bg-white hover:border-[#CFD5DF] hover:bg-[#FAFBFD]'
+                            ? 'border-primary bg-primary-soft ring-1 ring-primary/15'
+                            : 'border-border bg-surface hover:border-border-strong hover:bg-surface-subtle'
                         } disabled:cursor-not-allowed disabled:opacity-60`}
                       >
                         <div className="flex items-center gap-3 sm:w-full sm:justify-between">
                           <span
                             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] transition-colors ${
                               isSelected
-                                ? 'bg-[#2F80ED] text-white'
-                                : 'bg-[#F4F6F8] text-[#475467] group-hover:bg-[#ECEFF3] group-hover:text-[#17191C]'
+                                ? 'bg-primary text-white'
+                                : 'bg-surface-muted text-text-secondary group-hover:bg-surface-control group-hover:text-text-primary'
                             }`}
                             aria-hidden="true"
                           >
@@ -346,7 +346,7 @@ export function CheckoutScreen() {
                           </span>
                           <span
                             className={`text-[15px] font-semibold sm:hidden ${
-                              isSelected ? 'text-[#1D64D8]' : 'text-[#17191C]'
+                              isSelected ? 'text-primary-text' : 'text-text-primary'
                             }`}
                           >
                             {t(`pos.methods.${id}`)}
@@ -355,8 +355,8 @@ export function CheckoutScreen() {
                             aria-hidden="true"
                             className={`hidden h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors sm:flex ${
                               isSelected
-                                ? 'bg-[#2F80ED] text-white'
-                                : 'border-[1.5px] border-[#D0D5DD] bg-white'
+                                ? 'bg-primary text-white'
+                                : 'border-[1.5px] border-border-strong bg-surface'
                             }`}
                           >
                             {isSelected && <Check className="h-3 w-3" strokeWidth={3} />}
@@ -366,7 +366,7 @@ export function CheckoutScreen() {
                         <div className="flex items-center justify-between">
                           <span
                             className={`hidden text-[15px] font-semibold sm:block ${
-                              isSelected ? 'text-[#1D64D8]' : 'text-[#17191C]'
+                              isSelected ? 'text-primary-text' : 'text-text-primary'
                             }`}
                           >
                             {t(`pos.methods.${id}`)}
@@ -375,8 +375,8 @@ export function CheckoutScreen() {
                             aria-hidden="true"
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors sm:hidden ${
                               isSelected
-                                ? 'bg-[#2F80ED] text-white'
-                                : 'border-[1.5px] border-[#D0D5DD] bg-white'
+                                ? 'bg-primary text-white'
+                                : 'border-[1.5px] border-border-strong bg-surface'
                             }`}
                           >
                             {isSelected && <Check className="h-3 w-3" strokeWidth={3} />}
@@ -393,11 +393,11 @@ export function CheckoutScreen() {
             <aside className="min-w-0 lg:col-span-5 lg:sticky lg:top-6">
               <section
                 aria-labelledby="financial-summary-heading"
-                className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 shadow-[0_4px_16px_rgba(16,24,40,0.05)] sm:p-6"
+                className="rounded-[16px] border border-border bg-surface p-4 shadow-[0_4px_16px_rgba(16,24,40,0.05)] sm:p-6"
               >
                 <h2
                   id="financial-summary-heading"
-                  className="text-[16px] font-semibold tracking-[-0.01em] text-[#17191C]"
+                  className="text-[16px] font-semibold tracking-[-0.01em] text-text-primary"
                 >
                   {t('pos.financialSummaryTitle')}
                 </h2>
@@ -405,8 +405,8 @@ export function CheckoutScreen() {
                 <div className="mt-4 space-y-3">
                   {/* Subtotal */}
                   <div className="flex items-center justify-between gap-4 text-[14px]">
-                    <span className="text-[#667085]">{t('pos.subtotal')}</span>
-                    <span className="font-medium text-[#17191C] tabular-nums">
+                    <span className="text-text-secondary">{t('pos.subtotal')}</span>
+                    <span className="font-medium text-text-primary tabular-nums">
                       {formatCurrency(cartSubtotal)}
                     </span>
                   </div>
@@ -419,17 +419,17 @@ export function CheckoutScreen() {
                           type="button"
                           disabled={isSubmittingSale}
                           onClick={handleOpenDiscount}
-                          className="inline-flex items-center gap-1.5 rounded-[8px] py-1 text-[13px] font-medium text-[#2F80ED] transition-colors hover:text-[#1D64D8] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-[8px] py-1 text-[13px] font-medium text-primary-text transition-colors hover:text-primary-text cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Tag className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t('pos.addDiscount')}</span>
                         </button>
                       ) : (
-                        <div className="space-y-2.5 rounded-[12px] border border-[#E7E9ED] bg-[#F8F9FB] p-3">
+                        <div className="space-y-2.5 rounded-[12px] border border-border bg-surface-muted p-3">
                           <div className="flex items-center justify-between gap-2">
                             <label
                               htmlFor="checkout-discount-input"
-                              className="text-[13px] font-medium text-[#17191C]"
+                              className="text-[13px] font-medium text-text-primary"
                             >
                               {t('financial.discount')}
                             </label>
@@ -437,7 +437,7 @@ export function CheckoutScreen() {
                               type="button"
                               disabled={isSubmittingSale}
                               onClick={handleRemoveDiscount}
-                              className="inline-flex min-h-[30px] items-center gap-1 rounded-[7px] px-2 py-1 text-[12px] font-medium text-[#667085] transition-colors hover:bg-[#ECEEF2] hover:text-[#B42328] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-[7px] px-2 py-1 text-[12px] font-medium text-text-secondary transition-colors hover:bg-surface-control hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <X className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>{t('pos.removeDiscount')}</span>
@@ -448,7 +448,7 @@ export function CheckoutScreen() {
                             <div
                               role="group"
                               aria-label={t('pos.discountTypeLabel')}
-                              className="inline-flex shrink-0 rounded-[9px] border border-[#E2E6EC] bg-white p-0.5"
+                              className="inline-flex shrink-0 rounded-[9px] border border-border bg-surface p-0.5"
                             >
                               <button
                                 type="button"
@@ -456,10 +456,10 @@ export function CheckoutScreen() {
                                 aria-pressed={discountType === 'percentage'}
                                 title={t('financial.percentage')}
                                 onClick={() => handleSelectDiscountType('percentage')}
-                                className={`h-8 min-w-[40px] rounded-[7px] px-2.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                                className={`h-8 min-w-[40px] rounded-[7px] px-2.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                                   discountType === 'percentage'
-                                    ? 'bg-[#2F80ED] text-white'
-                                    : 'text-[#475467] hover:text-[#17191C]'
+                                    ? 'bg-primary text-white'
+                                    : 'text-text-secondary hover:text-text-primary'
                                 }`}
                               >
                                 %
@@ -470,10 +470,10 @@ export function CheckoutScreen() {
                                 aria-pressed={discountType === 'fixed'}
                                 title={t('financial.fixed')}
                                 onClick={() => handleSelectDiscountType('fixed')}
-                                className={`h-8 min-w-[44px] rounded-[7px] px-2.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                                className={`h-8 min-w-[44px] rounded-[7px] px-2.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                                   discountType === 'fixed'
-                                    ? 'bg-[#2F80ED] text-white'
-                                    : 'text-[#475467] hover:text-[#17191C]'
+                                    ? 'bg-primary text-white'
+                                    : 'text-text-secondary hover:text-text-primary'
                                 }`}
                               >
                                 {currencyPrefix}
@@ -481,16 +481,16 @@ export function CheckoutScreen() {
                             </div>
 
                             <div
-                              className={`flex h-9 w-[136px] items-center gap-1.5 rounded-[9px] border bg-white px-2.5 transition-colors focus-within:ring-2 ${
+                              className={`flex h-9 w-[136px] items-center gap-1.5 rounded-[9px] border bg-surface px-2.5 transition-colors focus-within:ring-2 ${
                                 invalidDiscount
-                                  ? 'border-[#E5484D] focus-within:ring-[#E5484D]/25'
-                                  : 'border-[#DCE0E7] focus-within:border-[#2F80ED] focus-within:ring-[#2F80ED]/20'
+                                  ? 'border-danger focus-within:ring-danger/25'
+                                  : 'border-border focus-within:border-primary focus-within:ring-primary/20'
                               }`}
                             >
                               {discountType === 'fixed' && (
                                 <span
                                   aria-hidden="true"
-                                  className="shrink-0 text-[13px] font-medium text-[#667085]"
+                                  className="shrink-0 text-[13px] font-medium text-text-secondary"
                                 >
                                   {currencyPrefix}
                                 </span>
@@ -507,12 +507,12 @@ export function CheckoutScreen() {
                                 placeholder="0"
                                 value={discountInput}
                                 onChange={(e) => setDiscountInput(e.target.value)}
-                                className="w-full min-w-0 bg-transparent text-right text-[14px] font-medium text-[#17191C] tabular-nums placeholder:text-[#98A2B3] focus:outline-none disabled:opacity-50"
+                                className="w-full min-w-0 bg-transparent text-right text-[14px] font-medium text-text-primary tabular-nums placeholder:text-text-icon focus:outline-none disabled:opacity-50"
                               />
                               {discountType === 'percentage' && (
                                 <span
                                   aria-hidden="true"
-                                  className="shrink-0 text-[13px] font-medium text-[#667085]"
+                                  className="shrink-0 text-[13px] font-medium text-text-secondary"
                                 >
                                   %
                                 </span>
@@ -521,7 +521,7 @@ export function CheckoutScreen() {
                           </div>
 
                           {invalidDiscount && (
-                            <p role="alert" className="text-[12px] font-medium text-[#B42328]">
+                            <p role="alert" className="text-[12px] font-medium text-danger-text">
                               {t('financial.invalid')}
                             </p>
                           )}
@@ -533,11 +533,11 @@ export function CheckoutScreen() {
                   {/* Applied discount line */}
                   {discountsAllowed && showDiscount && !invalidDiscount && discountAmount > 0 && (
                     <div className="flex items-center justify-between gap-4 text-[14px]">
-                      <span className="text-[#667085]">
+                      <span className="text-text-secondary">
                         {t('financial.discount')}
                         {discountType === 'percentage' ? ` (${discountValue}%)` : ''}
                       </span>
-                      <span className="font-medium text-[#16A36A] tabular-nums">
+                      <span className="font-medium text-success tabular-nums">
                         − {formatCurrency(discountAmount)}
                       </span>
                     </div>
@@ -546,19 +546,19 @@ export function CheckoutScreen() {
                   {/* Taxable base & configured tax (only when enabled by owner) */}
                   {taxEnabled && (
                     <>
-                      <div className="flex items-center justify-between gap-4 border-t border-[#F0F2F5] pt-3 text-[14px]">
-                        <span className="text-[#667085]">{t('pos.taxableBase')}</span>
-                        <span className="font-medium text-[#17191C] tabular-nums">
+                      <div className="flex items-center justify-between gap-4 border-t border-border-subtle pt-3 text-[14px]">
+                        <span className="text-text-secondary">{t('pos.taxableBase')}</span>
+                        <span className="font-medium text-text-primary tabular-nums">
                           {formatCurrency(taxableBase)}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between gap-4 text-[14px]">
-                        <span className="text-[#667085]">
+                        <span className="text-text-secondary">
                           {resolvedTaxName} ({rate}%)
                           {inclusive ? ` · ${t('financial.included')}` : ''}
                         </span>
-                        <span className="font-medium text-[#17191C] tabular-nums">
+                        <span className="font-medium text-text-primary tabular-nums">
                           {formatCurrency(tax)}
                         </span>
                       </div>
@@ -567,11 +567,11 @@ export function CheckoutScreen() {
                 </div>
 
                 {/* Dominant Total */}
-                <div className="mt-5 flex items-baseline justify-between gap-4 border-t border-[#E7E9ED] pt-4">
-                  <span className="text-[15px] font-semibold text-[#17191C]">
+                <div className="mt-5 flex items-baseline justify-between gap-4 border-t border-border pt-4">
+                  <span className="text-[15px] font-semibold text-text-primary">
                     {t('pos.totalToCharge')}
                   </span>
-                  <span className="text-[30px] font-bold leading-none tracking-[-0.025em] text-[#17191C] tabular-nums sm:text-[32px]">
+                  <span className="text-[30px] font-bold leading-none tracking-[-0.025em] text-text-primary tabular-nums sm:text-[32px]">
                     {formatCurrency(cartTotal)}
                   </span>
                 </div>
@@ -579,7 +579,7 @@ export function CheckoutScreen() {
                 {errorMessage && (
                   <div
                     role="alert"
-                    className="mt-4 flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF3F2] px-3.5 py-3 text-[13px] leading-snug text-[#B42328]"
+                    className="mt-4 flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] leading-snug text-danger-text"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{errorMessage}</span>
@@ -615,13 +615,13 @@ export function CheckoutScreen() {
 
           {/* Mobile & Tablet Sticky Bottom Checkout Bar */}
           {!isKeyboardOpen && (
-            <div className="fixed bottom-16 left-0 right-0 z-30 border-t border-[#E7E9ED] bg-white/95 px-4 py-3 shadow-[0_-4px_14px_rgba(16,24,40,0.06)] backdrop-blur-md pb-safe md:bottom-0 md:left-[260px] lg:hidden">
+            <div className="fixed bottom-16 left-0 right-0 z-30 border-t border-border bg-surface/95 px-4 py-3 shadow-[0_-4px_14px_rgba(16,24,40,0.06)] backdrop-blur-md pb-safe md:bottom-0 md:left-[260px] lg:hidden">
               <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-medium text-[#667085]">
+                  <p className="text-[11px] font-medium text-text-secondary">
                     {t('pos.totalToCharge')}
                   </p>
-                  <p className="truncate text-[19px] font-bold leading-tight text-[#17191C] tabular-nums">
+                  <p className="truncate text-[19px] font-bold leading-tight text-text-primary tabular-nums">
                     {formatCurrency(cartTotal)}
                   </p>
                 </div>

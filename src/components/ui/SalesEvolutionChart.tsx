@@ -28,15 +28,15 @@ export function SalesEvolutionChart({
     return (
       <div className="px-5 py-10 text-center md:px-6">
         <div
-          className="mx-auto flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#F7F8FA] text-[#667085]"
+          className="mx-auto flex h-10 w-10 items-center justify-center rounded-[10px] bg-surface-muted text-text-secondary"
           aria-hidden="true"
         >
           <BarChart3 className="h-[18px] w-[18px]" strokeWidth={1.8} />
         </div>
-        <p className="mt-3 text-[14px] font-medium text-[#17191C]">
+        <p className="mt-3 text-[14px] font-medium text-text-primary">
           {t('reports.noSalesPeriod')}
         </p>
-        <p className="mt-1 text-[13px] text-[#667085]">{granularityLabel}</p>
+        <p className="mt-1 text-[13px] text-text-secondary">{granularityLabel}</p>
       </div>
     );
   }
@@ -56,15 +56,15 @@ export function SalesEvolutionChart({
     <div className="px-5 py-5 md:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-[15px] font-semibold text-[#17191C]">
+          <h2 className="text-[15px] font-semibold text-text-primary">
             {t('reports.evolutionTitle')}
           </h2>
-          <p className="mt-0.5 text-[12px] text-[#667085]">{granularityLabel}</p>
+          <p className="mt-0.5 text-[12px] text-text-secondary">{granularityLabel}</p>
         </div>
 
         {activePoint && (
           <div className="text-right tabular-nums">
-            <span className="text-[12px] font-medium text-[#667085]">
+            <span className="text-[12px] font-medium text-text-secondary">
               {activePoint.label} ·{' '}
               {formatCountLabel(
                 activePoint.count,
@@ -72,7 +72,7 @@ export function SalesEvolutionChart({
                 t('common.salePlural')
               )}
             </span>
-            <span className="ml-2 text-[14px] font-semibold text-[#17191C]">
+            <span className="ml-2 text-[14px] font-semibold text-text-primary">
               {formatCurrency(activePoint.total)}
             </span>
           </div>
@@ -80,7 +80,7 @@ export function SalesEvolutionChart({
       </div>
 
       <div className="mt-5 flex gap-3">
-        <div className="hidden sm:flex w-16 shrink-0 flex-col justify-between pb-6 text-right text-[11px] font-medium text-[#667085] tabular-nums">
+        <div className="hidden sm:flex w-16 shrink-0 flex-col justify-between pb-6 text-right text-[11px] font-medium text-text-secondary tabular-nums">
           <span>{formatCurrencyCompact(maxTotal)}</span>
           <span>{formatCurrencyCompact(midValue)}</span>
           <span>{formatCurrencyCompact(0)}</span>
@@ -91,9 +91,9 @@ export function SalesEvolutionChart({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between"
           >
-            <div className="border-t border-dashed border-[#E7E9ED]" />
-            <div className="border-t border-dashed border-[#F0F2F5]" />
-            <div className="border-t border-[#E7E9ED]" />
+            <div className="border-t border-dashed border-border" />
+            <div className="border-t border-dashed border-border-subtle" />
+            <div className="border-t border-border" />
           </div>
 
           <div
@@ -130,21 +130,21 @@ export function SalesEvolutionChart({
                         style={{ height: `${heightPercent}%` }}
                         className={`w-full max-w-[26px] rounded-t-[4px] transition-colors duration-150 ${
                           isSelected
-                            ? 'bg-[#1D64D8]'
-                            : 'bg-[#2F80ED]/80 group-hover:bg-[#2F80ED]'
+                            ? 'bg-primary-hover'
+                            : 'bg-primary/80 group-hover:bg-primary'
                         }`}
                       />
                     ) : (
                       <span
                         className={`h-[2px] w-full max-w-[26px] rounded-full ${
-                          isSelected ? 'bg-[#D0D5DD]' : 'bg-[#F0F2F5]'
+                          isSelected ? 'bg-border-strong' : 'bg-surface-muted'
                         }`}
                       />
                     )}
                   </button>
 
                   {point.shortLabel && (
-                    <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] sm:text-[11px] font-medium text-[#667085] tabular-nums">
+                    <span className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] sm:text-[11px] font-medium text-text-secondary tabular-nums">
                       {point.shortLabel}
                     </span>
                   )}

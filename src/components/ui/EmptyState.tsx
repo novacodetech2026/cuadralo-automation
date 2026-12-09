@@ -19,13 +19,13 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-[16px] border border-[#E7E9ED] bg-white px-6 py-8 text-center ${className}`}
+      className={`flex flex-col items-center justify-center rounded-[16px] border border-border bg-surface px-6 py-8 text-center ${className}`}
     >
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[11px] bg-[#F7F8FA] text-[#667085]">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[11px] bg-surface-muted text-text-secondary">
         {icon}
       </div>
-      <h3 className="text-[15px] font-semibold text-[#17191C]">{title}</h3>
-      <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-[#667085]">
+      <h3 className="text-[15px] font-semibold text-text-primary">{title}</h3>
+      <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-text-secondary">
         {description}
       </p>
       {(action || secondaryAction) && (

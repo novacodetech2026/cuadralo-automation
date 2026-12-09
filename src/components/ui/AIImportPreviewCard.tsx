@@ -49,17 +49,17 @@ export function AIImportModeSelector({
   }
 
   return (
-    <div className="mt-2.5 overflow-hidden rounded-[12px] border border-[#DCE6F5] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.04)]">
-      <div className="flex items-center justify-between gap-2 border-b border-[#F2F4F7] bg-[#FAFBFD] px-3 py-2.5">
+    <div className="mt-2.5 overflow-hidden rounded-[12px] border border-border bg-surface shadow-[0_1px_3px_rgba(16,24,40,0.04)]">
+      <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface-subtle px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[#EAF3FF] text-[#2F80ED]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-primary-text">
             <FileSpreadsheet className="h-3.5 w-3.5" strokeWidth={2} />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-[#17191C]">
+            <p className="truncate text-[13px] font-semibold text-text-primary">
               {prompt.fileName}
             </p>
-            <p className="text-[11px] text-[#667085] tabular-nums">
+            <p className="text-[11px] text-text-secondary tabular-nums">
               {t('ai.import.rowsDetected', { count: prompt.rowCount })}
             </p>
           </div>
@@ -67,7 +67,7 @@ export function AIImportModeSelector({
       </div>
 
       <div className="p-3 space-y-2">
-        <p className="text-[12px] font-medium text-[#526075]">
+        <p className="text-[12px] font-medium text-text-muted">
           {t('ai.import.chooseModeTitle')}
         </p>
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -77,12 +77,12 @@ export function AIImportModeSelector({
               type="button"
               disabled={isBusy}
               onClick={() => void handleSelect(mode)}
-              className="flex flex-col items-start rounded-[10px] border border-[#E7E9ED] bg-[#FAFBFD] px-3 py-2 text-left transition-colors hover:border-[#2F80ED] hover:bg-[#F5F9FF] disabled:opacity-60 cursor-pointer"
+              className="flex flex-col items-start rounded-[10px] border border-border bg-surface-subtle px-3 py-2 text-left transition-colors hover:border-primary hover:bg-primary-soft disabled:opacity-60 cursor-pointer"
             >
-              <span className="text-[12.5px] font-semibold text-[#17191C]">
+              <span className="text-[12.5px] font-semibold text-text-primary">
                 {t(`ai.import.modes.${mode}.title`)}
               </span>
-              <span className="mt-0.5 text-[11px] leading-snug text-[#667085]">
+              <span className="mt-0.5 text-[11px] leading-snug text-text-secondary">
                 {t(`ai.import.modes.${mode}.desc`)}
               </span>
             </button>
@@ -132,24 +132,24 @@ export function AIImportPreviewCard({
   const statusMeta = isConfirmed
     ? {
         label: t('ai.actionCard.statusConfirmed'),
-        badgeClass: 'bg-[#ECFDF3] text-[#15803D] border-[#15803D]/20',
+        badgeClass: 'bg-success-soft text-success-text border-success/20',
         StatusIcon: CheckCircle2,
       }
     : isCancelled
       ? {
           label: t('ai.actionCard.statusCancelled'),
-          badgeClass: 'bg-[#F2F4F7] text-[#667085] border-[#E7E9ED]',
+          badgeClass: 'bg-surface-hover text-text-secondary border-border',
           StatusIcon: XCircle,
         }
       : job.status === 'expired'
         ? {
             label: t('ai.actionCard.statusExpired'),
-            badgeClass: 'bg-[#FFFBEB] text-[#B45309] border-[#F59E0B]/30',
+            badgeClass: 'bg-warning-soft text-warning-text border-warning/30',
             StatusIcon: Clock,
           }
         : {
             label: t('ai.actionCard.statusPending'),
-            badgeClass: 'bg-[#EAF3FF] text-[#1D64D8] border-[#2F80ED]/20',
+            badgeClass: 'bg-primary-soft text-primary-text border-primary/20',
             StatusIcon: Clock,
           };
 
@@ -196,25 +196,25 @@ export function AIImportPreviewCard({
 
   return (
     <div
-      className={`mt-2.5 overflow-hidden rounded-[12px] border bg-white ${
+      className={`mt-2.5 overflow-hidden rounded-[12px] border bg-surface ${
         isConfirmed
-          ? 'border-[#15803D]/30'
+          ? 'border-success/30'
           : isCancelled || job.status === 'expired'
-            ? 'border-[#E7E9ED] opacity-90'
-            : 'border-[#DCE6F5] shadow-[0_1px_3px_rgba(16,24,40,0.04)]'
+            ? 'border-border opacity-90'
+            : 'border-border shadow-[0_1px_3px_rgba(16,24,40,0.04)]'
       }`}
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#F2F4F7] bg-[#FAFBFD] px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface-subtle px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[#EAF3FF] text-[#2F80ED]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-primary-text">
             <FileSpreadsheet className="h-3.5 w-3.5" strokeWidth={2} />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-[#17191C]">
+            <p className="truncate text-[13px] font-semibold text-text-primary">
               {job.fileName || t('ai.import.previewTitle')}
             </p>
-            <p className="truncate text-[11px] text-[#667085]">
+            <p className="truncate text-[11px] text-text-secondary">
               {t(`ai.import.modes.${job.mode}.title`)}
             </p>
           </div>
@@ -229,15 +229,15 @@ export function AIImportPreviewCard({
       </div>
 
       {/* Summary bar */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-[#F2F4F7] px-3 py-2 text-[11.5px] tabular-nums">
-        <span className="font-medium text-[#17191C]">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border-subtle px-3 py-2 text-[11.5px] tabular-nums">
+        <span className="font-medium text-text-primary">
           {t('ai.import.totalLabel', { count: job.summary.total })}
         </span>
-        <span className="font-medium text-[#15803D]">
+        <span className="font-medium text-success-text">
           {t('ai.import.validLabel', { count: job.summary.valid })}
         </span>
         {job.summary.invalid > 0 && (
-          <span className="inline-flex items-center gap-1 font-medium text-[#B45309]">
+          <span className="inline-flex items-center gap-1 font-medium text-warning-text">
             <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
             {t('ai.import.invalidLabel', { count: job.summary.invalid })}
           </span>
@@ -245,7 +245,7 @@ export function AIImportPreviewCard({
       </div>
 
       {/* Preview Rows */}
-      <div className="max-h-56 overflow-y-auto divide-y divide-[#F2F4F7] px-3 py-1">
+      <div className="max-h-56 overflow-y-auto divide-y divide-border-subtle px-3 py-1">
         {job.rows.slice(0, 25).map((row) => {
           const hasErrors = row.errors.length > 0;
           const isRowEditing = editingRowIndex === row.rowIndex;
@@ -259,7 +259,7 @@ export function AIImportPreviewCard({
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
                     placeholder={t('inventory.productNameLabel')}
-                    className="col-span-2 rounded-[8px] border border-[#D0D5DD] px-2 py-1 text-[12px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                    className="col-span-2 rounded-[8px] border border-border-strong px-2 py-1 text-[12px] text-text-primary focus:border-primary focus:outline-none"
                   />
                   <input
                     type="number"
@@ -267,14 +267,14 @@ export function AIImportPreviewCard({
                     value={draftPrice}
                     onChange={(e) => setDraftPrice(e.target.value)}
                     placeholder={t('inventory.priceLabel')}
-                    className="rounded-[8px] border border-[#D0D5DD] px-2 py-1 text-[12px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                    className="rounded-[8px] border border-border-strong px-2 py-1 text-[12px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
                   />
                   <input
                     type="number"
                     value={draftQty}
                     onChange={(e) => setDraftQty(e.target.value)}
                     placeholder={t('inventory.quantityLabel')}
-                    className="rounded-[8px] border border-[#D0D5DD] px-2 py-1 text-[12px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                    className="rounded-[8px] border border-border-strong px-2 py-1 text-[12px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -282,7 +282,7 @@ export function AIImportPreviewCard({
                     type="button"
                     disabled={isBusy}
                     onClick={() => void saveRowEdit(row.rowIndex)}
-                    className="inline-flex min-h-[30px] items-center gap-1 rounded-[8px] bg-[#2F80ED] px-2.5 text-[11.5px] font-semibold text-white hover:bg-[#1D64D8] cursor-pointer disabled:opacity-60"
+                    className="inline-flex min-h-[30px] items-center gap-1 rounded-[8px] bg-primary px-2.5 text-[11.5px] font-semibold text-white hover:bg-primary-hover cursor-pointer disabled:opacity-60"
                   >
                     <Check className="h-3 w-3" />
                     <span>{t('ai.actionCard.saveChangesBtn')}</span>
@@ -291,7 +291,7 @@ export function AIImportPreviewCard({
                     type="button"
                     disabled={isBusy}
                     onClick={() => setEditingRowIndex(null)}
-                    className="inline-flex min-h-[30px] items-center rounded-[8px] border border-[#E7E9ED] px-2.5 text-[11.5px] font-medium text-[#526075] hover:bg-[#F7F8FA] cursor-pointer"
+                    className="inline-flex min-h-[30px] items-center rounded-[8px] border border-border px-2.5 text-[11.5px] font-medium text-text-muted hover:bg-surface-muted cursor-pointer"
                   >
                     {t('ai.actionCard.cancelBtn')}
                   </button>
@@ -304,14 +304,14 @@ export function AIImportPreviewCard({
             <div
               key={row.rowIndex}
               className={`flex items-start justify-between gap-2 py-2 ${
-                hasErrors ? 'bg-[#FFFBEB]/60 -mx-3 px-3' : ''
+                hasErrors ? 'bg-warning-soft/60 -mx-3 px-3' : ''
               }`}
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[12.5px] font-medium text-[#17191C]">
+                <p className="truncate text-[12.5px] font-medium text-text-primary">
                   {row.name || '—'}
                 </p>
-                <p className="text-[11px] text-[#667085] tabular-nums">
+                <p className="text-[11px] text-text-secondary tabular-nums">
                   {t('ai.actionCard.quantityShort')}: {row.quantity ?? '—'}
                   {row.price !== null && row.price !== undefined
                     ? ` · ${t('ai.actionCard.unitPriceLabel')}: ${row.price}`
@@ -319,7 +319,7 @@ export function AIImportPreviewCard({
                   {row.barcode ? ` · ${row.barcode}` : ''}
                 </p>
                 {hasErrors && (
-                  <p className="mt-0.5 text-[11px] font-medium text-[#B45309]">
+                  <p className="mt-0.5 text-[11px] font-medium text-warning-text">
                     {row.errors.join(', ')}
                   </p>
                 )}
@@ -331,7 +331,7 @@ export function AIImportPreviewCard({
                   disabled={isBusy}
                   onClick={() => startEditRow(row.rowIndex)}
                   aria-label={t('ai.actionCard.editBtn')}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[#E7E9ED] bg-white text-[#526075] hover:border-[#2F80ED] hover:text-[#2F80ED] cursor-pointer"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-border bg-surface text-text-muted hover:border-primary hover:text-primary-text cursor-pointer"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
@@ -343,12 +343,12 @@ export function AIImportPreviewCard({
 
       {/* Footer actions */}
       {isStaged && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#F0F2F5] px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle px-3 py-2.5">
           <button
             type="button"
             disabled={isBusy || job.summary.invalid > 0 || job.summary.valid === 0}
             onClick={() => void runGuarded(() => onConfirm(job.id))}
-            className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[#2F80ED] px-3 text-[12.5px] font-semibold text-white hover:bg-[#1D64D8] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-primary px-3 text-[12.5px] font-semibold text-white hover:bg-primary-hover disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
           >
             {isBusy ? (
               <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
@@ -362,7 +362,7 @@ export function AIImportPreviewCard({
             type="button"
             disabled={isBusy}
             onClick={() => void runGuarded(() => onCancel(job.id))}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-3 text-[12.5px] font-medium text-[#667085] hover:border-[#E5484D]/40 hover:text-[#E5484D] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface px-3 text-[12.5px] font-medium text-text-secondary hover:border-danger/40 hover:text-danger disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
           >
             <X className="h-3.5 w-3.5 shrink-0" />
             <span>{t('ai.actionCard.cancelBtn')}</span>

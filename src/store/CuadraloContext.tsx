@@ -29,6 +29,13 @@ import { aiService, loadAIHistory } from '../services/aiService';
 import { authService } from '../services/authService';
 import { storageService } from '../services/storageService';
 import { translateSupabaseError } from '../services/supabaseErrors';
+import { useOptionalTheme } from '../theme/ThemeProvider';
+import {
+  applyThemeToDocument,
+  isValidThemeId,
+  normalizeThemeId,
+  persistStoredTheme,
+} from '../theme/themes';
 import type {
   AIAttachment,
   AIImportMode,
@@ -535,6 +542,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
     [entitlements]
   );
 
+  const themeContext = useOptionalTheme();
   const userLanguage: AccountLanguage = profileRecord?.language ?? guestLanguage;
   const notificationPreference = profileRecord?.notificationPreference ?? true;
   const displayPreferences: DisplayPreferences = useMemo(
@@ -545,6 +553,27 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       },
     [profileRecord?.displayPreferences]
   );
+
+  const lastSyncedProfileThemeRef = useRef<string | undefined>(undefined);
+
+  // Sync account-saved theme preference from database profile once loaded
+  useEffect(() => {
+    const savedProfileTheme = profileRecord?.displayPreferences?.theme;
+    if (!savedProfileTheme || !isValidThemeId(savedProfileTheme)) {
+      lastSyncedProfileThemeRef.current = undefined;
+      return;
+    }
+    if (lastSyncedProfileThemeRef.current === savedProfileTheme) return;
+    lastSyncedProfileThemeRef.current = savedProfileTheme;
+    if (themeContext) {
+      if (themeContext.theme !== savedProfileTheme) {
+        themeContext.setTheme(savedProfileTheme, { animate: false });
+      }
+    } else {
+      persistStoredTheme(savedProfileTheme);
+      applyThemeToDocument(savedProfileTheme, { animate: false });
+    }
+  }, [profileRecord?.displayPreferences?.theme, themeContext]);
 
   // Keep global i18n and currency/timezone formatting synced reactively
   useEffect(() => {
@@ -1191,6 +1220,27 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         await changeAppLanguage(patch.language);
       }
 
+      let mergedDisplayPreferences: DisplayPreferences | undefined;
+      if (patch.displayPreferences !== undefined) {
+        const currentTheme =
+          patch.displayPreferences.theme ??
+          profileRecord?.displayPreferences?.theme ??
+          themeContext?.theme;
+        mergedDisplayPreferences = {
+          compactMode: patch.displayPreferences.compactMode,
+          showCurrencyCode: patch.displayPreferences.showCurrencyCode,
+          ...(currentTheme ? { theme: normalizeThemeId(currentTheme) } : {}),
+        };
+        if (mergedDisplayPreferences.theme) {
+          if (themeContext) {
+            themeContext.setTheme(mergedDisplayPreferences.theme, { animate: true });
+          } else {
+            persistStoredTheme(mergedDisplayPreferences.theme);
+            applyThemeToDocument(mergedDisplayPreferences.theme, { animate: true });
+          }
+        }
+      }
+
       setProfileRecord((prev) =>
         prev
           ? {
@@ -1198,17 +1248,22 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
               language: patch.language ?? prev.language,
               notificationPreference:
                 patch.notificationPreference ?? prev.notificationPreference,
-              displayPreferences: patch.displayPreferences ?? prev.displayPreferences,
+              displayPreferences: mergedDisplayPreferences ?? prev.displayPreferences,
             }
           : prev
       );
 
       if (authUser) {
-        await businessRepository.updateUserProfileAndPreferences(authUser.id, patch);
+        await businessRepository.updateUserProfileAndPreferences(authUser.id, {
+          ...patch,
+          ...(mergedDisplayPreferences
+            ? { displayPreferences: mergedDisplayPreferences }
+            : {}),
+        });
       }
       showFeedback(i18n.t('account.preferencesSection.savedSuccess'));
     },
-    [authUser, showFeedback]
+    [authUser, profileRecord?.displayPreferences?.theme, showFeedback, themeContext]
   );
 
   const updateUserProfile = useCallback(

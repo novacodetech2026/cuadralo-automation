@@ -128,14 +128,14 @@ export function ReportesScreen() {
   if (!canViewFinancials) {
     return (
       <div className="mx-auto w-full max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8">
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center space-y-3">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+        <div className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 text-center space-y-3">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary-soft text-primary-text">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="text-[18px] font-semibold text-[#17191C]">
+          <h1 className="text-[18px] font-semibold text-text-primary">
             {t('reports.restrictedTitle')}
           </h1>
-          <p className="mx-auto max-w-md text-[14px] text-[#667085]">
+          <p className="mx-auto max-w-md text-[14px] text-text-secondary">
             {t('reports.restrictedDesc')}
           </p>
           <div className="pt-2">
@@ -155,19 +155,19 @@ export function ReportesScreen() {
 
   const resultColorClass =
     reportData.summary.estimatedResult > 0
-      ? 'text-[#128053]'
+      ? 'text-success-text'
       : reportData.summary.estimatedResult < 0
-        ? 'text-[#C63237]'
-        : 'text-[#17191C]';
+        ? 'text-danger-text'
+        : 'text-text-primary';
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-5 md:px-8">
       <header className="flex flex-col gap-4 pt-6 pb-5 sm:flex-row sm:items-center sm:justify-between md:pt-8 md:pb-6">
         <div className="min-w-0">
-          <h1 className="text-[26px] md:text-[30px] font-semibold leading-[1.18] tracking-[-0.025em] text-[#17191C]">
+          <h1 className="text-[26px] md:text-[30px] font-semibold leading-[1.18] tracking-[-0.025em] text-text-primary">
             {t('reports.title')}
           </h1>
-          <p className="mt-1 text-[14px] text-[#667085]">
+          <p className="mt-1 text-[14px] text-text-secondary">
             {t('reports.subtitle')}
           </p>
         </div>
@@ -177,7 +177,7 @@ export function ReportesScreen() {
             onClick={handleExportReport}
             className="self-start sm:self-auto shrink-0"
           >
-            <Download className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+            <Download className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
             <span>{t('reports.exportBtn')}</span>
           </SecondaryButton>
         ) : (
@@ -189,7 +189,7 @@ export function ReportesScreen() {
             title={t('subscription.gate.planRequiredTitle', { plan: 'Pro' })}
             className="self-start sm:self-auto shrink-0 opacity-85"
           >
-            <Lock className="h-4 w-4 shrink-0 text-[#667085]" aria-hidden="true" />
+            <Lock className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden="true" />
             <span>{t('reports.exportBtn')}</span>
           </SecondaryButton>
         )}
@@ -199,7 +199,7 @@ export function ReportesScreen() {
         <div
           role="tablist"
           aria-label={t('reports.title')}
-          className="grid w-full grid-cols-4 gap-1 rounded-[12px] bg-[#ECEEF2] p-1 sm:inline-grid sm:w-auto sm:min-w-[340px]"
+          className="grid w-full grid-cols-4 gap-1 rounded-[12px] bg-surface-control p-1 sm:inline-grid sm:w-auto sm:min-w-[340px]"
         >
           {periods.map((period) => {
             const isSelected = reportPeriod === period.id;
@@ -213,10 +213,10 @@ export function ReportesScreen() {
                   setReportPeriod(period.id);
                   setShowAllProducts(false);
                 }}
-                className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] sm:text-[14px] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+                className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] sm:text-[14px] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                   isSelected
-                    ? 'bg-white font-semibold text-[#17191C] shadow-xs'
-                    : 'font-medium text-[#667085] hover:text-[#17191C]'
+                    ? 'bg-surface font-semibold text-text-primary shadow-xs'
+                    : 'font-medium text-text-secondary hover:text-text-primary'
                 }`}
               >
                 {period.label}
@@ -229,44 +229,44 @@ export function ReportesScreen() {
       <div className="space-y-6">
         <section
           aria-label={t('reports.evolutionTitle')}
-          className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white"
+          className="overflow-hidden rounded-[16px] border border-border bg-surface"
         >
           <div className="px-5 py-5 md:px-6 md:py-6">
             <div>
-              <p className="text-[12px] font-medium text-[#667085]">
+              <p className="text-[12px] font-medium text-text-secondary">
                 {t('financial.charged')}
               </p>
-              <p className="mt-1.5 text-[34px] sm:text-[40px] font-bold leading-[1.05] tracking-[-0.03em] text-[#17191C] tabular-nums">
+              <p className="mt-1.5 text-[34px] sm:text-[40px] font-bold leading-[1.05] tracking-[-0.03em] text-text-primary tabular-nums">
                 {formatCurrency(reportData.summary.salesTotal)}
               </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#F0F2F5] pt-4 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-border-subtle pt-4 sm:grid-cols-3">
               {[
                 [t('financial.collected'), reportData.taxTotal],
                 [t('financial.discounts'), reportData.discountTotal],
                 [t('financial.net'), reportData.summary.salesTotal - reportData.taxTotal],
               ].map(([label, amount]) => (
                 <div key={String(label)}>
-                  <p className="text-[12px] font-medium text-[#667085]">{label}</p>
-                  <p className="mt-1 text-[16px] sm:text-[17px] font-semibold text-[#17191C] tabular-nums">
+                  <p className="text-[12px] font-medium text-text-secondary">{label}</p>
+                  <p className="mt-1 text-[16px] sm:text-[17px] font-semibold text-text-primary tabular-nums">
                     {formatCurrency(Number(amount))}
                   </p>
                 </div>
               ))}
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#F0F2F5] pt-4 sm:grid-cols-4 sm:gap-6">
+            <div className="mt-5 grid grid-cols-2 gap-4 border-t border-border-subtle pt-4 sm:grid-cols-4 sm:gap-6">
               <div>
-                <p className="text-[12px] font-medium text-[#667085]">
+                <p className="text-[12px] font-medium text-text-secondary">
                   {t('reports.expensesTitle')}
                 </p>
-                <p className="mt-1 text-[17px] sm:text-[19px] font-semibold text-[#17191C] tabular-nums">
+                <p className="mt-1 text-[17px] sm:text-[19px] font-semibold text-text-primary tabular-nums">
                   {formatCurrency(reportData.summary.expensesTotal)}
                 </p>
               </div>
 
               <div>
-                <p className="text-[12px] font-medium text-[#667085]">
+                <p className="text-[12px] font-medium text-text-secondary">
                   {t('reports.balanceTitle')}
                 </p>
                 <p
@@ -274,32 +274,32 @@ export function ReportesScreen() {
                 >
                   {formatCurrency(reportData.summary.estimatedResult)}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#667085]">
+                <p className="mt-0.5 text-[11px] text-text-secondary">
                   {t('reports.balanceHint')}
                 </p>
               </div>
 
               <div>
-                <p className="text-[12px] font-medium text-[#667085]">
+                <p className="text-[12px] font-medium text-text-secondary">
                   {t('dashboard.kpiSales')}
                 </p>
-                <p className="mt-1 text-[17px] sm:text-[19px] font-semibold text-[#17191C] tabular-nums">
+                <p className="mt-1 text-[17px] sm:text-[19px] font-semibold text-text-primary tabular-nums">
                   {reportData.summary.salesCount}
                 </p>
               </div>
 
               <div>
-                <p className="text-[12px] font-medium text-[#667085]">
+                <p className="text-[12px] font-medium text-text-secondary">
                   {t('reports.avgTicketTitle')}
                 </p>
-                <p className="mt-1 text-[17px] sm:text-[19px] font-semibold text-[#17191C] tabular-nums">
+                <p className="mt-1 text-[17px] sm:text-[19px] font-semibold text-text-primary tabular-nums">
                   {formatCurrency(reportData.summary.averageTicket)}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="border-t border-[#F0F2F5]">
+          <div className="border-t border-border-subtle">
             <SalesEvolutionChart
               points={reportData.evolution}
               period={reportPeriod}
@@ -311,12 +311,12 @@ export function ReportesScreen() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
           <section
             aria-labelledby="top-products-heading"
-            className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white"
+            className="overflow-hidden rounded-[16px] border border-border bg-surface"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[#F0F2F5] px-5 py-4">
+            <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
               <h2
                 id="top-products-heading"
-                className="text-[16px] font-semibold text-[#17191C]"
+                className="text-[16px] font-semibold text-text-primary"
               >
                 {t('reports.topProductsTitle')}
               </h2>
@@ -325,7 +325,7 @@ export function ReportesScreen() {
                 <button
                   type="button"
                   onClick={() => setShowAllProducts((prev) => !prev)}
-                  className="rounded-[8px] px-2 py-1 text-[13px] font-medium text-[#2F80ED] hover:bg-[#EAF3FF]/60 hover:text-[#1D64D8] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+                  className="rounded-[8px] px-2 py-1 text-[13px] font-medium text-primary-text hover:bg-primary-soft/60 hover:text-primary-text cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   {showAllProducts ? t('dashboard.showLess') : t('common.viewAll')}
                 </button>
@@ -335,31 +335,31 @@ export function ReportesScreen() {
             {reportData.topProducts.length === 0 ? (
               <div className="px-5 py-8 text-center">
                 <div
-                  className="mx-auto flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#F7F8FA] text-[#667085]"
+                  className="mx-auto flex h-10 w-10 items-center justify-center rounded-[10px] bg-surface-muted text-text-secondary"
                   aria-hidden="true"
                 >
                   <Package className="h-[18px] w-[18px]" strokeWidth={1.8} />
                 </div>
-                <p className="mt-3 text-[14px] font-medium text-[#17191C]">
+                <p className="mt-3 text-[14px] font-medium text-text-primary">
                   {t('dashboard.noTopProducts')}
                 </p>
               </div>
             ) : (
-              <ol className="divide-y divide-[#F0F2F5]">
+              <ol className="divide-y divide-border-subtle">
                 {visibleTopProducts.map((item, idx) => (
                   <li
                     key={`${item.productId}-${item.productName}`}
                     className="flex items-center justify-between gap-3 px-5 py-3.5"
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
-                      <span className="w-5 shrink-0 text-[13px] font-semibold text-[#667085] tabular-nums">
+                      <span className="w-5 shrink-0 text-[13px] font-semibold text-text-secondary tabular-nums">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-[14px] sm:text-[15px] font-medium text-[#17191C]">
+                        <p className="truncate text-[14px] sm:text-[15px] font-medium text-text-primary">
                           {item.productName}
                         </p>
-                        <p className="mt-0.5 text-[12px] sm:text-[13px] text-[#667085] tabular-nums">
+                        <p className="mt-0.5 text-[12px] sm:text-[13px] text-text-secondary tabular-nums">
                           {formatCountLabel(
                             item.unitsSold,
                             t('common.unitSingular'),
@@ -369,7 +369,7 @@ export function ReportesScreen() {
                       </div>
                     </div>
 
-                    <p className="shrink-0 text-[14px] sm:text-[15px] font-semibold text-[#17191C] tabular-nums">
+                    <p className="shrink-0 text-[14px] sm:text-[15px] font-semibold text-text-primary tabular-nums">
                       {formatCurrency(item.revenue)}
                     </p>
                   </li>
@@ -386,18 +386,18 @@ export function ReportesScreen() {
           >
             <section
               aria-labelledby="payment-methods-heading"
-              className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white"
+              className="overflow-hidden rounded-[16px] border border-border bg-surface"
             >
-              <div className="border-b border-[#F0F2F5] px-5 py-4">
+              <div className="border-b border-border-subtle px-5 py-4">
                 <h2
                   id="payment-methods-heading"
-                  className="text-[16px] font-semibold text-[#17191C]"
+                  className="text-[16px] font-semibold text-text-primary"
                 >
                   {t('reports.paymentTitle')}
                 </h2>
               </div>
 
-              <div className="divide-y divide-[#F0F2F5]">
+              <div className="divide-y divide-border-subtle">
                 {reportData.paymentBreakdown.map((entry) => {
                   const Icon = PAYMENT_ICON[entry.method];
                   const barWidth =
@@ -408,34 +408,34 @@ export function ReportesScreen() {
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-2.5">
                           <Icon
-                            className="h-4 w-4 shrink-0 text-[#667085]"
+                            className="h-4 w-4 shrink-0 text-text-secondary"
                             strokeWidth={1.85}
                             aria-hidden="true"
                           />
-                          <span className="text-[14px] sm:text-[15px] font-medium text-[#17191C]">
+                          <span className="text-[14px] sm:text-[15px] font-medium text-text-primary">
                             {t(`pos.methods.${entry.method}`, {
                               defaultValue: entry.method,
                             })}
                           </span>
                           {entry.count > 0 && (
-                            <span className="text-[12px] text-[#667085] tabular-nums">
+                            <span className="text-[12px] text-text-secondary tabular-nums">
                               · {Math.round(entry.percentage)}%
                             </span>
                           )}
                         </div>
 
-                        <span className="shrink-0 text-[14px] sm:text-[15px] font-semibold text-[#17191C] tabular-nums">
+                        <span className="shrink-0 text-[14px] sm:text-[15px] font-semibold text-text-primary tabular-nums">
                           {formatCurrency(entry.total)}
                         </span>
                       </div>
 
                       <div
                         aria-hidden="true"
-                        className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F0F2F5]"
+                        className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted"
                       >
                         <div
                           style={{ width: `${barWidth}%` }}
-                          className="h-full rounded-full bg-[#2F80ED] transition-all duration-200"
+                          className="h-full rounded-full bg-primary transition-all duration-200"
                         />
                       </div>
                     </div>

@@ -26,18 +26,18 @@ export function TrialProgress({
 
   const barToneClass =
     remaining <= 0
-      ? 'bg-[#DC2626]'
+      ? 'bg-danger'
       : remaining <= 1
         ? 'bg-[#D97706]'
-        : 'bg-[#2F80ED]';
+        : 'bg-primary';
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px] tabular-nums">
-        <span className="font-medium text-[#0F172A]">
+        <span className="font-medium text-text-primary">
           {t('subscription.trialDaysLeftShort', { count: remaining })}
         </span>
-        <span className="text-[#64748B]">
+        <span className="text-text-secondary">
           {t('subscription.trialEndsOn', {
             date: formatSubscriptionDate(trialEndsAt, locale),
           })}
@@ -50,7 +50,7 @@ export function TrialProgress({
         aria-valuenow={progress.elapsedDays}
         aria-valuemin={0}
         aria-valuemax={progress.totalDays}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-control"
       >
         <div
           className={`h-full rounded-full transition-all duration-300 ${barToneClass}`}

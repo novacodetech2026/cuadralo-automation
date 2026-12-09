@@ -131,7 +131,7 @@ export function InventoryScreen() {
       {canViewFinancials && isProductLimitReached && !isSubscriptionReadOnly && (
         <div
           role="status"
-          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#F59E0B]/35 bg-[#FFFBEB] px-4 py-3 text-[13px] text-[#78350F]"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-warning/35 bg-warning-soft px-4 py-3 text-[13px] text-warning-text"
         >
           <span>
             {t('subscription.productLimitBanner', {
@@ -143,7 +143,7 @@ export function InventoryScreen() {
             <button
               type="button"
               onClick={() => openProfileSection('billing')}
-              className="inline-flex items-center justify-center whitespace-nowrap rounded-[8px] bg-[#17191C] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#2C313A] cursor-pointer"
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-[8px] bg-secondary px-3 py-1.5 text-[12px] font-semibold text-secondary-contrast hover:opacity-90 cursor-pointer"
             >
               {t('subscription.viewPlansBtn')}
             </button>
@@ -155,13 +155,13 @@ export function InventoryScreen() {
 
       {products.length === 0 ? (
         <div className="mx-auto mt-6 max-w-[480px] py-10 text-center">
-          <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-[12px] border border-[#E7E9ED] bg-white text-[#667085]">
+          <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-[12px] border border-border bg-surface text-text-secondary">
             <Package className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h2 className="text-[17px] font-semibold text-[#17191C]">
+          <h2 className="text-[17px] font-semibold text-text-primary">
             {t('inventory.emptyTitle')}
           </h2>
-          <p className="mx-auto mt-1.5 max-w-sm text-[14px] leading-relaxed text-[#667085]">
+          <p className="mx-auto mt-1.5 max-w-sm text-[14px] leading-relaxed text-text-secondary">
             {t('inventory.emptyDesc')}
           </p>
           {canViewFinancials && (
@@ -183,7 +183,7 @@ export function InventoryScreen() {
           {/* Compact summary strip */}
           <section
             aria-label={t('dashboard.inventorySummaryTitle')}
-            className={`grid overflow-hidden rounded-[14px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5] sm:divide-y-0 sm:divide-x ${
+            className={`grid overflow-hidden rounded-[14px] border border-border bg-surface divide-y divide-border-subtle sm:divide-y-0 sm:divide-x ${
               canViewFinancials ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 divide-y-0 divide-x'
             }`}
           >
@@ -194,16 +194,16 @@ export function InventoryScreen() {
                 setSearchQuery('');
                 setInventoryFilter('all');
               }}
-              className={`border-r border-[#F0F2F5] px-3.5 py-3.5 sm:border-r-0 sm:px-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+              className={`border-r border-border-subtle px-3.5 py-3.5 sm:border-r-0 sm:px-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 cursor-pointer ${
                 inventoryFilter === 'all'
-                  ? 'bg-[#EAF3FF]/50'
-                  : 'hover:bg-[#F7F8FA]'
+                  ? 'bg-primary-soft/50'
+                  : 'hover:bg-surface-muted'
               }`}
             >
-              <p className="text-[12px] font-medium text-[#667085]">
+              <p className="text-[12px] font-medium text-text-secondary">
                 {t('dashboard.inventoryTotal')}
               </p>
-              <p className="mt-0.5 text-[18px] sm:text-[20px] font-bold text-[#17191C] tabular-nums">
+              <p className="mt-0.5 text-[18px] sm:text-[20px] font-bold text-text-primary tabular-nums">
                 {metrics.totalProducts}
               </p>
             </button>
@@ -214,18 +214,18 @@ export function InventoryScreen() {
                 setSearchQuery('');
                 setInventoryFilter('low_stock');
               }}
-              className={`px-3.5 py-3.5 sm:px-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+              className={`px-3.5 py-3.5 sm:px-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 cursor-pointer ${
                 inventoryFilter === 'low_stock'
-                  ? 'bg-[#EAF3FF]/50'
-                  : 'hover:bg-[#F7F8FA]'
+                  ? 'bg-primary-soft/50'
+                  : 'hover:bg-surface-muted'
               }`}
             >
-              <p className="text-[12px] font-medium text-[#667085]">
+              <p className="text-[12px] font-medium text-text-secondary">
                 {t('dashboard.inventoryLow')}
               </p>
               <p
                 className={`mt-0.5 text-[18px] sm:text-[20px] font-bold tabular-nums ${
-                  metrics.lowStockCount > 0 ? 'text-[#A86804]' : 'text-[#17191C]'
+                  metrics.lowStockCount > 0 ? 'text-warning-text' : 'text-text-primary'
                 }`}
               >
                 {metrics.lowStockCount}
@@ -238,18 +238,18 @@ export function InventoryScreen() {
                 setSearchQuery('');
                 setInventoryFilter('out_of_stock');
               }}
-              className={`border-r border-[#F0F2F5] px-3.5 py-3.5 sm:border-r-0 sm:px-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+              className={`border-r border-border-subtle px-3.5 py-3.5 sm:border-r-0 sm:px-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 cursor-pointer ${
                 inventoryFilter === 'out_of_stock'
-                  ? 'bg-[#EAF3FF]/50'
-                  : 'hover:bg-[#F7F8FA]'
+                  ? 'bg-primary-soft/50'
+                  : 'hover:bg-surface-muted'
               }`}
             >
-              <p className="text-[12px] font-medium text-[#667085]">
+              <p className="text-[12px] font-medium text-text-secondary">
                 {t('inventory.filterOut')}
               </p>
               <p
                 className={`mt-0.5 text-[18px] sm:text-[20px] font-bold tabular-nums ${
-                  metrics.outOfStockCount ? 'text-[#B42328]' : 'text-[#17191C]'
+                  metrics.outOfStockCount ? 'text-danger-text' : 'text-text-primary'
                 }`}
               >
                 {metrics.outOfStockCount}
@@ -257,10 +257,10 @@ export function InventoryScreen() {
             </button>
             {canViewFinancials && (
               <div className="min-w-0 px-3.5 py-3.5 sm:px-5">
-                <p className="truncate text-[12px] font-medium text-[#667085]">
+                <p className="truncate text-[12px] font-medium text-text-secondary">
                   {t('inventory.inventoryValue')}
                 </p>
-                <p className="mt-0.5 truncate text-[16px] sm:text-[20px] font-bold text-[#17191C] tabular-nums">
+                <p className="mt-0.5 truncate text-[16px] sm:text-[20px] font-bold text-text-primary tabular-nums">
                   {formatCurrency(metrics.totalValue)}
                 </p>
               </div>
@@ -280,7 +280,7 @@ export function InventoryScreen() {
             <div
               role="group"
               aria-label={t('inventory.title')}
-              className="inline-flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-[12px] border border-[#E7E9ED] bg-white p-1"
+              className="inline-flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-[12px] border border-border bg-surface p-1"
             >
               {filterOptions.map((option) => {
                 const isActive = inventoryFilter === option.id;
@@ -290,10 +290,10 @@ export function InventoryScreen() {
                     type="button"
                     onClick={() => setInventoryFilter(option.id)}
                     aria-pressed={isActive}
-                    className={`min-h-[36px] rounded-[9px] px-3 text-[13px] font-medium whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer ${
+                    className={`min-h-[36px] rounded-[9px] px-3 text-[13px] font-medium whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors duration-150 cursor-pointer ${
                       isActive
-                        ? 'bg-[#EAF3FF] text-[#1D64D8]'
-                        : 'text-[#667085] hover:text-[#17191C]'
+                        ? 'bg-primary-soft text-primary-text'
+                        : 'text-text-secondary hover:text-text-primary'
                     }`}
                   >
                     {option.label}
@@ -304,14 +304,14 @@ export function InventoryScreen() {
           </div>
 
           {inventoryFilter === 'attention' && (
-            <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[#F5A524]/30 bg-[#F5A524]/10 px-4 py-2.5 text-[13px]">
-              <span className="font-medium text-[#17191C]">
+            <div className="flex items-center justify-between gap-3 rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-2.5 text-[13px]">
+              <span className="font-medium text-text-primary">
                 {t('inventory.attentionBanner')}
               </span>
               <button
                 type="button"
                 onClick={() => setInventoryFilter('all')}
-                className="font-semibold text-[#2F80ED] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="font-semibold text-primary-text hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {t('common.viewAll')}
               </button>
@@ -338,7 +338,7 @@ export function InventoryScreen() {
               />
             </div>
           ) : (
-            <div className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]">
+            <div className="overflow-hidden rounded-[16px] border border-border bg-surface divide-y divide-border-subtle">
               {filteredProducts.map((product) => (
                 <ProductRow
                   key={product.id}

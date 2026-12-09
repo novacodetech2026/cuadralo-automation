@@ -32,17 +32,17 @@ export function AppHeader({
             type="button"
             onClick={onBack}
             aria-label={resolvedBackLabel}
-            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] text-[#17191C] hover:bg-[#E7E9ED]/60 active:scale-[0.97] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] text-text-primary hover:bg-surface-control/60 active:scale-[0.97] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
         )}
         <div className="min-w-0">
-          <h1 className="text-[22px] sm:text-[28px] lg:text-[30px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#17191C] text-balance">
+          <h1 className="text-[22px] sm:text-[28px] lg:text-[30px] font-semibold leading-[1.2] tracking-[-0.025em] text-text-primary text-balance">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-0.5 text-[13.5px] sm:mt-1 sm:text-[15px] leading-snug text-[#667085]">
+            <p className="mt-0.5 text-[13.5px] sm:mt-1 sm:text-[15px] leading-snug text-text-secondary">
               {subtitle}
             </p>
           )}

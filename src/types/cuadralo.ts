@@ -1,4 +1,5 @@
 import type { AccountLanguage } from '../i18n/account';
+import type { ThemeId } from '../theme/themes';
 export type MainTab =
   | 'inicio'
   | 'ventas'
@@ -44,6 +45,7 @@ export interface CustomDateRange {
 export interface DisplayPreferences {
   compactMode: boolean;
   showCurrencyCode: boolean;
+  theme?: ThemeId;
 }
 
 export type InventoryFilter = 'all' | 'low_stock' | 'out_of_stock' | 'attention';

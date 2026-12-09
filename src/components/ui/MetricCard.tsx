@@ -30,15 +30,15 @@ export function MetricCard({
 
   return (
     <section
-      className={`rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-5 ${className}`}
+      className={`rounded-[16px] border border-border bg-surface p-4 sm:p-5 ${className}`}
       aria-label={label}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] font-medium text-[#667085]">{label}</p>
+        <p className="text-[13px] font-medium text-text-secondary">{label}</p>
         {hasDelta && (
           <span
             className={`inline-flex items-center gap-1 text-[13px] font-semibold tabular-nums whitespace-nowrap shrink-0 ${
-              isPositive ? 'text-[#16A36A]' : 'text-[#E5484D]'
+              isPositive ? 'text-success' : 'text-danger'
             }`}
           >
             {isPositive ? (
@@ -54,24 +54,24 @@ export function MetricCard({
         )}
       </div>
 
-      <p className="mt-2 text-[30px] sm:text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#17191C] tabular-nums">
+      <p className="mt-2 text-[30px] sm:text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-text-primary tabular-nums">
         {value}
       </p>
 
       {subMetrics.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#E7E9ED] pt-3.5">
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-3.5">
           {subMetrics.map((metric, idx) => (
             <div key={idx} className="flex items-baseline gap-1.5">
-              <span className="text-[15px] font-semibold text-[#17191C] tabular-nums">
+              <span className="text-[15px] font-semibold text-text-primary tabular-nums">
                 {metric.value}
               </span>
-              <span className="text-[13px] text-[#667085]">{metric.label}</span>
+              <span className="text-[13px] text-text-secondary">{metric.label}</span>
             </div>
           ))}
         </div>
       )}
 
-      {footerNote && <div className="mt-3 text-[13px] text-[#667085]">{footerNote}</div>}
+      {footerNote && <div className="mt-3 text-[13px] text-text-secondary">{footerNote}</div>}
     </section>
   );
 }

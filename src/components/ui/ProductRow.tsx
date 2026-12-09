@@ -46,9 +46,9 @@ export function ProductRow({
             }
           : undefined
       }
-      className={`flex items-center justify-between gap-3.5 px-4 py-3.5 bg-white transition-colors duration-150 ${
+      className={`flex items-center justify-between gap-3.5 px-4 py-3.5 bg-surface transition-colors duration-150 ${
         onSelect
-          ? 'hover:bg-[#FAFBFD] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40'
+          ? 'hover:bg-surface-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40'
           : ''
       }`}
     >
@@ -58,13 +58,13 @@ export function ProductRow({
           src={product.imageUrl}
           alt={product.name}
           dimmed={isOutOfStock}
-          className="h-12 w-12 shrink-0 rounded-[11px] border border-[#E7E9ED]"
+          className="h-12 w-12 shrink-0 rounded-[11px] border border-border"
         />
 
         <div className="min-w-0 flex-1">
           <p
             className={`truncate text-[15px] font-medium leading-snug ${
-              isOutOfStock ? 'text-[#667085]' : 'text-[#17191C]'
+              isOutOfStock ? 'text-text-secondary' : 'text-text-primary'
             }`}
           >
             {product.name}
@@ -72,15 +72,15 @@ export function ProductRow({
 
           {mode === 'inventory' ? (
             (categoryText || unitText) && (
-              <p className="mt-0.5 truncate text-[13px] text-[#667085]">
+              <p className="mt-0.5 truncate text-[13px] text-text-secondary">
                 {categoryText && unitText
                   ? `${categoryText} · ${unitText}`
                   : categoryText || unitText}
               </p>
             )
           ) : (
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[#667085]">
-              <span className="font-semibold text-[#17191C] tabular-nums">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-text-secondary">
+              <span className="font-semibold text-text-primary tabular-nums">
                 {formatCurrencyCompact(product.price)}
               </span>
               {unitText && (
@@ -91,9 +91,9 @@ export function ProductRow({
               )}
               <span aria-hidden="true">·</span>
               {isOutOfStock ? (
-                <span className="font-medium text-[#C63237]">{t('pos.outOfStock')}</span>
+                <span className="font-medium text-danger-text">{t('pos.outOfStock')}</span>
               ) : isLowStock ? (
-                <span className="font-medium text-[#A86804] tabular-nums">
+                <span className="font-medium text-warning-text tabular-nums">
                   {t('pos.lowStock', { count: product.stock })}
                 </span>
               ) : (
@@ -109,7 +109,7 @@ export function ProductRow({
       {/* Right side: Inventory price + availability OR POS actions */}
       {mode === 'inventory' ? (
         <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-          <span className="text-[14px] font-semibold text-[#17191C] tabular-nums">
+          <span className="text-[14px] font-semibold text-text-primary tabular-nums">
             {formatCurrencyCompact(product.price)}
           </span>
           {isOutOfStock ? (
@@ -120,7 +120,7 @@ export function ProductRow({
               label={t('pos.lowStock', { count: product.stock })}
             />
           ) : (
-            <span className="text-[12px] text-[#667085] tabular-nums">
+            <span className="text-[12px] text-text-secondary tabular-nums">
               {formatCountLabel(
                 product.stock,
                 t('common.unitSingular'),
@@ -136,12 +136,12 @@ export function ProductRow({
               type="button"
               disabled
               aria-label={`${product.name} — ${t('pos.outOfStock')}`}
-              className="min-h-[40px] rounded-[10px] border border-[#E7E9ED] bg-[#F7F8FA] px-3 text-[12px] font-medium text-[#667085] cursor-not-allowed whitespace-nowrap shrink-0"
+              className="min-h-[40px] rounded-[10px] border border-border bg-surface-muted px-3 text-[12px] font-medium text-text-secondary cursor-not-allowed whitespace-nowrap shrink-0"
             >
               {t('pos.outOfStock')}
             </button>
           ) : quantityInCart > 0 ? (
-            <div className="inline-flex items-center rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] p-0.5">
+            <div className="inline-flex items-center rounded-[12px] border border-border bg-surface-muted p-0.5">
               <button
                 type="button"
                 onClick={(e) => {
@@ -149,13 +149,13 @@ export function ProductRow({
                   onDecrement?.(product.id);
                 }}
                 aria-label={`- ${product.name}`}
-                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-white text-[#17191C] border border-[#E7E9ED] hover:bg-[#F7F8FA] active:scale-[0.96] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-surface text-text-primary border border-border hover:bg-surface-muted active:scale-[0.96] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
               <span
                 aria-label={`${quantityInCart}`}
-                className="min-w-[30px] px-1 text-center text-[14px] font-semibold text-[#17191C] tabular-nums"
+                className="min-w-[30px] px-1 text-center text-[14px] font-semibold text-text-primary tabular-nums"
               >
                 {quantityInCart}
               </span>
@@ -167,10 +167,10 @@ export function ProductRow({
                   onIncrement?.(product.id);
                 }}
                 aria-label={`+ ${product.name}`}
-                className={`flex h-10 w-10 items-center justify-center rounded-[10px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+                className={`flex h-10 w-10 items-center justify-center rounded-[10px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                   atStockLimit
-                    ? 'bg-[#E7E9ED] text-[#667085] cursor-not-allowed'
-                    : 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] active:scale-[0.96] cursor-pointer'
+                    ? 'bg-surface-control text-text-secondary cursor-not-allowed'
+                    : 'bg-primary text-white hover:bg-primary-hover active:scale-[0.96] cursor-pointer'
                 }`}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function ProductRow({
                 onAdd?.(product);
               }}
               aria-label={`${t('pos.addToCart')} ${product.name}`}
-              className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED] hover:bg-[#2F80ED] hover:text-white active:scale-[0.96] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+              className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary-soft text-primary-text hover:bg-primary hover:text-white active:scale-[0.96] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <Plus className="h-5 w-5" aria-hidden="true" />
             </button>

@@ -48,14 +48,14 @@ export function AdjustInventoryScreen() {
   if (!canViewFinancials) {
     return (
       <div className="mx-auto w-full max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8">
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center space-y-3">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+        <div className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 text-center space-y-3">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary-soft text-primary-text">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="text-[18px] font-semibold text-[#17191C]">
+          <h1 className="text-[18px] font-semibold text-text-primary">
             {t('reports.restrictedTitle')}
           </h1>
-          <p className="mx-auto max-w-md text-[14px] text-[#667085]">
+          <p className="mx-auto max-w-md text-[14px] text-text-secondary">
             {t('reports.restrictedDesc')}
           </p>
           <div className="pt-2">
@@ -159,12 +159,12 @@ export function AdjustInventoryScreen() {
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
         {/* Current stock + add/remove toggle */}
-        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-5">
-          <div className="flex items-baseline justify-between border-b border-[#F0F2F5] pb-4">
-            <span className="text-[14px] font-medium text-[#667085]">
+        <section className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-5">
+          <div className="flex items-baseline justify-between border-b border-border-subtle pb-4">
+            <span className="text-[14px] font-medium text-text-secondary">
               {t('inventory.currentStock')}
             </span>
-            <span className="text-[24px] font-bold text-[#17191C] tabular-nums">
+            <span className="text-[24px] font-bold text-text-primary tabular-nums">
               {formatCountLabel(
                 product.stock,
                 t('common.unitSingular'),
@@ -188,10 +188,10 @@ export function AdjustInventoryScreen() {
                 }
               }}
               aria-pressed={type === 'add'}
-              className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[12px] border px-3 text-[15px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all duration-150 cursor-pointer ${
+              className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[12px] border px-3 text-[15px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-all duration-150 cursor-pointer ${
                 type === 'add'
-                  ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
-                  : 'border-[#E7E9ED] bg-white text-[#17191C] hover:bg-[#F7F8FA]'
+                  ? 'border-primary bg-primary-soft text-primary-text'
+                  : 'border-border bg-surface text-text-primary hover:bg-surface-muted'
               }`}
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -208,10 +208,10 @@ export function AdjustInventoryScreen() {
                 }
               }}
               aria-pressed={type === 'remove'}
-              className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[12px] border px-3 text-[15px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all duration-150 cursor-pointer ${
+              className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[12px] border px-3 text-[15px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-all duration-150 cursor-pointer ${
                 type === 'remove'
-                  ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
-                  : 'border-[#E7E9ED] bg-white text-[#17191C] hover:bg-[#F7F8FA]'
+                  ? 'border-primary bg-primary-soft text-primary-text'
+                  : 'border-border bg-surface text-text-primary hover:bg-surface-muted'
               }`}
             >
               <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -223,7 +223,7 @@ export function AdjustInventoryScreen() {
           <div>
             <label
               htmlFor="adjust-quantity"
-              className="block text-[14px] font-medium text-[#17191C]"
+              className="block text-[14px] font-medium text-text-primary"
             >
               {t('inventory.quantityLabel')}
             </label>
@@ -239,17 +239,17 @@ export function AdjustInventoryScreen() {
                 setErrorMessage(null);
               }}
               placeholder="10"
-              className={`mt-1.5 w-full min-h-[48px] rounded-[11px] border bg-white px-4 text-[18px] font-semibold text-[#17191C] tabular-nums placeholder:text-[#7B8494] transition-colors focus:outline-none focus:ring-2 ${
+              className={`mt-1.5 w-full min-h-[48px] rounded-[11px] border bg-surface px-4 text-[18px] font-semibold text-text-primary tabular-nums placeholder:text-text-subtle transition-colors focus:outline-none focus:ring-2 ${
                 wouldBeNegative || errorMessage
-                  ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
-                  : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+                  ? 'border-danger focus:ring-danger/20'
+                  : 'border-border focus:border-primary focus:ring-primary/15'
               }`}
             />
           </div>
 
           {/* Reason selection */}
           <div>
-            <p className="mb-2 text-[14px] font-medium text-[#17191C]">
+            <p className="mb-2 text-[14px] font-medium text-text-primary">
               {t('inventory.reasonLabel')}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -261,10 +261,10 @@ export function AdjustInventoryScreen() {
                     type="button"
                     onClick={() => setReason(item)}
                     aria-pressed={isSelected}
-                    className={`min-h-[38px] rounded-[10px] border px-3 py-1.5 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer ${
+                    className={`min-h-[38px] rounded-[10px] border px-3 py-1.5 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors duration-150 cursor-pointer ${
                       isSelected
-                        ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
-                        : 'border-[#E7E9ED] bg-[#F7F8FA] text-[#17191C] hover:bg-white'
+                        ? 'border-primary bg-primary-soft text-primary-text'
+                        : 'border-border bg-surface-muted text-text-primary hover:bg-surface'
                     }`}
                   >
                     {reasonLabels[item]}
@@ -280,7 +280,7 @@ export function AdjustInventoryScreen() {
                 onChange={(e) => setCustomNote(e.target.value)}
                 placeholder={t('inventory.customReasonPlaceholder')}
                 aria-label={t('inventory.customReasonLabel')}
-                className="mt-3 w-full min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[14px] text-[#17191C] placeholder:text-[#7B8494] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                className="mt-3 w-full min-h-[46px] rounded-[11px] border border-border bg-surface px-3.5 text-[14px] text-text-primary placeholder:text-text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
             )}
           </div>
@@ -291,23 +291,23 @@ export function AdjustInventoryScreen() {
           aria-label={t('inventory.currentStock')}
           className={`flex items-center justify-between gap-4 rounded-[14px] border px-5 py-4 ${
             wouldBeNegative
-              ? 'border-[#E5484D]/35 bg-[#E5484D]/8'
-              : 'border-[#E7E9ED] bg-white'
+              ? 'border-danger/35 bg-danger/8'
+              : 'border-border bg-surface'
           }`}
         >
-          <span className="text-[14px] font-medium text-[#667085]">
+          <span className="text-[14px] font-medium text-text-secondary">
             {t('inventory.currentStock')}
           </span>
-          <div className="flex items-center gap-2 text-[16px] font-bold tabular-nums text-[#17191C]">
+          <div className="flex items-center gap-2 text-[16px] font-bold tabular-nums text-text-primary">
             <span>{formatQuantity(product.stock)}</span>
-            <ArrowRight className="h-4 w-4 text-[#667085]" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 text-text-secondary" aria-hidden="true" />
             <span
               className={
                 wouldBeNegative
-                  ? 'text-[#C63237]'
+                  ? 'text-danger-text'
                   : type === 'add' && isQuantityValid
-                    ? 'text-[#16A36A]'
-                    : 'text-[#17191C]'
+                    ? 'text-success'
+                    : 'text-text-primary'
               }
             >
               {formatCountLabel(
@@ -322,7 +322,7 @@ export function AdjustInventoryScreen() {
         {(wouldBeNegative || errorMessage) && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#E5484D]/10 px-4 py-3 text-[14px] text-[#B42328]"
+            className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger/10 px-4 py-3 text-[14px] text-danger-text"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>

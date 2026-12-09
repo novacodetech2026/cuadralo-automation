@@ -26,12 +26,12 @@ export function SecondaryButton({
     <button
       type={type}
       disabled={isDisabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-[12px] border border-[#E7E9ED] bg-white font-semibold text-[#17191C] whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/30 focus-visible:ring-offset-2 ${sizeClasses} ${
+      className={`inline-flex items-center justify-center gap-2 rounded-[12px] border border-border bg-surface font-semibold text-text-primary whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 ${sizeClasses} ${
         fullWidth ? 'w-full' : ''
       } ${
         isDisabled
           ? 'opacity-50 cursor-not-allowed'
-          : 'hover:bg-[#F7F8FA] hover:border-[#D5D9E0] active:scale-[0.985] cursor-pointer'
+          : 'hover:bg-surface-muted hover:border-border active:scale-[0.985] cursor-pointer'
       } ${className}`}
       {...props}
     >

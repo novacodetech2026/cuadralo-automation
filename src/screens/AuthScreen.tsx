@@ -57,7 +57,7 @@ function AppleLogoIcon() {
     <svg
       viewBox="0 0 24 24"
       fill="currentColor"
-      className="h-[18px] w-[18px] shrink-0 text-[#17191C]"
+      className="h-[18px] w-[18px] shrink-0 text-text-primary"
       aria-hidden="true"
     >
       <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
@@ -277,7 +277,7 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="relative min-h-dvh bg-app-bg text-[#17191C] overflow-x-clip">
+    <div className="relative min-h-dvh bg-app-bg text-text-primary overflow-x-clip">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0"
@@ -309,18 +309,18 @@ export function AuthScreen() {
         <div className="mb-4 flex items-center justify-between lg:justify-end">
           <div className="inline-flex items-center gap-3 lg:hidden">
             <CuadraloLogoMark className="h-11 w-11 sm:h-12 sm:w-12" />
-            <span className="text-[23px] font-semibold leading-none tracking-[-0.025em] text-[#17191C]">
+            <span className="text-[23px] font-semibold leading-none tracking-[-0.025em] text-text-primary">
               Cuadralo
             </span>
           </div>
 
-          <label className="inline-flex items-center gap-2 rounded-[10px] border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#475569]">
-            <Globe className="h-3.5 w-3.5 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+          <label className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-surface px-2.5 py-1.5 text-[12px] font-medium text-text-secondary">
+            <Globe className="h-3.5 w-3.5 shrink-0 text-primary-text" aria-hidden="true" />
             <select
               aria-label={t('onboarding.languageLabel')}
               value={userLanguage}
               onChange={(e) => void setUserLanguage(e.target.value as AccountLanguage)}
-              className="bg-transparent text-[12px] font-medium text-[#17191C] focus:outline-none cursor-pointer"
+              className="bg-transparent text-[12px] font-medium text-text-primary focus:outline-none cursor-pointer"
             >
               {languages.map((lang) => (
                 <option key={lang.code} value={lang.code}>
@@ -331,7 +331,7 @@ export function AuthScreen() {
           </label>
         </div>
 
-        <p className="mb-6 text-[14px] text-[#526075] lg:hidden">
+        <p className="mb-6 text-[14px] text-text-muted lg:hidden">
           {t('auth.heroTitleLine1')} {t('auth.heroTitleLine2')}
         </p>
 
@@ -348,23 +348,23 @@ export function AuthScreen() {
 
           <div className="order-1 lg:order-2 flex justify-center lg:justify-end">
             <div className="w-full max-w-[440px]">
-              <section className="rounded-[22px] border border-[#E4E9F1] bg-white p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_24px_56px_-22px_rgba(15,23,42,0.12)] transition-all duration-200">
+              <section className="rounded-[22px] border border-border bg-surface p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_24px_56px_-22px_rgba(15,23,42,0.12)] transition-all duration-200">
                 {(view === 'signin' || view === 'signup') && (
                   <div className="space-y-5">
                     <div
                       role="tablist"
                       aria-label={t('auth.signInTab')}
-                      className="grid grid-cols-2 rounded-[12px] border border-[#E4E9F1] bg-[#F8FAFC] p-1"
+                      className="grid grid-cols-2 rounded-[12px] border border-border bg-app-bg p-1"
                     >
                       <button
                         type="button"
                         role="tab"
                         aria-selected={view === 'signin'}
                         onClick={() => switchView('signin')}
-                        className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer whitespace-nowrap ${
+                        className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer whitespace-nowrap ${
                           view === 'signin'
-                            ? 'bg-white text-[#17191C] shadow-xs'
-                            : 'text-[#64748B] hover:text-[#17191C]'
+                            ? 'bg-surface text-text-primary shadow-xs'
+                            : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
                         {t('auth.signInTab')}
@@ -374,10 +374,10 @@ export function AuthScreen() {
                         role="tab"
                         aria-selected={view === 'signup'}
                         onClick={() => switchView('signup')}
-                        className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer whitespace-nowrap ${
+                        className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer whitespace-nowrap ${
                           view === 'signup'
-                            ? 'bg-white text-[#17191C] shadow-xs'
-                            : 'text-[#64748B] hover:text-[#17191C]'
+                            ? 'bg-surface text-text-primary shadow-xs'
+                            : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
                         {t('auth.signUpTab')}
@@ -385,12 +385,12 @@ export function AuthScreen() {
                     </div>
 
                     <header className="space-y-1.5">
-                      <h2 className="text-[24px] font-semibold tracking-[-0.025em] text-[#17191C]">
+                      <h2 className="text-[24px] font-semibold tracking-[-0.025em] text-text-primary">
                         {view === 'signin'
                           ? t('auth.welcomeBack')
                           : t('auth.createAccountTitle')}
                       </h2>
-                      <p className="text-[14px] leading-relaxed text-[#526075]">
+                      <p className="text-[14px] leading-relaxed text-text-muted">
                         {view === 'signin'
                           ? t('auth.signInSubtitle')
                           : t('auth.signUpSubtitle')}
@@ -402,11 +402,11 @@ export function AuthScreen() {
                         type="button"
                         disabled={Boolean(oauthLoading) || isSubmitting}
                         onClick={() => void handleOAuth('google')}
-                        className="flex w-full min-h-[46px] items-center justify-center gap-2.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#17191C] shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:bg-[#F8FAFC] hover:border-[#C5CEDB] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 whitespace-nowrap"
+                        className="flex w-full min-h-[46px] items-center justify-center gap-2.5 rounded-[12px] border border-border bg-surface px-4 text-[14px] font-medium text-text-primary shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:bg-app-bg hover:border-border-strong transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 whitespace-nowrap"
                       >
                         {oauthLoading === 'google' ? (
                           <Loader2
-                            className="h-4 w-4 shrink-0 animate-spin text-[#2F80ED]"
+                            className="h-4 w-4 shrink-0 animate-spin text-primary-text"
                             aria-hidden="true"
                           />
                         ) : (
@@ -419,11 +419,11 @@ export function AuthScreen() {
                         type="button"
                         disabled={Boolean(oauthLoading) || isSubmitting}
                         onClick={() => void handleOAuth('apple')}
-                        className="flex w-full min-h-[46px] items-center justify-center gap-2.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#17191C] shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:bg-[#F8FAFC] hover:border-[#C5CEDB] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 whitespace-nowrap"
+                        className="flex w-full min-h-[46px] items-center justify-center gap-2.5 rounded-[12px] border border-border bg-surface px-4 text-[14px] font-medium text-text-primary shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:bg-app-bg hover:border-border-strong transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 whitespace-nowrap"
                       >
                         {oauthLoading === 'apple' ? (
                           <Loader2
-                            className="h-4 w-4 shrink-0 animate-spin text-[#2F80ED]"
+                            className="h-4 w-4 shrink-0 animate-spin text-primary-text"
                             aria-hidden="true"
                           />
                         ) : (
@@ -434,11 +434,11 @@ export function AuthScreen() {
                     </div>
 
                     <div className="relative flex items-center py-0.5">
-                      <div className="flex-1 border-t border-[#E8ECF3]" />
-                      <span className="px-3 text-[12px] font-medium text-[#64748B]">
+                      <div className="flex-1 border-t border-border" />
+                      <span className="px-3 text-[12px] font-medium text-text-secondary">
                         {t('auth.orContinueWith')}
                       </span>
-                      <div className="flex-1 border-t border-[#E8ECF3]" />
+                      <div className="flex-1 border-t border-border" />
                     </div>
 
                     <form
@@ -450,7 +450,7 @@ export function AuthScreen() {
                         <div>
                           <label
                             htmlFor="auth-display-name"
-                            className="block text-[13px] font-medium text-[#1E293B]"
+                            className="block text-[13px] font-medium text-text-primary"
                           >
                             {t('auth.fullNameLabel')}
                           </label>
@@ -464,7 +464,7 @@ export function AuthScreen() {
                               if (errorMessage) setErrorMessage(null);
                             }}
                             placeholder={t('auth.fullNamePlaceholder')}
-                            className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[15px] text-[#17191C] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                            className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                           />
                         </div>
                       )}
@@ -472,7 +472,7 @@ export function AuthScreen() {
                       <div>
                         <label
                           htmlFor="auth-email"
-                          className="block text-[13px] font-medium text-[#1E293B]"
+                          className="block text-[13px] font-medium text-text-primary"
                         >
                           {t('auth.emailLabel')}
                         </label>
@@ -486,7 +486,7 @@ export function AuthScreen() {
                             if (errorMessage) setErrorMessage(null);
                           }}
                           placeholder={t('auth.emailPlaceholder')}
-                          className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[15px] text-[#17191C] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                          className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                         />
                       </div>
 
@@ -494,7 +494,7 @@ export function AuthScreen() {
                         <div className="flex items-center justify-between gap-2">
                           <label
                             htmlFor="auth-password"
-                            className="block text-[13px] font-medium text-[#1E293B]"
+                            className="block text-[13px] font-medium text-text-primary"
                           >
                             {t('auth.passwordLabel')}
                           </label>
@@ -502,7 +502,7 @@ export function AuthScreen() {
                             <button
                               type="button"
                               onClick={() => switchView('forgot-password')}
-                              className="rounded-md px-1 py-0.5 text-[12px] font-medium text-[#2F80ED] hover:text-[#1D64D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer"
+                              className="rounded-md px-1 py-0.5 text-[12px] font-medium text-primary-text hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer"
                             >
                               {t('auth.forgotPassword')}
                             </button>
@@ -527,14 +527,14 @@ export function AuthScreen() {
                                 ? t('auth.passwordPlaceholder')
                                 : t('auth.newPasswordPlaceholder')
                             }
-                            className="w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] pl-3.5 pr-11 text-[15px] text-[#17191C] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                            className="w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle pl-3.5 pr-11 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword((prev) => !prev)}
                             aria-label={t('auth.passwordLabel')}
                             aria-pressed={showPassword}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-[8px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                           >
                             {showPassword ? (
                               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -550,7 +550,7 @@ export function AuthScreen() {
                             <div className="mt-2.5 grid grid-cols-1 gap-1.5 text-[12px] sm:grid-cols-3">
                               <span
                                 className={`inline-flex items-center gap-1.5 ${
-                                  checks.minLength ? 'text-[#117A50] font-medium' : 'text-[#64748B]'
+                                  checks.minLength ? 'text-success-text font-medium' : 'text-text-secondary'
                                 }`}
                               >
                                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -559,8 +559,8 @@ export function AuthScreen() {
                               <span
                                 className={`inline-flex items-center gap-1.5 ${
                                   checks.hasUppercase && checks.hasLowercase
-                                    ? 'text-[#117A50] font-medium'
-                                    : 'text-[#64748B]'
+                                    ? 'text-success-text font-medium'
+                                    : 'text-text-secondary'
                                 }`}
                               >
                                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -568,7 +568,7 @@ export function AuthScreen() {
                               </span>
                               <span
                                 className={`inline-flex items-center gap-1.5 ${
-                                  checks.hasNumber ? 'text-[#117A50] font-medium' : 'text-[#64748B]'
+                                  checks.hasNumber ? 'text-success-text font-medium' : 'text-text-secondary'
                                 }`}
                               >
                                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -582,11 +582,11 @@ export function AuthScreen() {
                       {errorMessage && (
                         <div
                           role="alert"
-                          className="space-y-2 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF2F2] px-3.5 py-3 text-[13px] text-[#B42328]"
+                          className="space-y-2 rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] text-danger-text"
                         >
                           <div className="flex items-start gap-2.5">
                             <AlertCircle
-                              className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                              className="mt-0.5 h-4 w-4 shrink-0 text-danger"
                               aria-hidden="true"
                             />
                             <span>{errorMessage}</span>
@@ -595,7 +595,7 @@ export function AuthScreen() {
                             <button
                               type="button"
                               onClick={() => switchView('verify-email')}
-                              className="ml-6 text-[12px] font-semibold text-[#1D64D8] hover:underline cursor-pointer"
+                              className="ml-6 text-[12px] font-semibold text-primary-text hover:underline cursor-pointer"
                             >
                               {t('auth.resendEmailBtn')}
                             </button>
@@ -606,7 +606,7 @@ export function AuthScreen() {
                       <button
                         type="submit"
                         disabled={isSubmitting || Boolean(oauthLoading)}
-                        className="mt-1 flex w-full min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-4 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/50 whitespace-nowrap"
+                        className="mt-1 flex w-full min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-primary-hover active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 whitespace-nowrap"
                       >
                         {isSubmitting && (
                           <Loader2
@@ -627,18 +627,18 @@ export function AuthScreen() {
                     </form>
 
                     <div className="pt-1 text-center">
-                      <p className="text-[11px] leading-relaxed text-[#64748B]">
+                      <p className="text-[11px] leading-relaxed text-text-secondary">
                         {t('auth.termsPrefix')}{' '}
                         <a
                           href="#/terminos"
-                          className="text-[#475569] underline decoration-[#CBD5E1] underline-offset-2 hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 rounded-xs cursor-pointer"
+                          className="text-text-secondary underline decoration-[#CBD5E1] underline-offset-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xs cursor-pointer"
                         >
                           {t('auth.termsLink')}
                         </a>{' '}
                         {t('auth.termsAnd')}{' '}
                         <a
                           href="#/privacidad"
-                          className="text-[#475569] underline decoration-[#CBD5E1] underline-offset-2 hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 rounded-xs cursor-pointer"
+                          className="text-text-secondary underline decoration-[#CBD5E1] underline-offset-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xs cursor-pointer"
                         >
                           {t('auth.privacyLink')}
                         </a>
@@ -653,17 +653,17 @@ export function AuthScreen() {
                     <button
                       type="button"
                       onClick={() => switchView('signin')}
-                      className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[#526075] hover:text-[#17191C] transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                     >
                       <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{t('auth.backToSignIn')}</span>
                     </button>
 
                     <header className="space-y-1.5">
-                      <h2 className="text-[23px] font-semibold tracking-[-0.025em] text-[#17191C]">
+                      <h2 className="text-[23px] font-semibold tracking-[-0.025em] text-text-primary">
                         {t('auth.resetPasswordTitle')}
                       </h2>
-                      <p className="text-[14px] leading-relaxed text-[#526075]">
+                      <p className="text-[14px] leading-relaxed text-text-muted">
                         {t('auth.resetPasswordSubtitle')}
                       </p>
                     </header>
@@ -676,7 +676,7 @@ export function AuthScreen() {
                       <div>
                         <label
                           htmlFor="forgot-email"
-                          className="block text-[13px] font-medium text-[#1E293B]"
+                          className="block text-[13px] font-medium text-text-primary"
                         >
                           {t('auth.emailLabel')}
                         </label>
@@ -690,17 +690,17 @@ export function AuthScreen() {
                             if (errorMessage) setErrorMessage(null);
                           }}
                           placeholder={t('auth.emailPlaceholder')}
-                          className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[15px] text-[#17191C] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                          className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                         />
                       </div>
 
                       {errorMessage && (
                         <div
                           role="alert"
-                          className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF2F2] px-3.5 py-3 text-[13px] text-[#B42328]"
+                          className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] text-danger-text"
                         >
                           <AlertCircle
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                            className="mt-0.5 h-4 w-4 shrink-0 text-danger"
                             aria-hidden="true"
                           />
                           <span>{errorMessage}</span>
@@ -710,10 +710,10 @@ export function AuthScreen() {
                       {statusMessage && (
                         <div
                           role="status"
-                          className="flex items-start gap-2.5 rounded-[12px] border border-[#16A36A]/25 bg-[#ECFDF5] px-3.5 py-3 text-[13px] text-[#117A50]"
+                          className="flex items-start gap-2.5 rounded-[12px] border border-success/25 bg-success-soft px-3.5 py-3 text-[13px] text-success-text"
                         >
                           <CheckCircle2
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[#16A36A]"
+                            className="mt-0.5 h-4 w-4 shrink-0 text-success"
                             aria-hidden="true"
                           />
                           <span>{statusMessage}</span>
@@ -723,7 +723,7 @@ export function AuthScreen() {
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-4 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+                        className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
                       >
                         {isSubmitting && (
                           <Loader2
@@ -743,15 +743,15 @@ export function AuthScreen() {
 
                 {view === 'verify-email' && (
                   <div className="space-y-6">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-[#CFE2FF] bg-[#EAF3FF] text-[#2F80ED]">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary-border bg-primary-soft text-primary-text">
                       <MailCheck className="h-6 w-6" aria-hidden="true" />
                     </div>
 
                     <header className="space-y-2">
-                      <h2 className="text-[23px] font-semibold tracking-[-0.025em] text-[#17191C]">
+                      <h2 className="text-[23px] font-semibold tracking-[-0.025em] text-text-primary">
                         {t('auth.verifyEmailTitle')}
                       </h2>
-                      <p className="text-[14px] leading-relaxed text-[#526075]">
+                      <p className="text-[14px] leading-relaxed text-text-muted">
                         {t('auth.verifyEmailSubtitle', {
                           email: pendingEmail || email,
                         })}
@@ -761,10 +761,10 @@ export function AuthScreen() {
                     {errorMessage && (
                       <div
                         role="alert"
-                        className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF2F2] px-3.5 py-3 text-[13px] text-[#B42328]"
+                        className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] text-danger-text"
                       >
                         <AlertCircle
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-danger"
                           aria-hidden="true"
                         />
                         <span>{errorMessage}</span>
@@ -774,10 +774,10 @@ export function AuthScreen() {
                     {statusMessage && (
                       <div
                         role="status"
-                        className="flex items-start gap-2.5 rounded-[12px] border border-[#16A36A]/25 bg-[#ECFDF5] px-3.5 py-3 text-[13px] text-[#117A50]"
+                        className="flex items-start gap-2.5 rounded-[12px] border border-success/25 bg-success-soft px-3.5 py-3 text-[13px] text-success-text"
                       >
                         <CheckCircle2
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[#16A36A]"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-success"
                           aria-hidden="true"
                         />
                         <span>{statusMessage}</span>
@@ -789,11 +789,11 @@ export function AuthScreen() {
                         type="button"
                         disabled={isResending || !(pendingEmail || email)}
                         onClick={() => void handleResendVerification()}
-                        className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-semibold text-[#17191C] hover:bg-[#F8FAFC] hover:border-[#C5CEDB] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                        className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-[12px] border border-border bg-surface px-4 text-[14px] font-semibold text-text-primary hover:bg-app-bg hover:border-border-strong transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                       >
                         {isResending && (
                           <Loader2
-                            className="h-4 w-4 shrink-0 animate-spin text-[#2F80ED]"
+                            className="h-4 w-4 shrink-0 animate-spin text-primary-text"
                             aria-hidden="true"
                           />
                         )}
@@ -807,7 +807,7 @@ export function AuthScreen() {
                       <button
                         type="button"
                         onClick={() => switchView('signin')}
-                        className="flex w-full min-h-[46px] items-center justify-center rounded-[12px] bg-[#2F80ED] px-4 text-[14px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer whitespace-nowrap"
+                        className="flex w-full min-h-[46px] items-center justify-center rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer whitespace-nowrap"
                       >
                         {t('auth.backToSignIn')}
                       </button>
@@ -817,15 +817,15 @@ export function AuthScreen() {
 
                 {view === 'reset-password' && (
                   <div className="space-y-6">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-[#CFE2FF] bg-[#EAF3FF] text-[#2F80ED]">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary-border bg-primary-soft text-primary-text">
                       <KeyRound className="h-6 w-6" aria-hidden="true" />
                     </div>
 
                     <header className="space-y-1.5">
-                      <h2 className="text-[23px] font-semibold tracking-[-0.025em] text-[#17191C]">
+                      <h2 className="text-[23px] font-semibold tracking-[-0.025em] text-text-primary">
                         {t('auth.newPasswordTitle')}
                       </h2>
-                      <p className="text-[14px] text-[#526075]">
+                      <p className="text-[14px] text-text-muted">
                         {t('auth.newPasswordSubtitle')}
                       </p>
                     </header>
@@ -838,7 +838,7 @@ export function AuthScreen() {
                       <div>
                         <label
                           htmlFor="reset-password"
-                          className="block text-[13px] font-medium text-[#1E293B]"
+                          className="block text-[13px] font-medium text-text-primary"
                         >
                           {t('auth.newPasswordTitle')}
                         </label>
@@ -853,14 +853,14 @@ export function AuthScreen() {
                               if (errorMessage) setErrorMessage(null);
                             }}
                             placeholder={t('auth.newPasswordPlaceholder')}
-                            className="w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] pl-3.5 pr-11 text-[15px] text-[#17191C] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                            className="w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle pl-3.5 pr-11 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword((prev) => !prev)}
                             aria-label={t('auth.passwordLabel')}
                             aria-pressed={showPassword}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-[8px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                           >
                             {showPassword ? (
                               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -876,7 +876,7 @@ export function AuthScreen() {
                             <div className="mt-2.5 grid grid-cols-1 gap-1.5 text-[12px] sm:grid-cols-3">
                               <span
                                 className={`inline-flex items-center gap-1.5 ${
-                                  checks.minLength ? 'text-[#117A50] font-medium' : 'text-[#64748B]'
+                                  checks.minLength ? 'text-success-text font-medium' : 'text-text-secondary'
                                 }`}
                               >
                                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -885,8 +885,8 @@ export function AuthScreen() {
                               <span
                                 className={`inline-flex items-center gap-1.5 ${
                                   checks.hasUppercase && checks.hasLowercase
-                                    ? 'text-[#117A50] font-medium'
-                                    : 'text-[#64748B]'
+                                    ? 'text-success-text font-medium'
+                                    : 'text-text-secondary'
                                 }`}
                               >
                                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -894,7 +894,7 @@ export function AuthScreen() {
                               </span>
                               <span
                                 className={`inline-flex items-center gap-1.5 ${
-                                  checks.hasNumber ? 'text-[#117A50] font-medium' : 'text-[#64748B]'
+                                  checks.hasNumber ? 'text-success-text font-medium' : 'text-text-secondary'
                                 }`}
                               >
                                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -908,7 +908,7 @@ export function AuthScreen() {
                       <div>
                         <label
                           htmlFor="reset-password-confirm"
-                          className="block text-[13px] font-medium text-[#1E293B]"
+                          className="block text-[13px] font-medium text-text-primary"
                         >
                           {t('auth.confirmPasswordLabel')}
                         </label>
@@ -922,17 +922,17 @@ export function AuthScreen() {
                             if (errorMessage) setErrorMessage(null);
                           }}
                           placeholder={t('auth.confirmPasswordPlaceholder')}
-                          className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[15px] text-[#17191C] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                          className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                         />
                       </div>
 
                       {errorMessage && (
                         <div
                           role="alert"
-                          className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF2F2] px-3.5 py-3 text-[13px] text-[#B42328]"
+                          className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] text-danger-text"
                         >
                           <AlertCircle
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                            className="mt-0.5 h-4 w-4 shrink-0 text-danger"
                             aria-hidden="true"
                           />
                           <span>{errorMessage}</span>
@@ -943,7 +943,7 @@ export function AuthScreen() {
                         <button
                           type="submit"
                           disabled={isSubmitting}
-                          className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-4 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                          className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                         >
                           {isSubmitting && (
                             <Loader2
@@ -961,7 +961,7 @@ export function AuthScreen() {
                         <button
                           type="button"
                           onClick={() => void handleCancelRecovery()}
-                          className="flex w-full min-h-[42px] items-center justify-center rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[13px] font-medium text-[#526075] hover:bg-[#F8FAFC] hover:text-[#17191C] transition-colors cursor-pointer whitespace-nowrap"
+                          className="flex w-full min-h-[42px] items-center justify-center rounded-[12px] border border-border bg-surface px-4 text-[13px] font-medium text-text-muted hover:bg-app-bg hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap"
                         >
                           {t('common.cancel')}
                         </button>

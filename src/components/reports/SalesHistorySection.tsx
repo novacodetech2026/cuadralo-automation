@@ -200,22 +200,22 @@ export function SalesHistorySection() {
   const renderStatusIndicator = (status: SaleStatus = 'completed') => {
     if (status === 'voided') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#B42318] whitespace-nowrap">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-danger-text whitespace-nowrap">
+          <span className="h-1.5 w-1.5 rounded-full bg-danger" aria-hidden="true" />
           <span>{t('reports.salesHistory.statusVoided')}</span>
         </span>
       );
     }
     if (status === 'edited') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#B45309] whitespace-nowrap">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-warning-text whitespace-nowrap">
+          <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />
           <span>{t('reports.salesHistory.statusEdited')}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#15803D] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-success-text whitespace-nowrap">
         <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" aria-hidden="true" />
         <span>{t('reports.salesHistory.statusCompleted')}</span>
       </span>
@@ -225,23 +225,23 @@ export function SalesHistorySection() {
   return (
     <section
       aria-labelledby="sales-history-heading"
-      className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white"
+      className="overflow-hidden rounded-[16px] border border-border bg-surface"
     >
       {/* Header */}
-      <div className="flex flex-col gap-2 border-b border-[#F0F2F5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 border-b border-border-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
             <h2
               id="sales-history-heading"
-              className="text-[16px] font-semibold text-[#17191C]"
+              className="text-[16px] font-semibold text-text-primary"
             >
               {t('reports.salesHistory.title')}
             </h2>
-            <span className="text-[12.5px] font-medium text-[#667085] tabular-nums">
+            <span className="text-[12.5px] font-medium text-text-secondary tabular-nums">
               · {t('reports.salesHistory.countLabel', { count: filteredSales.length })}
             </span>
           </div>
-          <p className="mt-0.5 text-[13px] text-[#667085]">
+          <p className="mt-0.5 text-[13px] text-text-secondary">
             {t('reports.salesHistory.subtitle')}
           </p>
         </div>
@@ -250,7 +250,7 @@ export function SalesHistorySection() {
           <button
             type="button"
             onClick={clearFilters}
-            className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto rounded-[9px] border border-[#E7E9ED] bg-[#FAFBFD] px-3 py-1.5 text-[12.5px] font-medium text-[#526075] hover:bg-[#F2F4F7] hover:text-[#17191C] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto rounded-[9px] border border-border bg-surface-subtle px-3 py-1.5 text-[12.5px] font-medium text-text-muted hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap"
           >
             <FilterX className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('reports.salesHistory.clearFilters')}</span>
@@ -259,12 +259,12 @@ export function SalesHistorySection() {
       </div>
 
       {/* Search & Filters Bar */}
-      <div className="border-b border-[#F0F2F5] bg-[#FAFBFD] px-5 py-3.5">
+      <div className="border-b border-border-subtle bg-surface-subtle px-5 py-3.5">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
           {/* Search */}
           <div className="relative sm:col-span-2 lg:col-span-4">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary"
               aria-hidden="true"
             />
             <input
@@ -273,7 +273,7 @@ export function SalesHistorySection() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('reports.salesHistory.searchPlaceholder')}
               aria-label={t('reports.salesHistory.searchPlaceholder')}
-              className="h-[38px] w-full rounded-[9px] border border-[#DCE1E8] bg-white pl-9 pr-3 text-[13px] text-[#17191C] placeholder:text-[#98A2B3] focus:border-[#2F80ED] focus:outline-none"
+              className="h-[38px] w-full rounded-[9px] border border-border bg-surface pl-9 pr-3 text-[13px] text-text-primary placeholder:text-text-icon focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -285,7 +285,7 @@ export function SalesHistorySection() {
               onChange={(e) => setDateFrom(e.target.value)}
               aria-label={t('reports.salesHistory.filterFrom')}
               title={t('reports.salesHistory.filterFrom')}
-              className="h-[38px] w-full rounded-[9px] border border-[#DCE1E8] bg-white px-2.5 text-[12.5px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+              className="h-[38px] w-full rounded-[9px] border border-border bg-surface px-2.5 text-[12.5px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -297,7 +297,7 @@ export function SalesHistorySection() {
               onChange={(e) => setDateTo(e.target.value)}
               aria-label={t('reports.salesHistory.filterTo')}
               title={t('reports.salesHistory.filterTo')}
-              className="h-[38px] w-full rounded-[9px] border border-[#DCE1E8] bg-white px-2.5 text-[12.5px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+              className="h-[38px] w-full rounded-[9px] border border-border bg-surface px-2.5 text-[12.5px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -307,7 +307,7 @@ export function SalesHistorySection() {
               value={productFilter}
               onChange={(e) => setProductFilter(e.target.value)}
               aria-label={t('reports.salesHistory.filterProduct')}
-              className="h-[38px] w-full rounded-[9px] border border-[#DCE1E8] bg-white px-2.5 text-[12.5px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+              className="h-[38px] w-full rounded-[9px] border border-border bg-surface px-2.5 text-[12.5px] text-text-primary focus:border-primary focus:outline-none"
             >
               <option value="all">{t('reports.salesHistory.allProducts')}</option>
               {filterProductOptions.map(([id, name]) => (
@@ -324,7 +324,7 @@ export function SalesHistorySection() {
               value={paymentFilter}
               onChange={(e) => setPaymentFilter(e.target.value as 'all' | PaymentMethod)}
               aria-label={t('reports.salesHistory.filterPayment')}
-              className="h-[38px] w-full rounded-[9px] border border-[#DCE1E8] bg-white px-2 text-[12.5px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+              className="h-[38px] w-full rounded-[9px] border border-border bg-surface px-2 text-[12.5px] text-text-primary focus:border-primary focus:outline-none"
             >
               <option value="all">{t('reports.salesHistory.allPayments')}</option>
               {PAYMENT_METHODS.map((m) => (
@@ -338,7 +338,7 @@ export function SalesHistorySection() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | SaleStatus)}
               aria-label={t('reports.salesHistory.filterStatus')}
-              className="h-[38px] w-full rounded-[9px] border border-[#DCE1E8] bg-white px-2 text-[12.5px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+              className="h-[38px] w-full rounded-[9px] border border-border bg-surface px-2 text-[12.5px] text-text-primary focus:border-primary focus:outline-none"
             >
               <option value="all">{t('reports.salesHistory.allStatuses')}</option>
               <option value="completed">{t('reports.salesHistory.statusCompleted')}</option>
@@ -353,24 +353,24 @@ export function SalesHistorySection() {
       {sales.length === 0 ? (
         <div className="px-5 py-12 text-center">
           <div
-            className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#F7F8FA] text-[#667085]"
+            className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-surface-muted text-text-secondary"
             aria-hidden="true"
           >
             <ReceiptText className="h-5 w-5" strokeWidth={1.8} />
           </div>
-          <p className="mt-3 text-[14.5px] font-semibold text-[#17191C]">
+          <p className="mt-3 text-[14.5px] font-semibold text-text-primary">
             {t('reports.salesHistory.emptyTitle')}
           </p>
-          <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#667085]">
+          <p className="mx-auto mt-1 max-w-sm text-[13px] text-text-secondary">
             {t('reports.salesHistory.emptyDesc')}
           </p>
         </div>
       ) : filteredSales.length === 0 ? (
         <div className="px-5 py-10 text-center">
-          <p className="text-[14.5px] font-semibold text-[#17191C]">
+          <p className="text-[14.5px] font-semibold text-text-primary">
             {t('reports.salesHistory.noMatchesTitle')}
           </p>
-          <p className="mt-1 text-[13px] text-[#667085]">
+          <p className="mt-1 text-[13px] text-text-secondary">
             {t('reports.salesHistory.noMatchesDesc')}
           </p>
         </div>
@@ -380,7 +380,7 @@ export function SalesHistorySection() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#F0F2F5] bg-[#FAFBFD] text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
+                <tr className="border-b border-border-subtle bg-surface-subtle text-[11.5px] font-semibold uppercase tracking-[0.04em] text-text-secondary">
                   <th className="py-3 pl-5 pr-3 whitespace-nowrap">
                     {t('reports.salesHistory.colNumber')}
                   </th>
@@ -405,7 +405,7 @@ export function SalesHistorySection() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0F2F5] text-[13.5px]">
+              <tbody className="divide-y divide-border-subtle text-[13.5px]">
                 {filteredSales.map((sale) => {
                   const status: SaleStatus = sale.status ?? 'completed';
                   const isVoided = status === 'voided';
@@ -424,19 +424,19 @@ export function SalesHistorySection() {
                         setOpenMenuSaleId(null);
                         setDetailSale(sale);
                       }}
-                      className={`cursor-pointer transition-colors hover:bg-[#FAFBFD] ${
+                      className={`cursor-pointer transition-colors hover:bg-surface-subtle ${
                         isVoided ? 'bg-[#FCFDFE]/70' : ''
                       }`}
                     >
                       <td className="py-3.5 pl-5 pr-3 align-middle whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-[#17191C] tabular-nums">
+                          <span className="font-semibold text-text-primary tabular-nums">
                             {formatSaleNumber(sale)}
                           </span>
                           {locked && (
                             <span
                               title={t('reports.salesHistory.lockedTooltip')}
-                              className="text-[#667085]"
+                              className="text-text-secondary"
                             >
                               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                             </span>
@@ -444,7 +444,7 @@ export function SalesHistorySection() {
                         </div>
                       </td>
 
-                      <td className="px-3 py-3.5 align-middle text-[12.5px] text-[#526075] tabular-nums whitespace-nowrap">
+                      <td className="px-3 py-3.5 align-middle text-[12.5px] text-text-muted tabular-nums whitespace-nowrap">
                         {formatRelativeDateTime(sale.createdAt)}
                       </td>
 
@@ -454,24 +454,24 @@ export function SalesHistorySection() {
                             <ProductImage
                               src={firstImg}
                               alt={firstItem.productName}
-                              className="h-8 w-8 shrink-0 rounded-[7px] border border-[#E7E9ED]"
+                              className="h-8 w-8 shrink-0 rounded-[7px] border border-border"
                             />
                           )}
                           <div className="min-w-0">
-                            <p className="truncate font-medium text-[#17191C]">
+                            <p className="truncate font-medium text-text-primary">
                               {firstItem
                                 ? `${firstItem.productName} ×${formatQuantity(firstItem.quantity)}`
                                 : `${sale.itemCount} ${t('common.units')}`}
                               {extraItemsCount > 0 ? ` +${extraItemsCount}` : ''}
                             </p>
-                            <p className="text-[11.5px] text-[#667085] tabular-nums">
+                            <p className="text-[11.5px] text-text-secondary tabular-nums">
                               {sale.itemCount} {t('common.units')}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      <td className="px-3 py-3.5 align-middle text-[13px] text-[#526075] whitespace-nowrap">
+                      <td className="px-3 py-3.5 align-middle text-[13px] text-text-muted whitespace-nowrap">
                         {t(`pos.methods.${sale.paymentMethod}`, {
                           defaultValue: sale.paymentMethod,
                         })}
@@ -481,20 +481,20 @@ export function SalesHistorySection() {
                         <span
                           className={`font-semibold tabular-nums ${
                             isVoided
-                              ? 'text-[#98A2B3] line-through'
-                              : 'text-[#17191C]'
+                              ? 'text-text-icon line-through'
+                              : 'text-text-primary'
                           }`}
                         >
                           {formatCurrency(sale.total)}
                         </span>
                         {(sale.discount ?? 0) > 0 && (
-                          <p className="text-[11px] text-[#667085] tabular-nums">
+                          <p className="text-[11px] text-text-secondary tabular-nums">
                             −{formatCurrency(sale.discount ?? 0)}
                           </p>
                         )}
                       </td>
 
-                      <td className="px-3 py-3.5 align-middle text-[13px] text-[#526075] whitespace-nowrap">
+                      <td className="px-3 py-3.5 align-middle text-[13px] text-text-muted whitespace-nowrap">
                         <span className="inline-block max-w-[140px] truncate">
                           {resolveResponsibleName(sale)}
                         </span>
@@ -514,7 +514,7 @@ export function SalesHistorySection() {
                             );
                           }}
                           aria-label={t('reports.salesHistory.colActions')}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-transparent text-[#526075] hover:border-[#E7E9ED] hover:bg-[#F7F8FA] hover:text-[#17191C] transition-colors cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-transparent text-text-muted hover:border-border hover:bg-surface-muted hover:text-text-primary transition-colors cursor-pointer"
                         >
                           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -522,7 +522,7 @@ export function SalesHistorySection() {
                         {openMenuSaleId === sale.id && (
                           <div
                             onClick={(e) => e.stopPropagation()}
-                            className="absolute right-5 top-11 z-30 w-44 overflow-hidden rounded-[11px] border border-[#E7E9ED] bg-white py-1 shadow-[0_8px_24px_rgba(16,24,40,0.10)]"
+                            className="absolute right-5 top-11 z-30 w-44 overflow-hidden rounded-[11px] border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(16,24,40,0.10)]"
                           >
                             <button
                               type="button"
@@ -530,9 +530,9 @@ export function SalesHistorySection() {
                                 setOpenMenuSaleId(null);
                                 setDetailSale(sale);
                               }}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-medium text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer"
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-medium text-text-primary hover:bg-surface-muted cursor-pointer"
                             >
-                              <Eye className="h-3.5 w-3.5 text-[#526075]" aria-hidden="true" />
+                              <Eye className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
                               <span>{t('reports.salesHistory.actionViewDetails')}</span>
                             </button>
 
@@ -550,10 +550,10 @@ export function SalesHistorySection() {
                                     setOpenMenuSaleId(null);
                                     setEditSale(sale);
                                   }}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-medium text-[#17191C] hover:bg-[#F7F8FA] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-medium text-text-primary hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                                 >
                                   <Pencil
-                                    className="h-3.5 w-3.5 text-[#526075]"
+                                    className="h-3.5 w-3.5 text-text-muted"
                                     aria-hidden="true"
                                   />
                                   <span>{t('reports.salesHistory.actionEdit')}</span>
@@ -571,7 +571,7 @@ export function SalesHistorySection() {
                                     setOpenMenuSaleId(null);
                                     setVoidTargetSale(sale);
                                   }}
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-medium text-[#C63237] hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] font-medium text-danger-text hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                                 >
                                   <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                                   <span>{t('reports.salesHistory.actionVoid')}</span>
@@ -589,7 +589,7 @@ export function SalesHistorySection() {
           </div>
 
           {/* Mobile Card List */}
-          <div className="divide-y divide-[#F0F2F5] md:hidden">
+          <div className="divide-y divide-border-subtle md:hidden">
             {filteredSales.map((sale) => {
               const status: SaleStatus = sale.status ?? 'completed';
               const isVoided = status === 'voided';
@@ -601,43 +601,43 @@ export function SalesHistorySection() {
                 (firstItem ? productImageById.get(firstItem.productId) : null);
 
               return (
-                <div key={sale.id} className="space-y-2.5 px-4 py-4 cursor-pointer hover:bg-[#FAFBFD] transition-colors" onClick={() => setDetailSale(sale)}>
+                <div key={sale.id} className="space-y-2.5 px-4 py-4 cursor-pointer hover:bg-surface-subtle transition-colors" onClick={() => setDetailSale(sale)}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[14px] font-semibold text-[#17191C] tabular-nums">
+                        <span className="text-[14px] font-semibold text-text-primary tabular-nums">
                           {formatSaleNumber(sale)}
                         </span>
                         {renderStatusIndicator(status)}
                       </div>
-                      <p className="mt-0.5 text-[12px] text-[#667085] tabular-nums">
+                      <p className="mt-0.5 text-[12px] text-text-secondary tabular-nums">
                         {formatRelativeDateTime(sale.createdAt)} · {resolveResponsibleName(sale)}
                       </p>
                     </div>
                     <p
                       className={`shrink-0 text-[15px] font-bold tabular-nums ${
-                        isVoided ? 'text-[#98A2B3] line-through' : 'text-[#17191C]'
+                        isVoided ? 'text-text-icon line-through' : 'text-text-primary'
                       }`}
                     >
                       {formatCurrency(sale.total)}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2.5 rounded-[10px] border border-[#F0F2F5] bg-[#FAFBFD] px-2.5 py-2">
+                  <div className="flex items-center gap-2.5 rounded-[10px] border border-border-subtle bg-surface-subtle px-2.5 py-2">
                     {firstItem && (
                       <ProductImage
                         src={firstImg}
                         alt={firstItem.productName}
-                        className="h-9 w-9 shrink-0 rounded-[8px] border border-[#E7E9ED]"
+                        className="h-9 w-9 shrink-0 rounded-[8px] border border-border"
                       />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-medium text-[#17191C]">
+                      <p className="truncate text-[13px] font-medium text-text-primary">
                         {sale.items
                           .map((i) => `${i.productName} ×${formatQuantity(i.quantity)}`)
                           .join(', ')}
                       </p>
-                      <p className="text-[11.5px] text-[#667085]">
+                      <p className="text-[11.5px] text-text-secondary">
                         {t(`pos.methods.${sale.paymentMethod}`, {
                           defaultValue: sale.paymentMethod,
                         })}
@@ -649,9 +649,9 @@ export function SalesHistorySection() {
                     <button
                       type="button"
                       onClick={() => setDetailSale(sale)}
-                      className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[8px] border border-[#E7E9ED] bg-white px-2.5 text-[12px] font-medium text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer whitespace-nowrap"
+                      className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-text-primary hover:bg-surface-muted cursor-pointer whitespace-nowrap"
                     >
-                      <Eye className="h-3.5 w-3.5 text-[#526075]" aria-hidden="true" />
+                      <Eye className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
                       <span>{t('reports.salesHistory.actionViewDetails')}</span>
                     </button>
 
@@ -661,9 +661,9 @@ export function SalesHistorySection() {
                           type="button"
                           disabled={!canMutate}
                           onClick={() => setEditSale(sale)}
-                          className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[8px] border border-[#E7E9ED] bg-white px-2.5 text-[12px] font-medium text-[#17191C] hover:bg-[#F7F8FA] disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                          className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-text-primary hover:bg-surface-muted disabled:opacity-45 cursor-pointer whitespace-nowrap"
                         >
-                          <Pencil className="h-3.5 w-3.5 text-[#526075]" aria-hidden="true" />
+                          <Pencil className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
                           <span>{t('reports.salesHistory.actionEdit')}</span>
                         </button>
 
@@ -671,7 +671,7 @@ export function SalesHistorySection() {
                           type="button"
                           disabled={!canMutate}
                           onClick={() => setVoidTargetSale(sale)}
-                          className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[8px] border border-[#E7E9ED] bg-white px-2.5 text-[12px] font-medium text-[#C63237] hover:bg-[#FEF2F2] disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                          className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-danger-text hover:bg-danger-soft disabled:opacity-45 cursor-pointer whitespace-nowrap"
                         >
                           <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t('reports.salesHistory.actionVoid')}</span>
@@ -780,18 +780,18 @@ function SaleDetailModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-[600px] flex-col overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white shadow-[0_20px_48px_rgba(16,24,40,0.18)]"
+        className="flex max-h-[90vh] w-full max-w-[600px] flex-col overflow-hidden rounded-[16px] border border-border bg-surface shadow-[0_20px_48px_rgba(16,24,40,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-[#F0F2F5] px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
           <div>
             <h3
               id="sale-detail-modal-title"
-              className="text-[16px] font-semibold text-[#17191C]"
+              className="text-[16px] font-semibold text-text-primary"
             >
               {t('reports.salesHistory.detailsTitle')} {formatSaleNumber(sale)}
             </h3>
-            <p className="mt-0.5 text-[12.5px] text-[#667085] tabular-nums">
+            <p className="mt-0.5 text-[12.5px] text-text-secondary tabular-nums">
               {formatRelativeDateTime(sale.createdAt)}
             </p>
           </div>
@@ -799,7 +799,7 @@ function SaleDetailModal({
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F2F4F7] hover:text-[#17191C] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-hover hover:text-text-primary cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -807,35 +807,35 @@ function SaleDetailModal({
 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
           {locked && (
-            <div className="flex items-start gap-2.5 rounded-[10px] border border-[#F59E0B]/30 bg-[#FFFBEB] px-3 py-2.5 text-[12.5px] text-[#B45309]">
+            <div className="flex items-start gap-2.5 rounded-[10px] border border-warning/30 bg-warning-soft px-3 py-2.5 text-[12.5px] text-warning-text">
               <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t('reports.salesHistory.lockedNotice')}</span>
             </div>
           )}
 
           {/* Metadata grid */}
-          <div className="grid grid-cols-2 gap-3 rounded-[12px] border border-[#F0F2F5] bg-[#FAFBFD] p-3.5 text-[13px]">
+          <div className="grid grid-cols-2 gap-3 rounded-[12px] border border-border-subtle bg-surface-subtle p-3.5 text-[13px]">
             <div>
-              <p className="text-[11.5px] text-[#667085]">
+              <p className="text-[11.5px] text-text-secondary">
                 {t('reports.salesHistory.responsibleLabel')}
               </p>
-              <p className="mt-0.5 font-medium text-[#17191C]">{responsibleName}</p>
+              <p className="mt-0.5 font-medium text-text-primary">{responsibleName}</p>
             </div>
             <div>
-              <p className="text-[11.5px] text-[#667085]">
+              <p className="text-[11.5px] text-text-secondary">
                 {t('reports.salesHistory.paymentLabel')}
               </p>
-              <p className="mt-0.5 font-medium text-[#17191C]">
+              <p className="mt-0.5 font-medium text-text-primary">
                 {t(`pos.methods.${sale.paymentMethod}`, {
                   defaultValue: sale.paymentMethod,
                 })}
               </p>
             </div>
             <div>
-              <p className="text-[11.5px] text-[#667085]">
+              <p className="text-[11.5px] text-text-secondary">
                 {t('reports.salesHistory.statusLabel')}
               </p>
-              <p className="mt-0.5 font-medium text-[#17191C]">
+              <p className="mt-0.5 font-medium text-text-primary">
                 {status === 'voided'
                   ? t('reports.salesHistory.statusVoided')
                   : status === 'edited'
@@ -844,10 +844,10 @@ function SaleDetailModal({
               </p>
             </div>
             <div>
-              <p className="text-[11.5px] text-[#667085]">
+              <p className="text-[11.5px] text-text-secondary">
                 {t('reports.salesHistory.saleNumberLabel')}
               </p>
-              <p className="mt-0.5 font-semibold text-[#17191C] tabular-nums">
+              <p className="mt-0.5 font-semibold text-text-primary tabular-nums">
                 {formatSaleNumber(sale)}
               </p>
             </div>
@@ -855,10 +855,10 @@ function SaleDetailModal({
 
           {/* Items */}
           <div>
-            <h4 className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
+            <h4 className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.04em] text-text-secondary">
               {t('reports.salesHistory.itemsTitle')}
             </h4>
-            <div className="divide-y divide-[#F0F2F5] rounded-[12px] border border-[#E7E9ED]">
+            <div className="divide-y divide-border-subtle rounded-[12px] border border-border">
               {sale.items.map((item) => (
                 <div
                   key={item.id || `${item.productId}-${item.productName}`}
@@ -868,18 +868,18 @@ function SaleDetailModal({
                     <ProductImage
                       src={item.imageUrl ?? productImageById.get(item.productId)}
                       alt={item.productName}
-                      className="h-9 w-9 shrink-0 rounded-[8px] border border-[#E7E9ED]"
+                      className="h-9 w-9 shrink-0 rounded-[8px] border border-border"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-[13.5px] font-medium text-[#17191C]">
+                      <p className="truncate text-[13.5px] font-medium text-text-primary">
                         {item.productName}
                       </p>
-                      <p className="text-[12px] text-[#667085] tabular-nums">
+                      <p className="text-[12px] text-text-secondary tabular-nums">
                         {formatQuantity(item.quantity)} × {formatCurrency(item.unitPrice)}
                       </p>
                     </div>
                   </div>
-                  <p className="shrink-0 text-[13.5px] font-semibold text-[#17191C] tabular-nums">
+                  <p className="shrink-0 text-[13.5px] font-semibold text-text-primary tabular-nums">
                     {formatCurrency(item.lineTotal)}
                   </p>
                 </div>
@@ -888,18 +888,18 @@ function SaleDetailModal({
 
             {(sale.taxAmount??0)>0 && <div className="flex justify-between text-sm px-1 py-2"><span>{sale.taxName??t('financial.tax')} ({sale.taxRate??0}%){sale.taxInclusive?' · '+t('financial.included'):''}</span><span>{formatCurrency(sale.taxAmount??0)}</span></div>}
             {/* Totals */}
-            <div className="mt-3 space-y-1.5 rounded-[12px] bg-[#FAFBFD] px-3.5 py-3 text-[13px]">
-              <div className="flex items-center justify-between text-[#526075]">
+            <div className="mt-3 space-y-1.5 rounded-[12px] bg-surface-subtle px-3.5 py-3 text-[13px]">
+              <div className="flex items-center justify-between text-text-muted">
                 <span>{t('reports.salesHistory.subtotalLabel')}</span>
                 <span className="tabular-nums">{formatCurrency(subtotal)}</span>
               </div>
               {discount > 0 && (
-                <div className="flex items-center justify-between text-[#526075]">
+                <div className="flex items-center justify-between text-text-muted">
                   <span>{t('reports.salesHistory.discountLabel')}</span>
                   <span className="tabular-nums">−{formatCurrency(discount)}</span>
                 </div>
               )}
-              <div className="flex items-center justify-between border-t border-[#E7E9ED] pt-2 text-[14.5px] font-bold text-[#17191C]">
+              <div className="flex items-center justify-between border-t border-border pt-2 text-[14.5px] font-bold text-text-primary">
                 <span>{t('reports.salesHistory.totalLabel')}</span>
                 <span className="tabular-nums">{formatCurrency(sale.total)}</span>
               </div>
@@ -907,17 +907,17 @@ function SaleDetailModal({
           </div>
 
           {sale.notes && (
-            <div className="rounded-[10px] border border-[#E7E9ED] px-3.5 py-2.5 text-[13px]">
-              <p className="text-[11.5px] font-medium text-[#667085]">
+            <div className="rounded-[10px] border border-border px-3.5 py-2.5 text-[13px]">
+              <p className="text-[11.5px] font-medium text-text-secondary">
                 {t('reports.salesHistory.notesLabel')}
               </p>
-              <p className="mt-1 text-[#17191C]">{sale.notes}</p>
+              <p className="mt-1 text-text-primary">{sale.notes}</p>
             </div>
           )}
 
           {sale.voidReason && (
-            <div className="rounded-[10px] border border-[#E5484D]/25 bg-[#FEF2F2] px-3.5 py-2.5 text-[13px]">
-              <p className="text-[11.5px] font-medium text-[#B42318]">
+            <div className="rounded-[10px] border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[13px]">
+              <p className="text-[11.5px] font-medium text-danger-text">
                 {t('reports.salesHistory.voidReasonLabel')}
               </p>
               <p className="mt-1 text-[#7A271A]">{sale.voidReason}</p>
@@ -927,12 +927,12 @@ function SaleDetailModal({
 
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#F0F2F5] bg-[#FAFBFD] px-5 py-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle bg-surface-subtle px-5 py-3">
           {canMutate && (
             <>
               <SecondaryButton onClick={() => onRequestVoid(sale)}>
-                <Ban className="h-3.5 w-3.5 text-[#C63237]" aria-hidden="true" />
-                <span className="text-[#C63237]">{t('reports.salesHistory.actionVoid')}</span>
+                <Ban className="h-3.5 w-3.5 text-danger-text" aria-hidden="true" />
+                <span className="text-danger-text">{t('reports.salesHistory.actionVoid')}</span>
               </SecondaryButton>
               <PrimaryButton onClick={() => onRequestEdit(sale)}>
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1120,18 +1120,18 @@ function EditSaleModal({
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="flex max-h-[92vh] w-full max-w-[640px] flex-col overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white shadow-[0_20px_48px_rgba(16,24,40,0.18)]"
+        className="flex max-h-[92vh] w-full max-w-[640px] flex-col overflow-hidden rounded-[16px] border border-border bg-surface shadow-[0_20px_48px_rgba(16,24,40,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#F0F2F5] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-border-subtle px-5 py-4">
           <div>
             <h3
               id="edit-sale-modal-title"
-              className="text-[16px] font-semibold text-[#17191C]"
+              className="text-[16px] font-semibold text-text-primary"
             >
               {t('reports.salesHistory.editTitle')} {formatSaleNumber(sale)}
             </h3>
-            <p className="mt-0.5 text-[12.5px] text-[#667085]">
+            <p className="mt-0.5 text-[12.5px] text-text-secondary">
               {t('reports.salesHistory.editSubtitle')}
             </p>
           </div>
@@ -1140,7 +1140,7 @@ function EditSaleModal({
             disabled={isSaving}
             onClick={onClose}
             aria-label={t('common.close')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F2F4F7] hover:text-[#17191C] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-hover hover:text-text-primary cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1148,7 +1148,7 @@ function EditSaleModal({
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {errorMsg && (
-            <div className="flex items-start gap-2 rounded-[10px] border border-[#E5484D]/30 bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-[#B42318]">
+            <div className="flex items-start gap-2 rounded-[10px] border border-danger/30 bg-danger-soft px-3 py-2.5 text-[13px] text-danger-text">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
@@ -1170,20 +1170,20 @@ function EditSaleModal({
               return (
                 <div
                   key={item.productId}
-                  className="rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-3"
+                  className="rounded-[12px] border border-border bg-surface-subtle p-3"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <ProductImage
                         src={item.imageUrl}
                         alt={item.productName}
-                        className="h-9 w-9 shrink-0 rounded-[8px] border border-[#E7E9ED]"
+                        className="h-9 w-9 shrink-0 rounded-[8px] border border-border"
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-[13.5px] font-semibold text-[#17191C]">
+                        <p className="truncate text-[13.5px] font-semibold text-text-primary">
                           {item.productName}
                         </p>
-                        <p className="text-[11.5px] text-[#667085] tabular-nums">
+                        <p className="text-[11.5px] text-text-secondary tabular-nums">
                           {t('reports.salesHistory.availableStockHint', {
                             max: Math.max(1, maxAllowed),
                           })}
@@ -1198,7 +1198,7 @@ function EditSaleModal({
                         setItems((prev) => prev.filter((_, i) => i !== idx))
                       }
                       aria-label={t('reports.salesHistory.removeItemLabel')}
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#FEF2F2] hover:text-[#C63237] disabled:opacity-35 cursor-pointer"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-text-secondary hover:bg-danger-soft hover:text-danger-text disabled:opacity-35 cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -1206,7 +1206,7 @@ function EditSaleModal({
 
                   <div className="mt-2.5 grid grid-cols-3 items-end gap-2.5">
                     <div>
-                      <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                      <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                         {t('inventory.quantityLabel')}
                       </label>
                       <input
@@ -1230,12 +1230,12 @@ function EditSaleModal({
                             )
                           );
                         }}
-                        className="h-[36px] w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 text-right text-[13px] font-medium text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                        className="h-[36px] w-full rounded-[8px] border border-border-strong bg-surface px-2.5 text-right text-[13px] font-medium text-text-primary tabular-nums focus:border-primary focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                      <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                         {t('ai.actionCard.unitPriceLabel')}
                       </label>
                       <input
@@ -1252,15 +1252,15 @@ function EditSaleModal({
                             )
                           );
                         }}
-                        className="h-[36px] w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 text-right text-[13px] font-medium text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                        className="h-[36px] w-full rounded-[8px] border border-border-strong bg-surface px-2.5 text-right text-[13px] font-medium text-text-primary tabular-nums focus:border-primary focus:outline-none"
                       />
                     </div>
 
                     <div className="pb-1.5 text-right">
-                      <p className="text-[11px] text-[#667085]">
+                      <p className="text-[11px] text-text-secondary">
                         {t('reports.salesHistory.subtotalLabel')}
                       </p>
-                      <p className="text-[13.5px] font-semibold text-[#17191C] tabular-nums">
+                      <p className="text-[13.5px] font-semibold text-text-primary tabular-nums">
                         {formatCurrency(lineTotal)}
                       </p>
                     </div>
@@ -1273,14 +1273,14 @@ function EditSaleModal({
           {/* Add another product */}
           {availableProductsToAdd.length > 0 && (
             <div>
-              <label className="mb-1.5 block text-[12px] font-medium text-[#526075]">
+              <label className="mb-1.5 block text-[12px] font-medium text-text-muted">
                 {t('reports.salesHistory.addProductLabel')}
               </label>
               <div className="flex items-center gap-2">
                 <select
                   value={selectedAddProductId}
                   onChange={(e) => setSelectedAddProductId(e.target.value)}
-                  className="h-[38px] flex-1 rounded-[9px] border border-[#D0D5DD] bg-white px-3 text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                  className="h-[38px] flex-1 rounded-[9px] border border-border-strong bg-surface px-3 text-[13px] text-text-primary focus:border-primary focus:outline-none"
                 >
                   <option value="">
                     {t('reports.salesHistory.addProductPlaceholder')}
@@ -1295,7 +1295,7 @@ function EditSaleModal({
                   type="button"
                   disabled={!selectedAddProductId || isSaving}
                   onClick={handleAddProduct}
-                  className="inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-[#2F80ED] bg-[#EAF3FF] px-3 text-[13px] font-semibold text-[#1D64D8] hover:bg-[#DCEBFF] disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-primary bg-primary-soft px-3 text-[13px] font-semibold text-primary-text hover:bg-[#DCEBFF] disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('reports.salesHistory.addProductBtn')}</span>
@@ -1307,7 +1307,7 @@ function EditSaleModal({
           {/* Payment method & Discount */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-[12px] font-medium text-[#526075]">
+              <p className="mb-1.5 text-[12px] font-medium text-text-muted">
                 {t('pos.paymentMethodTitle')}
               </p>
               <div className="grid grid-cols-3 gap-1.5">
@@ -1320,8 +1320,8 @@ function EditSaleModal({
                       onClick={() => setPaymentMethod(method)}
                       className={`h-[38px] rounded-[9px] border px-2 text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                         selected
-                          ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
-                          : 'border-[#DCE1E8] bg-white text-[#526075] hover:bg-[#F7F8FA]'
+                          ? 'border-primary bg-primary-soft text-primary-text'
+                          : 'border-border bg-surface text-text-muted hover:bg-surface-muted'
                       }`}
                     >
                       {t(`pos.methods.${method}`)}
@@ -1332,7 +1332,7 @@ function EditSaleModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[12px] font-medium text-[#526075]">
+              <label className="mb-1.5 block text-[12px] font-medium text-text-muted">
                 {t('reports.salesHistory.discountInputLabel')}
               </label>
               <input
@@ -1342,7 +1342,7 @@ function EditSaleModal({
                 step="0.01"
                 value={discountText}
                 onChange={(e) => setDiscountText(e.target.value)}
-                className="h-[38px] w-full rounded-[9px] border border-[#D0D5DD] bg-white px-3 text-right text-[13.5px] font-medium text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                className="h-[38px] w-full rounded-[9px] border border-border-strong bg-surface px-3 text-right text-[13.5px] font-medium text-text-primary tabular-nums focus:border-primary focus:outline-none"
               />
             </div>
           </div>
@@ -1350,9 +1350,9 @@ function EditSaleModal({
           {/* Notes & Audit reason */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[#526075]">
+              <label className="mb-1 block text-[12px] font-medium text-text-muted">
                 {t('reports.salesHistory.notesInputLabel')}{' '}
-                <span className="text-[#98A2B3]">({t('common.optional')})</span>
+                <span className="text-text-icon">({t('common.optional')})</span>
               </label>
               <input
                 type="text"
@@ -1360,14 +1360,14 @@ function EditSaleModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t('reports.salesHistory.notesPlaceholder')}
-                className="h-[38px] w-full rounded-[9px] border border-[#D0D5DD] bg-white px-3 text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                className="h-[38px] w-full rounded-[9px] border border-border-strong bg-surface px-3 text-[13px] text-text-primary focus:border-primary focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[#526075]">
+              <label className="mb-1 block text-[12px] font-medium text-text-muted">
                 {t('reports.salesHistory.reasonInputLabel')}{' '}
-                <span className="text-[#98A2B3]">({t('common.optional')})</span>
+                <span className="text-text-icon">({t('common.optional')})</span>
               </label>
               <input
                 type="text"
@@ -1375,31 +1375,31 @@ function EditSaleModal({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={t('reports.salesHistory.reasonPlaceholder')}
-                className="h-[38px] w-full rounded-[9px] border border-[#D0D5DD] bg-white px-3 text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                className="h-[38px] w-full rounded-[9px] border border-border-strong bg-surface px-3 text-[13px] text-text-primary focus:border-primary focus:outline-none"
               />
             </div>
           </div>
 
           {/* Live Summary */}
-          <div className="space-y-1.5 rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] px-4 py-3 text-[13px]">
-            <div className="flex items-center justify-between text-[#526075]">
+          <div className="space-y-1.5 rounded-[12px] border border-border bg-surface-subtle px-4 py-3 text-[13px]">
+            <div className="flex items-center justify-between text-text-muted">
               <span>{t('reports.salesHistory.subtotalLabel')}</span>
               <span className="tabular-nums">{formatCurrency(subtotal)}</span>
             </div>
             {safeDiscount > 0 && (
-              <div className="flex items-center justify-between text-[#526075]">
+              <div className="flex items-center justify-between text-text-muted">
                 <span>{t('reports.salesHistory.discountLabel')}</span>
                 <span className="tabular-nums">−{formatCurrency(safeDiscount)}</span>
               </div>
             )}
-            <div className="flex items-center justify-between border-t border-[#E7E9ED] pt-2 text-[15px] font-bold text-[#17191C]">
+            <div className="flex items-center justify-between border-t border-border pt-2 text-[15px] font-bold text-text-primary">
               <span>{t('reports.salesHistory.totalLabel')}</span>
               <span className="tabular-nums">{formatCurrency(computedTotal)}</span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-[#F0F2F5] bg-[#FAFBFD] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border-subtle bg-surface-subtle px-5 py-3">
           <SecondaryButton type="button" disabled={isSaving} onClick={onClose}>
             {t('common.cancel')}
           </SecondaryButton>
@@ -1478,22 +1478,22 @@ function VoidSaleModal({
     >
       <form
         onSubmit={(e) => void handleConfirmVoid(e)}
-        className="w-full max-w-[480px] overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white shadow-[0_20px_48px_rgba(16,24,40,0.18)]"
+        className="w-full max-w-[480px] overflow-hidden rounded-[16px] border border-border bg-surface shadow-[0_20px_48px_rgba(16,24,40,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#F0F2F5] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-border-subtle px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#FEF2F2] text-[#C63237]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-danger-soft text-danger-text">
               <Ban className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <div>
               <h3
                 id="void-sale-modal-title"
-                className="text-[16px] font-semibold text-[#17191C]"
+                className="text-[16px] font-semibold text-text-primary"
               >
                 {t('reports.salesHistory.voidTitle')} {formatSaleNumber(sale)}
               </h3>
-              <p className="text-[12.5px] font-medium text-[#667085] tabular-nums">
+              <p className="text-[12.5px] font-medium text-text-secondary tabular-nums">
                 {formatCurrency(sale.total)} ·{' '}
                 {t(`pos.methods.${sale.paymentMethod}`, {
                   defaultValue: sale.paymentMethod,
@@ -1506,7 +1506,7 @@ function VoidSaleModal({
             disabled={isVoiding}
             onClick={onClose}
             aria-label={t('common.close')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F2F4F7] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-hover cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1514,28 +1514,28 @@ function VoidSaleModal({
 
         <div className="space-y-4 px-5 py-4">
           {errorMsg && (
-            <div className="flex items-start gap-2 rounded-[10px] border border-[#E5484D]/30 bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-[#B42318]">
+            <div className="flex items-start gap-2 rounded-[10px] border border-danger/30 bg-danger-soft px-3 py-2.5 text-[13px] text-danger-text">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <p className="text-[13.5px] leading-relaxed text-[#526075]">
+          <p className="text-[13.5px] leading-relaxed text-text-muted">
             {t('reports.salesHistory.voidWarning')}
           </p>
 
-          <div className="rounded-[11px] border border-[#E7E9ED] bg-[#FAFBFD] px-3.5 py-3">
-            <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
+          <div className="rounded-[11px] border border-border bg-surface-subtle px-3.5 py-3">
+            <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-text-secondary">
               {t('reports.salesHistory.voidRestoreTitle')}
             </p>
-            <ul className="space-y-1 text-[13px] text-[#17191C]">
+            <ul className="space-y-1 text-[13px] text-text-primary">
               {sale.items.map((item) => (
                 <li
                   key={item.id || item.productId}
                   className="flex items-center justify-between gap-2"
                 >
                   <span className="truncate">{item.productName}</span>
-                  <span className="shrink-0 font-semibold text-[#15803D] tabular-nums">
+                  <span className="shrink-0 font-semibold text-success-text tabular-nums">
                     +{formatQuantity(item.quantity)} {t('common.units')}
                   </span>
                 </li>
@@ -1544,9 +1544,9 @@ function VoidSaleModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[12.5px] font-medium text-[#526075]">
+            <label className="mb-1.5 block text-[12.5px] font-medium text-text-muted">
               {t('reports.salesHistory.voidReasonInputLabel')}{' '}
-              <span className="text-[#98A2B3]">({t('common.optional')})</span>
+              <span className="text-text-icon">({t('common.optional')})</span>
             </label>
             <input
               type="text"
@@ -1554,19 +1554,19 @@ function VoidSaleModal({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('reports.salesHistory.voidReasonPlaceholder')}
-              className="h-[40px] w-full rounded-[9px] border border-[#D0D5DD] bg-white px-3 text-[13.5px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+              className="h-[40px] w-full rounded-[9px] border border-border-strong bg-surface px-3 text-[13.5px] text-text-primary focus:border-primary focus:outline-none"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-[#F0F2F5] bg-[#FAFBFD] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border-subtle bg-surface-subtle px-5 py-3">
           <SecondaryButton type="button" disabled={isVoiding} onClick={onClose}>
             {t('common.cancel')}
           </SecondaryButton>
           <button
             type="submit"
             disabled={isVoiding}
-            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-[10px] bg-[#C63237] px-4 text-[13.5px] font-semibold text-white hover:bg-[#A6262B] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-[10px] bg-danger px-4 text-[13.5px] font-semibold text-white hover:bg-[#A6262B] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
           >
             {isVoiding ? (
               <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />

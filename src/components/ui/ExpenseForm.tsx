@@ -238,22 +238,22 @@ export function ExpenseForm({
     <>
       <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-6">
         {/* Dominant Amount Input */}
-        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6">
+        <section className="rounded-[16px] border border-border bg-surface p-4 sm:p-6">
           <label
             htmlFor="expense-amount"
-            className="block text-[13px] font-medium text-[#667085]"
+            className="block text-[13px] font-medium text-text-secondary"
           >
             {t('expenses.amountLabel')}
           </label>
 
           <div
-            className={`mt-2 flex items-baseline gap-2.5 rounded-[12px] border bg-[#FAFBFD] px-4 py-3 transition-colors focus-within:bg-white focus-within:ring-2 ${
+            className={`mt-2 flex items-baseline gap-2.5 rounded-[12px] border bg-surface-subtle px-4 py-3 transition-colors focus-within:bg-surface focus-within:ring-2 ${
               errors.amount
-                ? 'border-[#E5484D] focus-within:ring-[#E5484D]/20'
-                : 'border-[#E7E9ED] focus-within:border-[#2F80ED] focus-within:ring-[#2F80ED]/15'
+                ? 'border-danger focus-within:ring-danger/20'
+                : 'border-border focus-within:border-primary focus-within:ring-primary/15'
             }`}
           >
-            <span className="text-[24px] sm:text-[28px] font-semibold text-[#667085] select-none shrink-0">
+            <span className="text-[24px] sm:text-[28px] font-semibold text-text-secondary select-none shrink-0">
               {currencyPrefix}
             </span>
             <input
@@ -270,20 +270,20 @@ export function ExpenseForm({
                 if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
               }}
               placeholder="0.00"
-              className="min-w-0 flex-1 bg-transparent text-[32px] sm:text-[36px] font-bold leading-none tracking-[-0.025em] text-[#17191C] tabular-nums placeholder:text-[#98A2B3] focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent text-[32px] sm:text-[36px] font-bold leading-none tracking-[-0.025em] text-text-primary tabular-nums placeholder:text-text-icon focus:outline-none"
             />
           </div>
           {errors.amount && (
-            <p id="expense-amount-error" className="mt-2 text-[13px] text-[#C63237]">{errors.amount}</p>
+            <p id="expense-amount-error" className="mt-2 text-[13px] text-danger-text">{errors.amount}</p>
           )}
         </section>
 
         {/* Core Details */}
-        <section className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-5">
+        <section className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-5">
           <div>
             <label
               htmlFor="expense-description"
-              className="block text-[14px] font-medium text-[#17191C]"
+              className="block text-[14px] font-medium text-text-primary"
             >
               {t('expenses.descriptionLabel')}
             </label>
@@ -299,19 +299,19 @@ export function ExpenseForm({
                   setErrors((prev) => ({ ...prev, description: undefined }));
               }}
               placeholder={t('expenses.descriptionPlaceholder')}
-              className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-white px-3.5 text-[15px] text-[#17191C] placeholder:text-[#7B8494] transition-colors focus:outline-none focus:ring-2 ${
+              className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-surface px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors focus:outline-none focus:ring-2 ${
                 errors.description
-                  ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
-                  : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+                  ? 'border-danger focus:ring-danger/20'
+                  : 'border-border focus:border-primary focus:ring-primary/15'
               }`}
             />
             {errors.description && (
-              <p id="expense-description-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.description}</p>
+              <p id="expense-description-error" className="mt-1.5 text-[13px] text-danger-text">{errors.description}</p>
             )}
           </div>
 
           <div>
-            <p className="mb-2 text-[14px] font-medium text-[#17191C]">
+            <p className="mb-2 text-[14px] font-medium text-text-primary">
               {t('expenses.categoryLabel')}
             </p>
             <div
@@ -333,15 +333,15 @@ export function ExpenseForm({
                       if (errors.category)
                         setErrors((prev) => ({ ...prev, category: undefined }));
                     }}
-                    className={`flex min-h-[44px] items-center gap-2 rounded-[11px] border px-3 py-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all duration-150 cursor-pointer ${
+                    className={`flex min-h-[44px] items-center gap-2 rounded-[11px] border px-3 py-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-all duration-150 cursor-pointer ${
                       isSelected
-                        ? 'border-[#2F80ED] bg-[#EAF3FF] font-semibold text-[#1D64D8]'
-                        : 'border-[#E7E9ED] bg-white font-medium text-[#17191C] hover:bg-[#F7F8FA]'
+                        ? 'border-primary bg-primary-soft font-semibold text-primary-text'
+                        : 'border-border bg-surface font-medium text-text-primary hover:bg-surface-muted'
                     }`}
                   >
                     <Icon
                       className={`h-4 w-4 shrink-0 ${
-                        isSelected ? 'text-[#2F80ED]' : 'text-[#667085]'
+                        isSelected ? 'text-primary-text' : 'text-text-secondary'
                       }`}
                       strokeWidth={1.85}
                       aria-hidden="true"
@@ -352,7 +352,7 @@ export function ExpenseForm({
               })}
             </div>
             {errors.category && (
-              <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.category}</p>
+              <p className="mt-1.5 text-[13px] text-danger-text">{errors.category}</p>
             )}
           </div>
 
@@ -361,12 +361,12 @@ export function ExpenseForm({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="expense-date"
-                  className="block text-[14px] font-medium text-[#17191C]"
+                  className="block text-[14px] font-medium text-text-primary"
                 >
                       {recurringEnabled ? t('recurringExpense.startDate') : t('expenses.dateLabel')}
                 </label>
                 {isTodaySelected && (
-                  <span className="text-[12px] font-medium text-[#2F80ED]">
+                  <span className="text-[12px] font-medium text-primary-text">
                     {t('common.today')}
                   </span>
                 )}
@@ -379,14 +379,14 @@ export function ExpenseForm({
                   setDate(e.target.value);
                   if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
                 }}
-                className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-white px-3.5 text-[15px] text-[#17191C] tabular-nums transition-colors focus:outline-none focus:ring-2 ${
+                className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-surface px-3.5 text-[15px] text-text-primary tabular-nums transition-colors focus:outline-none focus:ring-2 ${
                   errors.date
-                    ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
-                    : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+                    ? 'border-danger focus:ring-danger/20'
+                    : 'border-border focus:border-primary focus:ring-primary/15'
                 }`}
               />
               {errors.date && (
-                <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.date}</p>
+                <p className="mt-1.5 text-[13px] text-danger-text">{errors.date}</p>
               )}
             </div>
 
@@ -394,11 +394,11 @@ export function ExpenseForm({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="expense-note"
-                  className="block text-[14px] font-medium text-[#17191C]"
+                  className="block text-[14px] font-medium text-text-primary"
                 >
                   {t('expenses.noteLabel')}
                 </label>
-                <span className="text-[12px] text-[#667085]">{t('common.optional')}</span>
+                <span className="text-[12px] text-text-secondary">{t('common.optional')}</span>
               </div>
               <input
                 id="expense-note"
@@ -406,13 +406,13 @@ export function ExpenseForm({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder={t('expenses.notePlaceholder')}
-                className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[15px] text-[#17191C] placeholder:text-[#7B8494] transition-colors focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
             </div>
           </div>
 
           {allowRecurring && (
-            <section className="rounded-[14px] border border-[#E7E9ED] bg-[#FAFBFD] p-4 sm:p-5">
+            <section className="rounded-[14px] border border-border bg-surface-subtle p-4 sm:p-5">
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
@@ -427,24 +427,24 @@ export function ExpenseForm({
                       setReceiptImageUrl(undefined);
                     }
                   }}
-                  className="mt-1 h-4 w-4 accent-[#2F80ED]"
+                  className="mt-1 h-4 w-4 accent-primary"
                 />
                 <span>
-                  <span className="block text-[14px] font-semibold text-[#17191C]">{t('recurringExpense.switchLabel')}</span>
-                  <span className="mt-1 block text-[13px] text-[#667085]">{t('recurringExpense.switchHint')}</span>
+                  <span className="block text-[14px] font-semibold text-text-primary">{t('recurringExpense.switchLabel')}</span>
+                  <span className="mt-1 block text-[13px] text-text-secondary">{t('recurringExpense.switchHint')}</span>
                 </span>
               </label>
               {recurringEnabled && (
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#344054]">
+                  <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text-primary">
                     {t('recurringExpense.frequency')}
-                    <select value={frequency} onChange={(event) => setFrequency(event.target.value as RecurringExpenseFrequency)} className="min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[15px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15">
+                    <select value={frequency} onChange={(event) => setFrequency(event.target.value as RecurringExpenseFrequency)} className="min-h-[46px] rounded-[11px] border border-border bg-surface px-3.5 text-[15px] text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15">
                       {(['daily','weekly','biweekly','monthly','quarterly','yearly'] as const).map((value) => <option key={value} value={value}>{t(`recurringExpense.${value}`)}</option>)}
                     </select>
                   </label>
-                  <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#344054]">
-                    {t('recurringExpense.endDate')} <span className="font-normal text-[#667085]">({t('common.optional')})</span>
-                    <input type="date" min={date} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[15px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15" />
+                  <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text-primary">
+                    {t('recurringExpense.endDate')} <span className="font-normal text-text-secondary">({t('common.optional')})</span>
+                    <input type="date" min={date} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="min-h-[46px] rounded-[11px] border border-border bg-surface px-3.5 text-[15px] text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15" />
                   </label>
                 </div>
               )}
@@ -457,11 +457,11 @@ export function ExpenseForm({
           <div className="mb-2 flex items-center justify-between">
             <span
               id="receipt-heading"
-              className="text-[14px] font-semibold text-[#17191C]"
+              className="text-[14px] font-semibold text-text-primary"
             >
               {t('expenses.receiptLabel')}
             </span>
-            <span className="text-[12px] text-[#667085]">{t('common.optional')}</span>
+            <span className="text-[12px] text-text-secondary">{t('common.optional')}</span>
           </div>
 
           <input
@@ -483,13 +483,13 @@ export function ExpenseForm({
           />
 
           {receiptImageUrl ? (
-            <div className="rounded-[14px] border border-[#E7E9ED] bg-white p-4">
+            <div className="rounded-[14px] border border-border bg-surface p-4">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <button
                   type="button"
                   onClick={() => setPreviewModalOpen(true)}
                   aria-label={t('expenses.viewReceiptBtn')}
-                  className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] cursor-pointer"
+                  className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-[12px] border border-border bg-surface-muted cursor-pointer"
                 >
                   <img
                     src={receiptImageUrl}
@@ -499,7 +499,7 @@ export function ExpenseForm({
                 </button>
 
                 <div className="flex-1 space-y-2">
-                  <p className="text-[14px] font-medium text-[#17191C]">
+                  <p className="text-[14px] font-medium text-text-primary">
                     {t('expenses.receiptLabel')}
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -520,7 +520,7 @@ export function ExpenseForm({
                     <button
                       type="button"
                       onClick={() => void handleRemoveReceipt()}
-                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-3 text-[13px] font-medium text-[#C63237] whitespace-nowrap shrink-0 hover:bg-[#E5484D]/5 transition-colors cursor-pointer"
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface px-3 text-[13px] font-medium text-danger-text whitespace-nowrap shrink-0 hover:bg-danger/5 transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{t('expenses.removeReceiptBtn')}</span>
@@ -530,18 +530,18 @@ export function ExpenseForm({
               </div>
             </div>
           ) : (
-            <div className="flex min-h-[144px] flex-col items-center justify-center rounded-[14px] border border-dashed border-[#D0D5DD] bg-white px-5 py-5 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#EAF3FF] text-[#2F80ED]">
+            <div className="flex min-h-[144px] flex-col items-center justify-center rounded-[14px] border border-dashed border-border-strong bg-surface px-5 py-5 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary-soft text-primary-text">
                 {isUploadingReceipt ? (
                   <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                 ) : (
                   <Camera className="h-5 w-5" aria-hidden="true" />
                 )}
               </div>
-              <p className="mt-2.5 text-[14px] font-semibold text-[#17191C]">
+              <p className="mt-2.5 text-[14px] font-semibold text-text-primary">
                 {t('expenses.uploadReceiptBtn')}
               </p>
-              <p className="mt-0.5 text-[12px] text-[#667085]">JPG / PNG / WEBP</p>
+              <p className="mt-0.5 text-[12px] text-text-secondary">JPG / PNG / WEBP</p>
 
               <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
                 <SecondaryButton
@@ -549,7 +549,7 @@ export function ExpenseForm({
                   onClick={() => cameraInputRef.current?.click()}
                   className="min-h-[38px] px-3.5 text-[13px]"
                 >
-                  <Camera className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+                  <Camera className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
                   <span>{t('ai.takePhoto', { defaultValue: 'Tomar foto' })}</span>
                 </SecondaryButton>
                 <SecondaryButton
@@ -557,7 +557,7 @@ export function ExpenseForm({
                   onClick={() => galleryInputRef.current?.click()}
                   className="min-h-[38px] px-3.5 text-[13px]"
                 >
-                  <ImageIcon className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+                  <ImageIcon className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
                   <span>{t('ai.chooseImage', { defaultValue: 'Elegir imagen' })}</span>
                 </SecondaryButton>
               </div>
@@ -565,14 +565,14 @@ export function ExpenseForm({
           )}
 
           {receiptError && (
-            <p className="mt-2 text-[13px] font-medium text-[#C63237]">{receiptError}</p>
+            <p className="mt-2 text-[13px] font-medium text-danger-text">{receiptError}</p>
           )}
         </section>}
 
         {submitError && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#E5484D]/10 px-4 py-3 text-[14px] text-[#B42328]"
+            className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger/10 px-4 py-3 text-[14px] text-danger-text"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{submitError}</span>
@@ -610,17 +610,17 @@ export function ExpenseForm({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[85dvh] max-w-lg overflow-hidden rounded-[16px] bg-white p-2"
+            className="relative max-h-[85dvh] max-w-lg overflow-hidden rounded-[16px] bg-surface p-2"
           >
             <div className="flex items-center justify-between gap-3 px-2 py-1.5">
-              <span className="text-[14px] font-medium text-[#17191C]">
+              <span className="text-[14px] font-medium text-text-primary">
                 {t('expenses.receiptLabel')}
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewModalOpen(false)}
                 aria-label={t('common.close')}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

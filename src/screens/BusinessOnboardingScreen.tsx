@@ -469,7 +469,7 @@ export function BusinessOnboardingScreen() {
   }
 
   return (
-    <div className="relative min-h-dvh bg-app-bg text-[#17191C] overflow-x-clip flex flex-col">
+    <div className="relative min-h-dvh bg-app-bg text-text-primary overflow-x-clip flex flex-col">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0"
@@ -496,23 +496,23 @@ export function BusinessOnboardingScreen() {
         }}
       />
 
-      <header className="relative z-10 border-b border-[#E6EAF2] bg-white/85 backdrop-blur-md">
+      <header className="relative z-10 border-b border-border bg-surface/85 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-[920px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-3">
             <CuadraloLogoMark className="h-10 w-10 sm:h-11 sm:w-11" />
-            <span className="text-[21px] sm:text-[22px] font-semibold leading-none tracking-[-0.02em] text-[#17191C]">
+            <span className="text-[21px] sm:text-[22px] font-semibold leading-none tracking-[-0.02em] text-text-primary">
               Cuadralo
             </span>
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="text-[12px] font-semibold text-[#526075] tabular-nums">
+            <span className="text-[12px] font-semibold text-text-muted tabular-nums">
               {t('onboarding.stepOf', { step, total: 5 })}
             </span>
             <button
               type="button"
               onClick={() => void signOut()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-[9px] border border-[#DCE2EC] bg-white px-3 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#17191C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-[9px] border border-border bg-surface px-3 py-1.5 text-[12px] font-medium text-text-secondary hover:bg-app-bg hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">{t('onboarding.signOut')}</span>
@@ -520,9 +520,9 @@ export function BusinessOnboardingScreen() {
           </div>
         </div>
 
-        <div className="h-[2.5px] w-full bg-[#E9EEF5]">
+        <div className="h-[2.5px] w-full bg-surface-control">
           <div
-            className="h-full bg-[#2F80ED] transition-all duration-300"
+            className="h-full bg-primary transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -534,13 +534,13 @@ export function BusinessOnboardingScreen() {
         }`}
       >
         {dataLoadError ? (
-          <section className="rounded-[22px] border border-[#E4E9F1] bg-white p-6 sm:p-8 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_24px_56px_-22px_rgba(15,23,42,0.12)]">
+          <section className="rounded-[22px] border border-border bg-surface p-6 sm:p-8 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_24px_56px_-22px_rgba(15,23,42,0.12)]">
             <div
               role="alert"
-              className="flex items-start gap-3 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF2F2] px-4 py-3.5 text-[14px] text-[#B42328]"
+              className="flex items-start gap-3 rounded-[12px] border border-danger/25 bg-danger-soft px-4 py-3.5 text-[14px] text-danger-text"
             >
               <AlertCircle
-                className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#DC2626]"
+                className="mt-0.5 h-4.5 w-4.5 shrink-0 text-danger"
                 aria-hidden="true"
               />
               <span>{dataLoadError}</span>
@@ -549,14 +549,14 @@ export function BusinessOnboardingScreen() {
               <button
                 type="button"
                 onClick={() => void retryLoadBusinessData()}
-                className="flex flex-1 min-h-[46px] items-center justify-center rounded-[12px] bg-[#2F80ED] px-4 text-[14px] font-semibold text-white hover:bg-[#1D64D8] cursor-pointer whitespace-nowrap"
+                className="flex flex-1 min-h-[46px] items-center justify-center rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover cursor-pointer whitespace-nowrap"
               >
                 {t('onboarding.retryConnection')}
               </button>
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="flex min-h-[46px] items-center justify-center gap-2 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#17191C] hover:bg-[#F8FAFC] cursor-pointer whitespace-nowrap"
+                className="flex min-h-[46px] items-center justify-center gap-2 rounded-[12px] border border-border bg-surface px-4 text-[14px] font-medium text-text-primary hover:bg-app-bg cursor-pointer whitespace-nowrap"
               >
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.signOut')}</span>
@@ -564,7 +564,7 @@ export function BusinessOnboardingScreen() {
             </div>
           </section>
         ) : (
-          <section className="rounded-[22px] border border-[#E4E9F1] bg-white p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_24px_56px_-22px_rgba(15,23,42,0.12)]">
+          <section className="rounded-[22px] border border-border bg-surface p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_24px_56px_-22px_rgba(15,23,42,0.12)]">
             {step === 1 && (
               <form
                 onSubmit={(e) => void handleStep1Submit(e)}
@@ -572,13 +572,13 @@ export function BusinessOnboardingScreen() {
                 className="space-y-6"
               >
                 <div className="space-y-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#2F80ED]/20 bg-[#EAF3FF] px-2.5 py-1 text-[11px] font-semibold text-[#1D64D8]">
+                  <span className="inline-flex items-center gap-1.5 rounded-[7px] border border-primary/20 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-text">
                     {t('onboarding.welcomeBadge')}
                   </span>
-                  <h1 className="text-[28px] sm:text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] text-[#17191C]">
+                  <h1 className="text-[28px] sm:text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] text-text-primary">
                     {t('onboarding.welcomeTitle')}
                   </h1>
-                  <p className="text-[15px] leading-relaxed text-[#526075]">
+                  <p className="text-[15px] leading-relaxed text-text-muted">
                     {t('onboarding.welcomeSubtitle')}
                   </p>
                 </div>
@@ -586,7 +586,7 @@ export function BusinessOnboardingScreen() {
                 <div>
                   <label
                     htmlFor="onboarding-display-name"
-                    className="block text-[13px] font-medium text-[#1E293B]"
+                    className="block text-[13px] font-medium text-text-primary"
                   >
                     {t('onboarding.namePrompt')}
                   </label>
@@ -600,9 +600,9 @@ export function BusinessOnboardingScreen() {
                       if (errorMessage) setErrorMessage(null);
                     }}
                     placeholder={t('onboarding.namePlaceholder')}
-                    className="mt-1.5 w-full min-h-[48px] rounded-[12px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[15px] text-[#17191C] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                    className="mt-1.5 w-full min-h-[48px] rounded-[12px] border border-border bg-surface-subtle px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                   />
-                  <p className="mt-1.5 text-[12px] text-[#64748B]">
+                  <p className="mt-1.5 text-[12px] text-text-secondary">
                     {t('onboarding.nameHint', { email: authUser?.email || '' })}
                   </p>
                 </div>
@@ -610,7 +610,7 @@ export function BusinessOnboardingScreen() {
                 <div>
                   <label
                     htmlFor="onboarding-language"
-                    className="block text-[13px] font-medium text-[#1E293B]"
+                    className="block text-[13px] font-medium text-text-primary"
                   >
                     {t('onboarding.languageLabel')}
                   </label>
@@ -620,7 +620,7 @@ export function BusinessOnboardingScreen() {
                     onChange={(e) =>
                       void setUserLanguage(e.target.value as AccountLanguage)
                     }
-                    className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[14px] text-[#17191C] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                    className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle px-3.5 text-[14px] text-text-primary transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                   >
                     {languages.map((lang) => (
                       <option key={lang.code} value={lang.code}>
@@ -628,33 +628,33 @@ export function BusinessOnboardingScreen() {
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1.5 text-[12px] text-[#64748B]">
+                  <p className="mt-1.5 text-[12px] text-text-secondary">
                     {t('onboarding.languageHint')}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 pt-1">
-                  <div className="rounded-[12px] border border-[#E6EAF2] bg-[#F8FAFC] p-3.5">
-                    <p className="text-[12px] font-semibold text-[#17191C]">
+                  <div className="rounded-[12px] border border-border bg-app-bg p-3.5">
+                    <p className="text-[12px] font-semibold text-text-primary">
                       {t('onboarding.summary1Title')}
                     </p>
-                    <p className="mt-1 text-[12px] text-[#526075]">
+                    <p className="mt-1 text-[12px] text-text-muted">
                       {t('onboarding.summary1Desc')}
                     </p>
                   </div>
-                  <div className="rounded-[12px] border border-[#E6EAF2] bg-[#F8FAFC] p-3.5">
-                    <p className="text-[12px] font-semibold text-[#17191C]">
+                  <div className="rounded-[12px] border border-border bg-app-bg p-3.5">
+                    <p className="text-[12px] font-semibold text-text-primary">
                       {t('onboarding.summary2Title')}
                     </p>
-                    <p className="mt-1 text-[12px] text-[#526075]">
+                    <p className="mt-1 text-[12px] text-text-muted">
                       {t('onboarding.summary2Desc')}
                     </p>
                   </div>
-                  <div className="rounded-[12px] border border-[#E6EAF2] bg-[#F8FAFC] p-3.5">
-                    <p className="text-[12px] font-semibold text-[#17191C]">
+                  <div className="rounded-[12px] border border-border bg-app-bg p-3.5">
+                    <p className="text-[12px] font-semibold text-text-primary">
                       {t('onboarding.summary3Title')}
                     </p>
-                    <p className="mt-1 text-[12px] text-[#526075]">
+                    <p className="mt-1 text-[12px] text-text-muted">
                       {t('onboarding.summary3Desc')}
                     </p>
                   </div>
@@ -663,10 +663,10 @@ export function BusinessOnboardingScreen() {
                 {errorMessage && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF2F2] px-3.5 py-3 text-[13px] text-[#B42328]"
+                    className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] text-danger-text"
                   >
                     <AlertCircle
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-danger"
                       aria-hidden="true"
                     />
                     <span>{errorMessage}</span>
@@ -676,7 +676,7 @@ export function BusinessOnboardingScreen() {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                 >
                   {isSaving && (
                     <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -694,10 +694,10 @@ export function BusinessOnboardingScreen() {
                 className="space-y-6"
               >
                 <div className="space-y-1.5">
-                  <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-[#17191C]">
+                  <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-text-primary">
                     {t('onboarding.businessSetupTitle')}
                   </h1>
-                  <p className="text-[14px] text-[#526075]">
+                  <p className="text-[14px] text-text-muted">
                     {t('onboarding.businessSetupSubtitle')}
                   </p>
                 </div>
@@ -705,7 +705,7 @@ export function BusinessOnboardingScreen() {
                 <div>
                   <label
                     htmlFor="onboarding-business-name"
-                    className="block text-[13px] font-medium text-[#1E293B]"
+                    className="block text-[13px] font-medium text-text-primary"
                   >
                     {t('onboarding.commercialName')}
                   </label>
@@ -718,12 +718,12 @@ export function BusinessOnboardingScreen() {
                       if (errorMessage) setErrorMessage(null);
                     }}
                     placeholder={t('onboarding.commercialNamePlaceholder')}
-                    className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[15px] text-[#17191C] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                    className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                   />
                 </div>
 
                 <div className="space-y-2.5">
-                  <span className="block text-[13px] font-medium text-[#1E293B]">
+                  <span className="block text-[13px] font-medium text-text-primary">
                     {t('onboarding.businessTypeLabel')}
                   </span>
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -741,24 +741,24 @@ export function BusinessOnboardingScreen() {
                           aria-pressed={isSelected}
                           className={`flex items-start gap-3 rounded-[13px] border p-3.5 text-left transition-all cursor-pointer ${
                             isSelected
-                              ? 'border-[#2F80ED] bg-[#EAF3FF]/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
-                              : 'border-[#E4E9F1] bg-[#F8FAFC]/80 hover:border-[#CBD5E1] hover:bg-white'
+                              ? 'border-primary bg-primary-soft/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
+                              : 'border-border bg-app-bg/80 hover:border-border-strong hover:bg-surface'
                           }`}
                         >
                           <div
                             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border ${
                               isSelected
-                                ? 'border-[#CFE2FF] bg-white text-[#2F80ED]'
-                                : 'border-[#E4E9F1] bg-white text-[#64748B]'
+                                ? 'border-primary-border bg-surface text-primary-text'
+                                : 'border-border bg-surface text-text-secondary'
                             }`}
                           >
                             <Icon className="h-4.5 w-4.5" aria-hidden="true" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="text-[13px] font-semibold text-[#17191C]">
+                            <p className="text-[13px] font-semibold text-text-primary">
                               {t(`onboarding.businessTypes.${item.id}.label`)}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-[#526075]">
+                            <p className="mt-0.5 text-[11px] text-text-muted">
                               {t(`onboarding.businessTypes.${item.id}.description`)}
                             </p>
                           </div>
@@ -772,7 +772,7 @@ export function BusinessOnboardingScreen() {
                   <div>
                     <label
                       htmlFor="onboarding-country"
-                      className="block text-[13px] font-medium text-[#1E293B]"
+                      className="block text-[13px] font-medium text-text-primary"
                     >
                       {t('onboarding.countryLabel')}
                     </label>
@@ -780,7 +780,7 @@ export function BusinessOnboardingScreen() {
                       id="onboarding-country"
                       value={country}
                       onChange={(e) => handleCountryChange(e.target.value)}
-                      className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[14px] text-[#17191C] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                      className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle px-3.5 text-[14px] text-text-primary transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                     >
                       {localizedCountries.map((opt) => (
                         <option key={opt.code} value={opt.value}>
@@ -793,7 +793,7 @@ export function BusinessOnboardingScreen() {
                   <div>
                     <label
                       htmlFor="onboarding-currency"
-                      className="block text-[13px] font-medium text-[#1E293B]"
+                      className="block text-[13px] font-medium text-text-primary"
                     >
                       {t('onboarding.mainCurrencyLabel')}
                     </label>
@@ -804,7 +804,7 @@ export function BusinessOnboardingScreen() {
                         setCurrency(e.target.value);
                         setCurrencyTouched(true);
                       }}
-                      className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[14px] text-[#17191C] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                      className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle px-3.5 text-[14px] text-text-primary transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                     >
                       {CURRENCY_CODES.map((code) => (
                         <option key={code} value={code}>
@@ -818,7 +818,7 @@ export function BusinessOnboardingScreen() {
                 <div>
                   <label
                     htmlFor="onboarding-timezone"
-                    className="block text-[13px] font-medium text-[#1E293B]"
+                    className="block text-[13px] font-medium text-text-primary"
                   >
                     {t('onboarding.timezoneLabel')}
                   </label>
@@ -826,7 +826,7 @@ export function BusinessOnboardingScreen() {
                     id="onboarding-timezone"
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
-                    className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#DCE2EC] bg-[#FCFDFF] px-3.5 text-[14px] text-[#17191C] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/12"
+                    className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface-subtle px-3.5 text-[14px] text-text-primary placeholder:text-text-subtle transition-colors hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/12"
                   >
                     {zones.map((zone) => (
                       <option key={zone} value={zone}>
@@ -834,7 +834,7 @@ export function BusinessOnboardingScreen() {
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1.5 text-[12px] text-[#64748B]">
+                  <p className="mt-1.5 text-[12px] text-text-secondary">
                     {t('onboarding.timezoneDetectedHint', {
                       zone: timezoneLabel(detectDefaultTimezone(), userLanguage),
                     })}
@@ -844,10 +844,10 @@ export function BusinessOnboardingScreen() {
                 {errorMessage && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF2F2] px-3.5 py-3 text-[13px] text-[#B42328]"
+                    className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] text-danger-text"
                   >
                     <AlertCircle
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-danger"
                       aria-hidden="true"
                     />
                     <span>{errorMessage}</span>
@@ -858,7 +858,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="button"
                     onClick={() => goBackToStep(1)}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#17191C] cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-border bg-surface px-4 text-[14px] font-medium text-text-secondary hover:bg-app-bg hover:text-text-primary cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('common.back')}</span>
@@ -867,7 +867,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
                     {isSaving && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -886,10 +886,10 @@ export function BusinessOnboardingScreen() {
                 className="space-y-6"
               >
                 <div className="space-y-1.5">
-                  <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-[#17191C]">
+                  <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-text-primary">
                     {t('onboarding.focusTitle')}
                   </h1>
-                  <p className="text-[14px] text-[#526075]">
+                  <p className="text-[14px] text-text-muted">
                     {t('onboarding.focusSubtitle')}
                   </p>
                 </div>
@@ -904,27 +904,27 @@ export function BusinessOnboardingScreen() {
                         type="button"
                         onClick={() => toggleFocusArea(areaId)}
                         aria-pressed={selected}
-                        className={`flex w-full items-center justify-between gap-4 rounded-[14px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+                        className={`flex w-full items-center justify-between gap-4 rounded-[14px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer ${
                           selected
-                            ? 'border-[#2F80ED] bg-[#EAF3FF]/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
-                            : 'border-[#E4E9F1] bg-[#F8FAFC]/80 hover:border-[#CBD5E1] hover:bg-white'
+                            ? 'border-primary bg-primary-soft/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
+                            : 'border-border bg-app-bg/80 hover:border-border-strong hover:bg-surface'
                         }`}
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <div
                             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border ${
                               selected
-                                ? 'border-[#CFE2FF] bg-white text-[#2F80ED]'
-                                : 'border-[#E4E9F1] bg-white text-[#64748B]'
+                                ? 'border-primary-border bg-surface text-primary-text'
+                                : 'border-border bg-surface text-text-secondary'
                             }`}
                           >
                             <Icon className="h-4.5 w-4.5" aria-hidden="true" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-[14px] font-semibold text-[#17191C]">
+                            <p className="text-[14px] font-semibold text-text-primary">
                               {t(`onboarding.focusAreas.${areaId}.label`)}
                             </p>
-                            <p className="mt-0.5 text-[12px] text-[#526075]">
+                            <p className="mt-0.5 text-[12px] text-text-muted">
                               {t(`onboarding.focusAreas.${areaId}.description`)}
                             </p>
                           </div>
@@ -933,8 +933,8 @@ export function BusinessOnboardingScreen() {
                         <div
                           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border transition-colors ${
                             selected
-                              ? 'border-[#2F80ED] bg-[#2F80ED] text-white'
-                              : 'border-[#CBD5E1] bg-white'
+                              ? 'border-primary bg-primary text-white'
+                              : 'border-border-strong bg-surface'
                           }`}
                         >
                           {selected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -947,10 +947,10 @@ export function BusinessOnboardingScreen() {
                 {errorMessage && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF2F2] px-3.5 py-3 text-[13px] text-[#B42328]"
+                    className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] text-danger-text"
                   >
                     <AlertCircle
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-danger"
                       aria-hidden="true"
                     />
                     <span>{errorMessage}</span>
@@ -961,7 +961,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="button"
                     onClick={() => goBackToStep(2)}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-border bg-surface px-4 text-[14px] font-medium text-text-secondary hover:bg-app-bg hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('common.back')}</span>
@@ -970,7 +970,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
                     {isSaving && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -989,10 +989,10 @@ export function BusinessOnboardingScreen() {
                 className="space-y-6"
               >
                 <div className="space-y-1.5">
-                  <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-[#17191C]">
+                  <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-text-primary">
                     {t('onboarding.inventoryTitle')}
                   </h1>
-                  <p className="text-[14px] text-[#526075]">
+                  <p className="text-[14px] text-text-muted">
                     {t('onboarding.inventorySubtitle')}
                   </p>
                 </div>
@@ -1005,31 +1005,31 @@ export function BusinessOnboardingScreen() {
                       setErrorMessage(null);
                     }}
                     aria-pressed={inventoryChoice === 'add_first_product'}
-                    className={`flex w-full items-start gap-4 rounded-[14px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+                    className={`flex w-full items-start gap-4 rounded-[14px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer ${
                       inventoryChoice === 'add_first_product'
-                        ? 'border-[#2F80ED] bg-[#EAF3FF]/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
-                        : 'border-[#E4E9F1] bg-[#F8FAFC]/80 hover:border-[#CBD5E1] hover:bg-white'
+                        ? 'border-primary bg-primary-soft/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
+                        : 'border-border bg-app-bg/80 hover:border-border-strong hover:bg-surface'
                     }`}
                   >
                     <div
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border ${
                         inventoryChoice === 'add_first_product'
-                          ? 'border-[#CFE2FF] bg-white text-[#2F80ED]'
-                          : 'border-[#E4E9F1] bg-white text-[#64748B]'
+                          ? 'border-primary-border bg-surface text-primary-text'
+                          : 'border-border bg-surface text-text-secondary'
                       }`}
                     >
                       <PackagePlus className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[14px] font-semibold text-[#17191C]">
+                        <p className="text-[14px] font-semibold text-text-primary">
                           {t('onboarding.addFirstProductTitle')}
                         </p>
-                        <span className="rounded-[6px] bg-[#EAF3FF] px-2 py-0.5 text-[11px] font-semibold text-[#1D64D8] whitespace-nowrap shrink-0">
+                        <span className="rounded-[6px] bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary-text whitespace-nowrap shrink-0">
                           {t('common.recommended')}
                         </span>
                       </div>
-                      <p className="mt-1 text-[12px] text-[#526075]">
+                      <p className="mt-1 text-[12px] text-text-muted">
                         {t('onboarding.addFirstProductDesc')}
                       </p>
                     </div>
@@ -1039,21 +1039,21 @@ export function BusinessOnboardingScreen() {
                     type="button"
                     disabled
                     aria-disabled="true"
-                    className="flex w-full items-start gap-4 rounded-[14px] border border-dashed border-[#E4E9F1] bg-[#F8FAFC]/50 p-4 text-left opacity-70 cursor-not-allowed"
+                    className="flex w-full items-start gap-4 rounded-[14px] border border-dashed border-border bg-app-bg/50 p-4 text-left opacity-70 cursor-not-allowed"
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-[#E4E9F1] bg-white text-[#94A3B8]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-border bg-surface text-text-subtle">
                       <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[14px] font-semibold text-[#475569]">
+                        <p className="text-[14px] font-semibold text-text-secondary">
                           {t('onboarding.importCsvTitle')}
                         </p>
-                        <span className="rounded-[6px] border border-[#DCE2EC] bg-white px-2 py-0.5 text-[11px] font-medium text-[#64748B] whitespace-nowrap shrink-0">
+                        <span className="rounded-[6px] border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-text-secondary whitespace-nowrap shrink-0">
                           {t('common.soon')}
                         </span>
                       </div>
-                      <p className="mt-1 text-[12px] text-[#64748B]">
+                      <p className="mt-1 text-[12px] text-text-secondary">
                         {t('onboarding.importCsvDesc')}
                       </p>
                     </div>
@@ -1066,26 +1066,26 @@ export function BusinessOnboardingScreen() {
                       setErrorMessage(null);
                     }}
                     aria-pressed={inventoryChoice === 'configure_later'}
-                    className={`flex w-full items-start gap-4 rounded-[14px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+                    className={`flex w-full items-start gap-4 rounded-[14px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer ${
                       inventoryChoice === 'configure_later'
-                        ? 'border-[#2F80ED] bg-[#EAF3FF]/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
-                        : 'border-[#E4E9F1] bg-[#F8FAFC]/80 hover:border-[#CBD5E1] hover:bg-white'
+                        ? 'border-primary bg-primary-soft/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
+                        : 'border-border bg-app-bg/80 hover:border-border-strong hover:bg-surface'
                     }`}
                   >
                     <div
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border ${
                         inventoryChoice === 'configure_later'
-                          ? 'border-[#CFE2FF] bg-white text-[#2F80ED]'
-                          : 'border-[#E4E9F1] bg-white text-[#64748B]'
+                          ? 'border-primary-border bg-surface text-primary-text'
+                          : 'border-border bg-surface text-text-secondary'
                       }`}
                     >
                       <Building2 className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[14px] font-semibold text-[#17191C]">
+                      <p className="text-[14px] font-semibold text-text-primary">
                         {t('onboarding.configureLaterTitle')}
                       </p>
-                      <p className="mt-1 text-[12px] text-[#526075]">
+                      <p className="mt-1 text-[12px] text-text-muted">
                         {t('onboarding.configureLaterDesc')}
                       </p>
                     </div>
@@ -1095,10 +1095,10 @@ export function BusinessOnboardingScreen() {
                 {errorMessage && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-[12px] border border-[#F59E0B]/30 bg-[#FFFBEB] px-3.5 py-3 text-[13px] text-[#92400E]"
+                    className="flex items-start gap-2.5 rounded-[12px] border border-warning/30 bg-warning-soft px-3.5 py-3 text-[13px] text-warning-text"
                   >
                     <AlertCircle
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-warning"
                       aria-hidden="true"
                     />
                     <span>{errorMessage}</span>
@@ -1109,7 +1109,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="button"
                     onClick={() => goBackToStep(3)}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-border bg-surface px-4 text-[14px] font-medium text-text-secondary hover:bg-app-bg hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('common.back')}</span>
@@ -1118,7 +1118,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="submit"
                     disabled={isSaving || inventoryChoice === 'import_csv'}
-                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                   >
                     {isSaving && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -1151,13 +1151,13 @@ export function BusinessOnboardingScreen() {
               return (
                 <div className="space-y-6">
                   <div className="space-y-2 text-center">
-                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#CFE2FF] bg-[#EAF3FF] text-[#2F80ED]">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-primary-border bg-primary-soft text-primary-text">
                       <CheckCircle2 className="h-5.5 w-5.5" aria-hidden="true" />
                     </div>
-                    <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-[#17191C]">
+                    <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-text-primary">
                       {t('subscription.onboarding.title')}
                     </h1>
-                    <p className="mx-auto max-w-[540px] text-[14px] leading-relaxed text-[#526075]">
+                    <p className="mx-auto max-w-[540px] text-[14px] leading-relaxed text-text-muted">
                       {t('subscription.onboarding.subtitle', {
                         business: currentBusiness?.name || businessName,
                       })}
@@ -1176,8 +1176,8 @@ export function BusinessOnboardingScreen() {
 
                   {/* Plans rendered strictly from backend subscription_plans */}
                   {isLoadingPlans && sortedPlans.length === 0 ? (
-                    <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-[#526075]">
-                      <Loader2 className="h-4 w-4 animate-spin text-[#2F80ED]" aria-hidden="true" />
+                    <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-text-muted">
+                      <Loader2 className="h-4 w-4 animate-spin text-primary-text" aria-hidden="true" />
                       <span>{t('common.loading')}</span>
                     </div>
                   ) : (
@@ -1208,10 +1208,10 @@ export function BusinessOnboardingScreen() {
                   )}
 
                   {/* Selected plan + business summary & no-charge assurance */}
-                  <div className="rounded-[14px] border border-[#E5E7EB] bg-[#F8FAFC] p-4 space-y-2.5">
+                  <div className="rounded-[14px] border border-border bg-app-bg p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                      <div className="text-[#334155]">
-                        <span className="font-semibold text-[#17191C]">
+                      <div className="text-text-primary">
+                        <span className="font-semibold text-text-primary">
                           {currentBusiness?.name || businessName}
                         </span>{' '}
                         ·{' '}
@@ -1222,7 +1222,7 @@ export function BusinessOnboardingScreen() {
                         · {currentBusiness?.currency || currency}
                       </div>
                       {selectedPlan && selectedPriceCents !== null && (
-                        <div className="font-semibold text-[#17191C] tabular-nums">
+                        <div className="font-semibold text-text-primary tabular-nums">
                           {t('subscription.onboarding.selectedSummary', {
                             plan: selectedPlan.name,
                             price: formatUsdCents(selectedPriceCents, locale),
@@ -1235,8 +1235,8 @@ export function BusinessOnboardingScreen() {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-2.5 text-[12px] text-[#475569]">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-[#1D64D8]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-[12px] text-text-secondary">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-primary-text">
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{t('subscription.trialNoAutoChargeAssurance')}</span>
                       </span>
@@ -1257,10 +1257,10 @@ export function BusinessOnboardingScreen() {
                   {errorMessage && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#FEF2F2] px-3.5 py-3 text-[13px] text-[#B42328]"
+                      className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] text-danger-text"
                     >
                       <AlertCircle
-                        className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-danger"
                         aria-hidden="true"
                       />
                       <span>{errorMessage}</span>
@@ -1272,7 +1272,7 @@ export function BusinessOnboardingScreen() {
                       type="button"
                       disabled={isSaving}
                       onClick={() => goBackToStep(4)}
-                      className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#17191C] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]"
+                      className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-[12px] border border-border bg-surface px-4 text-[14px] font-medium text-text-secondary hover:bg-app-bg hover:text-text-primary cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{t('common.back')}</span>
@@ -1282,7 +1282,7 @@ export function BusinessOnboardingScreen() {
                       type="button"
                       disabled={isSaving || sortedPlans.length === 0}
                       onClick={() => void handleEnterCuadralo()}
-                      className="inline-flex flex-1 min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.45)] hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1"
+                      className="inline-flex flex-1 min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.45)] hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
                     >
                       {isSaving && (
                         <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />

@@ -122,20 +122,20 @@ export function SubscriptionPlanCard({
 
   // Crisp white SaaS cards; Pro highlighted via elegant Cuadralo blue border (#2F80ED)
   const cardSurfaceCls = isSelected
-    ? 'border-2 border-[#2F80ED] bg-[#F8FBFF] shadow-[0_10px_28px_-14px_rgba(47,128,237,0.28)]'
+    ? 'border-2 border-primary bg-primary-soft shadow-[0_10px_28px_-14px_rgba(47,128,237,0.28)]'
     : isPro
-      ? 'border-2 border-[#2F80ED] bg-white shadow-[0_10px_28px_-14px_rgba(47,128,237,0.24)]'
-      : 'border border-[#E5E7EB] bg-white hover:border-[#CBD5E1]';
+      ? 'border-2 border-primary bg-surface shadow-[0_10px_28px_-14px_rgba(47,128,237,0.24)]'
+      : 'border border-border bg-surface hover:border-border-strong';
 
   const iconFrameCls = isPro || isSelected
-    ? 'border-[#CFE2FF] bg-[#EFF6FF] text-[#2F80ED]'
-    : 'border-[#E5E7EB] bg-[#F8FAFC] text-[#475569]';
+    ? 'border-primary-border bg-primary-soft text-primary-text'
+    : 'border-border bg-app-bg text-text-secondary';
 
   const buttonCls = isCurrent && ctaDisabled
-    ? 'border border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] cursor-default'
+    ? 'border border-border bg-app-bg text-text-secondary cursor-default'
     : isPro || isSelected
-      ? 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-      : 'bg-[#0F172A] text-white hover:bg-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.06)]';
+      ? 'bg-primary text-white hover:bg-primary-hover shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+      : 'bg-secondary text-secondary-contrast hover:opacity-90 shadow-[0_1px_2px_rgba(15,23,42,0.06)]';
 
   const content = (
     <>
@@ -148,18 +148,18 @@ export function SubscriptionPlanCard({
             >
               <PlanIcon className="h-4.5 w-4.5" strokeWidth={1.85} aria-hidden="true" />
             </span>
-            <h4 className="truncate text-[17px] font-semibold tracking-[-0.02em] text-[#0F172A]">
+            <h4 className="truncate text-[17px] font-semibold tracking-[-0.02em] text-text-primary">
               {plan.name}
             </h4>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
             {isCurrent ? (
-              <span className="rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#475569] whitespace-nowrap">
+              <span className="rounded-[6px] border border-border bg-app-bg px-2 py-0.5 text-[11px] font-medium text-text-secondary whitespace-nowrap">
                 {t('subscription.currentBadge')}
               </span>
             ) : isPro ? (
-              <span className="rounded-[6px] border border-[#CFE2FF] bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#1D64D8] whitespace-nowrap">
+              <span className="rounded-[6px] border border-primary-border bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary-text whitespace-nowrap">
                 {t('common.recommended')}
               </span>
             ) : null}
@@ -167,32 +167,32 @@ export function SubscriptionPlanCard({
         </div>
 
         {/* 2. Description (aligned baseline across desktop columns) */}
-        <p className="mt-3 min-h-[42px] text-[13px] leading-[1.55] text-[#64748B]">
+        <p className="mt-3 min-h-[42px] text-[13px] leading-[1.55] text-text-secondary">
           {t(`subscription.planDescriptions.${plan.code}`)}
         </p>
 
         {/* 3. Pricing block — uniform height, tabular numerals, zero US$/USD duplication */}
-        <div className="mt-5 min-h-[92px] border-y border-[#EEF1F5] py-4 flex flex-col justify-center">
+        <div className="mt-5 min-h-[92px] border-y border-border-subtle py-4 flex flex-col justify-center">
           <div className="flex items-baseline gap-1.5 tabular-nums">
-            <span className="text-[28px] 2xl:text-[32px] font-semibold leading-none tracking-[-0.03em] text-[#0F172A]">
+            <span className="text-[28px] 2xl:text-[32px] font-semibold leading-none tracking-[-0.03em] text-text-primary">
               {formatUsdCents(displayedPriceCents, locale)}
             </span>
-            <span className="text-[13px] font-medium text-[#64748B] whitespace-nowrap">
+            <span className="text-[13px] font-medium text-text-secondary whitespace-nowrap">
               {t('subscription.perMonth')}
             </span>
-            <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#94A3B8] whitespace-nowrap">
+            <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-text-subtle whitespace-nowrap">
               USD
             </span>
           </div>
 
           {isAnnual ? (
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] tabular-nums">
-              <span className="text-[#64748B]">
+              <span className="text-text-secondary">
                 {t('subscription.billedAnnuallyExact', {
                   total: formatUsdCents(plan.annualPriceCents, locale),
                 })}
               </span>
-              <span className="font-semibold text-[#15803D]">
+              <span className="font-semibold text-success-text">
                 ·{' '}
                 {t('subscription.annualSavingsExact', {
                   savings: formatUsdCents(annualSavingsCents, locale),
@@ -201,7 +201,7 @@ export function SubscriptionPlanCard({
               </span>
             </div>
           ) : (
-            <p className="mt-2 text-[12px] text-[#64748B] tabular-nums">
+            <p className="mt-2 text-[12px] text-text-secondary tabular-nums">
               {t('subscription.monthlyBillingHint', {
                 trialDays: plan.trialDays,
               })}
@@ -210,11 +210,11 @@ export function SubscriptionPlanCard({
         </div>
 
         {/* 4. Benefits list — strictly from backend features */}
-        <ul className="mt-5 flex-1 space-y-2.5 text-[13px] text-[#334155]">
+        <ul className="mt-5 flex-1 space-y-2.5 text-[13px] text-text-primary">
           {features.map((item) => (
             <li key={item} className="flex items-start gap-2.5 leading-[1.45]">
               <Check
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#2F80ED]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-primary-text"
                 strokeWidth={2.2}
                 aria-hidden="true"
               />
@@ -237,7 +237,7 @@ export function SubscriptionPlanCard({
             type="button"
             disabled={ctaDisabled}
             onClick={onSelect}
-            className={`flex min-h-[44px] w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${buttonCls}`}
+            className={`flex min-h-[44px] w-full items-center justify-center rounded-[10px] px-4 py-2.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${buttonCls}`}
           >
             {ctaLabel}
           </button>
@@ -252,7 +252,7 @@ export function SubscriptionPlanCard({
         type="button"
         onClick={onSelect}
         aria-pressed={isSelected}
-        className={`flex h-full w-full flex-col justify-between rounded-[16px] p-5 2xl:p-6 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 ${cardSurfaceCls}`}
+        className={`flex h-full w-full flex-col justify-between rounded-[16px] p-5 2xl:p-6 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${cardSurfaceCls}`}
       >
         {content}
       </button>

@@ -46,14 +46,14 @@ export function ExpenseDetailScreen() {
   if (!canViewFinancials) {
     return (
       <div className="mx-auto w-full max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8">
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center space-y-3">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+        <div className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 text-center space-y-3">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary-soft text-primary-text">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="text-[18px] font-semibold text-[#17191C]">
+          <h1 className="text-[18px] font-semibold text-text-primary">
             {t('expenses.restrictedTitle')}
           </h1>
-          <p className="mx-auto max-w-md text-[14px] text-[#667085]">
+          <p className="mx-auto max-w-md text-[14px] text-text-secondary">
             {t('expenses.restrictedDesc')}
           </p>
           <div className="pt-2">
@@ -131,10 +131,10 @@ export function ExpenseDetailScreen() {
 
       <div className="space-y-6">
         {/* Primary Expense Summary */}
-        <section className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white">
+        <section className="overflow-hidden rounded-[16px] border border-border bg-surface">
           <div className="px-5 py-5 sm:px-6 sm:py-6">
-            <div className="flex items-center gap-2.5 text-[13px] font-medium text-[#667085]">
-              <CategoryIcon className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 text-[13px] font-medium text-text-secondary">
+              <CategoryIcon className="h-4 w-4 text-primary-text" aria-hidden="true" />
               <span>{categoryMeta.label}</span>
               <span aria-hidden="true">·</span>
               <span className="tabular-nums">
@@ -142,40 +142,40 @@ export function ExpenseDetailScreen() {
               </span>
             </div>
 
-            <p className="mt-3 text-[34px] sm:text-[38px] font-bold leading-[1.08] tracking-[-0.03em] text-[#17191C] tabular-nums">
+            <p className="mt-3 text-[34px] sm:text-[38px] font-bold leading-[1.08] tracking-[-0.03em] text-text-primary tabular-nums">
               -{formatCurrency(expense.amount)}
             </p>
 
-            <h2 className="mt-2 text-[19px] font-semibold leading-snug text-[#17191C]">
+            <h2 className="mt-2 text-[19px] font-semibold leading-snug text-text-primary">
               {expense.description}
             </h2>
           </div>
 
-          <dl className="divide-y divide-[#F0F2F5] border-t border-[#F0F2F5]">
+          <dl className="divide-y divide-border-subtle border-t border-border-subtle">
             <div className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
-              <dt className="text-[13px] font-medium text-[#667085]">
+              <dt className="text-[13px] font-medium text-text-secondary">
                 {t('expenses.categoryLabel')}
               </dt>
-              <dd className="text-[14px] font-medium text-[#17191C]">
+              <dd className="text-[14px] font-medium text-text-primary">
                 {categoryMeta.label}
               </dd>
             </div>
 
             <div className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
-              <dt className="text-[13px] font-medium text-[#667085]">
+              <dt className="text-[13px] font-medium text-text-secondary">
                 {t('expenses.dateLabel')}
               </dt>
-              <dd className="text-right text-[14px] font-medium capitalize text-[#17191C]">
+              <dd className="text-right text-[14px] font-medium capitalize text-text-primary">
                 {formattedCalendarDate}
               </dd>
             </div>
 
             {expense.note && (
               <div className="px-5 py-3.5 sm:px-6">
-                <dt className="text-[13px] font-medium text-[#667085]">
+                <dt className="text-[13px] font-medium text-text-secondary">
                   {t('expenses.noteLabel')}
                 </dt>
-                <dd className="mt-1 whitespace-pre-wrap text-[14px] leading-relaxed text-[#17191C]">
+                <dd className="mt-1 whitespace-pre-wrap text-[14px] leading-relaxed text-text-primary">
                   {expense.note}
                 </dd>
               </div>
@@ -187,16 +187,16 @@ export function ExpenseDetailScreen() {
         {showReceipt && (
           <section
             aria-label={t('expenses.receiptLabel')}
-            className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6"
+            className="rounded-[16px] border border-border bg-surface p-4 sm:p-6"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-[15px] font-semibold text-[#17191C]">
+              <h3 className="text-[15px] font-semibold text-text-primary">
                 {t('expenses.receiptLabel')}
               </h3>
               <button
                 type="button"
                 onClick={() => setReceiptModalOpen(true)}
-                className="text-[13px] font-medium text-[#2F80ED] hover:text-[#1D64D8] cursor-pointer"
+                className="text-[13px] font-medium text-primary-text hover:text-primary-text cursor-pointer"
               >
                 {t('expenses.viewReceiptBtn')}
               </button>
@@ -206,7 +206,7 @@ export function ExpenseDetailScreen() {
               type="button"
               onClick={() => setReceiptModalOpen(true)}
               aria-label={t('expenses.viewReceiptBtn')}
-              className="group block w-full overflow-hidden rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] cursor-pointer"
+              className="group block w-full overflow-hidden rounded-[12px] border border-border bg-surface-muted cursor-pointer"
             >
               <img
                 src={expense.receiptImageUrl}
@@ -233,7 +233,7 @@ export function ExpenseDetailScreen() {
             <button
               type="button"
               onClick={() => setConfirmDeleteOpen(true)}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#E7E9ED] bg-white px-5 text-[15px] font-medium text-[#C63237] whitespace-nowrap shrink-0 hover:border-[#E5484D]/35 hover:bg-[#E5484D]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/40 active:scale-[0.985] transition-all duration-150 cursor-pointer"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] border border-border bg-surface px-5 text-[15px] font-medium text-danger-text whitespace-nowrap shrink-0 hover:border-danger/35 hover:bg-danger/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 active:scale-[0.985] transition-all duration-150 cursor-pointer"
             >
               <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t('expenses.deleteExpenseBtn')}</span>
@@ -243,19 +243,19 @@ export function ExpenseDetailScreen() {
           <section
             role="alertdialog"
             aria-labelledby="delete-confirm-heading"
-            className="rounded-[16px] border border-[#E5484D]/30 bg-white p-4 sm:p-5"
+            className="rounded-[16px] border border-danger/30 bg-surface p-4 sm:p-5"
           >
             <h3
               id="delete-confirm-heading"
-              className="text-[15px] font-semibold text-[#17191C]"
+              className="text-[15px] font-semibold text-text-primary"
             >
               {t('expenses.confirmDeleteTitle')}
             </h3>
-            <p className="mt-1 text-[13px] text-[#667085]">
+            <p className="mt-1 text-[13px] text-text-secondary">
               {t('expenses.confirmDeleteDesc', { description: expense.description })}
             </p>
             {deleteError && (
-              <p className="mt-2.5 text-[13px] font-medium text-[#C63237]">
+              <p className="mt-2.5 text-[13px] font-medium text-danger-text">
                 {deleteError}
               </p>
             )}
@@ -274,7 +274,7 @@ export function ExpenseDetailScreen() {
                 type="button"
                 disabled={isDeleting}
                 onClick={() => void handleConfirmDelete()}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#C63237] px-4 text-[14px] font-semibold text-white whitespace-nowrap shrink-0 hover:bg-[#A92429] active:scale-[0.985] transition-all duration-150 cursor-pointer disabled:opacity-60 sm:w-auto"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] bg-danger px-4 text-[14px] font-semibold text-white whitespace-nowrap shrink-0 hover:bg-danger-hover active:scale-[0.985] transition-all duration-150 cursor-pointer disabled:opacity-60 sm:w-auto"
               >
                 <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
@@ -297,17 +297,17 @@ export function ExpenseDetailScreen() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[85dvh] max-w-lg overflow-hidden rounded-[16px] bg-white p-2"
+            className="relative max-h-[85dvh] max-w-lg overflow-hidden rounded-[16px] bg-surface p-2"
           >
             <div className="flex items-center justify-between gap-3 px-2 py-1.5">
-              <span className="truncate text-[14px] font-medium text-[#17191C]">
+              <span className="truncate text-[14px] font-medium text-text-primary">
                 {expense.description}
               </span>
               <button
                 type="button"
                 onClick={() => setReceiptModalOpen(false)}
                 aria-label={t('common.close')}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

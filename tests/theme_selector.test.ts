@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  DEFAULT_THEME_ID,
+  THEME_DEFINITIONS,
+  THEME_STORAGE_KEY,
+  VALID_THEME_IDS,
+  getThemeDefinition,
+  isValidThemeId,
+  normalizeThemeId,
+  resolveThemeMode,
+} from '../src/theme/themes';
+import { themeTranslations } from '../src/i18n/theme';
+import { resources } from '../src/i18n';
+
+const ALL_LANGUAGES = ['es', 'en', 'pt', 'fr', 'it', 'de', 'nl', 'ht'] as const;
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '').trim();
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(hexA: string, hexB: string): number {
+  const lumA = relativeLuminance(hexA);
+  const lumB = relativeLuminance(hexB);
+  const lighter = Math.max(lumA, lumB);
+  const darker = Math.min(lumA, lumB);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function parseThemeCssVariables(css: string, selectorToken: string): Record<string, string> {
+  const idx = css.indexOf(selectorToken);
+  if (idx === -1) return {};
+  const braceStart = css.indexOf('{', idx);
+  const braceEnd = css.indexOf('}', braceStart);
+  if (braceStart === -1 || braceEnd === -1) return {};
+  const block = css.slice(braceStart + 1, braceEnd);
+  const vars: Record<string, string> = {};
+  for (const match of block.matchAll(/(--theme-[a-z-]+)\s*:\s*([^;]+);/g)) {
+    vars[match[1]] = match[2].trim();
+  }
+  return vars;
+}
+
+describe('Theme Engine & Definitions', () => {
+  it('defines all 8 required themes with Predeterminado ("default") as the default', () => {
+    expect(DEFAULT_THEME_ID).toBe('default');
+    expect(THEME_DEFINITIONS.map((t) => t.id)).toEqual([
+      'default',
+      'light',
+      'dark',
+      'auto',
+      'high-contrast',
+      'ocean',
+      'forest',
+      'purple',
+    ]);
+    expect(VALID_THEME_IDS.size).toBe(8);
+  });
+
+  it('validates and normalizes theme IDs safely with fallback to default', () => {
+    expect(isValidThemeId('default')).toBe(true);
+    expect(isValidThemeId('high-contrast')).toBe(true);
+    expect(isValidThemeId('ocean')).toBe(true);
+    expect(isValidThemeId('invalid-theme')).toBe(false);
+    expect(isValidThemeId(null)).toBe(false);
+    expect(isValidThemeId(undefined)).toBe(false);
+
+    expect(normalizeThemeId('dark')).toBe('dark');
+    expect(normalizeThemeId('forest')).toBe('forest');
+    expect(normalizeThemeId('nonexistent')).toBe('default');
+    expect(normalizeThemeId(undefined)).toBe('default');
+    expect(normalizeThemeId(123)).toBe('default');
+    expect(getThemeDefinition('purple').id).toBe('purple');
+  });
+
+  it('resolves light/dark mode accurately including automatic prefers-color-scheme', () => {
+    expect(resolveThemeMode('default', true)).toBe('light');
+    expect(resolveThemeMode('light', true)).toBe('light');
+    expect(resolveThemeMode('dark', false)).toBe('dark');
+    expect(resolveThemeMode('auto', false)).toBe('light');
+    expect(resolveThemeMode('auto', true)).toBe('dark');
+    expect(resolveThemeMode('high-contrast', true)).toBe('light');
+    expect(resolveThemeMode('ocean', true)).toBe('light');
+    expect(resolveThemeMode('forest', true)).toBe('light');
+    expect(resolveThemeMode('purple', true)).toBe('light');
+  });
+});
+
+describe('Theme CSS Tokens & WCAG AA Accessibility Compliance', () => {
+  const themesCss = readFileSync(resolve('src/styles/themes.css'), 'utf8');
+
+  it('preserves the exact original Cuadralo palette in :root / default theme', () => {
+    const vars = parseThemeCssVariables(themesCss, ':root[data-theme="default"]');
+    expect(vars['--theme-bg']).toBe('#F8FAFC');
+    expect(vars['--theme-surface']).toBe('#FFFFFF');
+    expect(vars['--theme-text-primary']).toBe('#17191C');
+    expect(vars['--theme-text-secondary']).toBe('#667085');
+    expect(vars['--theme-primary']).toBe('#2F80ED');
+    expect(vars['--theme-border']).toBe('#E7E9ED');
+  });
+
+  it('defines all core semantic tokens for every concrete theme', () => {
+    const requiredTokens = [
+      '--theme-bg',
+      '--theme-surface',
+      '--theme-text-primary',
+      '--theme-text-secondary',
+      '--theme-primary',
+      '--theme-primary-contrast',
+      '--theme-secondary',
+      '--theme-secondary-contrast',
+      '--theme-border',
+      '--theme-success',
+      '--theme-warning',
+      '--theme-danger',
+    ];
+
+    const concreteSelectors = [
+      ':root[data-theme="default"]',
+      ':root[data-theme="light"]',
+      ':root[data-theme="dark"]',
+      ':root[data-theme="high-contrast"]',
+      ':root[data-theme="ocean"]',
+      ':root[data-theme="forest"]',
+      ':root[data-theme="purple"]',
+    ];
+
+    for (const selector of concreteSelectors) {
+      const vars = parseThemeCssVariables(themesCss, selector);
+      for (const token of requiredTokens) {
+        expect(vars[token], `${selector} missing ${token}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('meets WCAG AA (4.5:1) contrast ratios across dark, high-contrast, light, and accent themes', () => {
+    const checkedSelectors = [
+      ':root[data-theme="light"]',
+      ':root[data-theme="dark"]',
+      ':root[data-theme="high-contrast"]',
+      ':root[data-theme="ocean"]',
+      ':root[data-theme="forest"]',
+      ':root[data-theme="purple"]',
+    ];
+
+    for (const selector of checkedSelectors) {
+      const vars = parseThemeCssVariables(themesCss, selector);
+      const primaryTextContrast = contrastRatio(vars['--theme-text-primary'], vars['--theme-surface']);
+      const secondaryTextContrast = contrastRatio(vars['--theme-text-secondary'], vars['--theme-surface']);
+      const primaryButtonContrast = contrastRatio(vars['--theme-primary-contrast'], vars['--theme-primary']);
+      const secondaryButtonContrast = contrastRatio(vars['--theme-secondary-contrast'], vars['--theme-secondary']);
+
+      expect(primaryTextContrast, `${selector} primary text contrast`).toBeGreaterThanOrEqual(7);
+      expect(secondaryTextContrast, `${selector} secondary text contrast`).toBeGreaterThanOrEqual(4.5);
+      expect(primaryButtonContrast, `${selector} primary button contrast`).toBeGreaterThanOrEqual(4.5);
+      expect(secondaryButtonContrast, `${selector} secondary button contrast`).toBeGreaterThanOrEqual(7);
+    }
+
+    // Extra WCAG AAA rigor for high-contrast theme
+    const hc = parseThemeCssVariables(themesCss, ':root[data-theme="high-contrast"]');
+    expect(contrastRatio(hc['--theme-text-primary'], hc['--theme-surface'])).toBeGreaterThanOrEqual(15);
+    expect(contrastRatio(hc['--theme-text-secondary'], hc['--theme-surface'])).toBeGreaterThanOrEqual(10);
+    expect(contrastRatio(hc['--theme-primary-contrast'], hc['--theme-primary'])).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('Theme Anti-FOUC, Persistence & 8-Language i18n Parity', () => {
+  it('applies stored theme synchronously in index.html before first render to prevent FOUC', () => {
+    const html = readFileSync(resolve('index.html'), 'utf8');
+    expect(html).toContain(THEME_STORAGE_KEY);
+    expect(html).toContain('data-theme');
+    expect(html).toContain('data-resolved-theme');
+    expect(html).toContain('prefers-color-scheme: dark');
+  });
+
+  it('integrates ThemeSelector into ProfileScreen Preferences and persists theme in displayPreferences', () => {
+    const profileSource = readFileSync(resolve('src/screens/ProfileScreen.tsx'), 'utf8');
+    expect(profileSource).toContain('<ThemeSelector');
+    expect(profileSource).toContain('theme: nextTheme');
+  });
+
+  it('provides complete theme translations in all 8 supported languages', () => {
+    for (const lang of ALL_LANGUAGES) {
+      const tBlock = themeTranslations[lang];
+      expect(tBlock.sectionLabel.trim().length, `${lang}.sectionLabel`).toBeGreaterThan(0);
+      expect(tBlock.sectionHint.trim().length, `${lang}.sectionHint`).toBeGreaterThan(0);
+      expect(tBlock.selectedBadge.trim().length, `${lang}.selectedBadge`).toBeGreaterThan(0);
+
+      for (const def of THEME_DEFINITIONS) {
+        const option = tBlock.options[def.id];
+        expect(option.name.trim().length, `${lang}.options.${def.id}.name`).toBeGreaterThan(0);
+        expect(option.description.trim().length, `${lang}.options.${def.id}.description`).toBeGreaterThan(0);
+      }
+
+      // Also verify it is merged into i18n resources
+      const res = (resources as Record<string, { translation: Record<string, unknown> }>)[lang].translation;
+      expect(res.theme).toBeDefined();
+    }
+  });
+});

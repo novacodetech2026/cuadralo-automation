@@ -34,14 +34,14 @@ export function LegalScreen({ kind }: { kind: 'terms' | 'privacy' }) {
   const title = t(kind === 'terms' ? 'legal.termsTitle' : 'legal.privacyTitle');
   useEffect(() => { window.scrollTo(0,0); },[kind]);
   const scroll = (index:number) => document.getElementById('legal-section-'+index)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
-  const card = 'bg-white border-[#E7E9ED]';
-  const muted = 'text-[#526075]';
-  const accent = 'text-[#2F80ED]';
-  const soft = 'bg-[#EAF3FF]';
+  const card = 'bg-surface border-border';
+  const muted = 'text-text-muted';
+  const accent = 'text-primary-text';
+  const soft = 'bg-primary-soft';
   const link = 'rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
   const tabs = (['terms','privacy'] as const);
   return (
-    <main className="min-h-dvh bg-app-bg text-[#17191C]" style={{colorScheme:'light'}}>
+    <main className="min-h-dvh bg-app-bg text-text-primary" style={{colorScheme:'light'}}>
       <header className={`border-b ${card}`}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <a href="#/" className={`flex items-center gap-3 ${link}`}><CuadraloLogoMark className="h-10 w-10"/><div><p className="text-xl font-bold tracking-tight">Cuadralo</p><p className={`text-xs ${muted}`}>Novacode Tech LLC</p></div></a>
@@ -54,8 +54,8 @@ export function LegalScreen({ kind }: { kind: 'terms' | 'privacy' }) {
         <p className={`text-xs font-bold uppercase tracking-widest ${accent}`}>{es?'Centro legal':'Legal center'}</p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">{title}</h1>
         <p className={`mt-3 text-sm ${muted}`}>{t('legal.lastUpdated')}</p>
-        <nav aria-label={es?'Documentos legales':'Legal documents'} className={`mt-7 flex gap-2 overflow-x-auto border-b border-[#E7E9ED]`}>
-          {tabs.map(tab=><a key={tab} href={tab==='terms'?'#/terminos':'#/privacidad'} aria-current={kind===tab?'page':undefined} className={`shrink-0 rounded-t-lg border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${kind===tab?'border-blue-500 '+soft+' '+accent:'border-transparent '+muted} ${link}`}>{t(tab==='terms'?'legal.termsTitle':'legal.privacyTitle')}</a>)}
+        <nav aria-label={es?'Documentos legales':'Legal documents'} className={`mt-7 flex gap-2 overflow-x-auto border-b border-border`}>
+          {tabs.map(tab=><a key={tab} href={tab==='terms'?'#/terminos':'#/privacidad'} aria-current={kind===tab?'page':undefined} className={`shrink-0 rounded-t-lg border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${kind===tab?'border-primary '+soft+' '+accent:'border-transparent '+muted} ${link}`}>{t(tab==='terms'?'legal.termsTitle':'legal.privacyTitle')}</a>)}
         </nav>
         <div className="mt-7 grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
           <aside className="lg:sticky lg:top-6">
@@ -68,7 +68,7 @@ export function LegalScreen({ kind }: { kind: 'terms' | 'privacy' }) {
             </nav>
           </aside>
           <article key={kind} className="min-w-0 space-y-4">
-            {es&&<section className={`rounded-2xl border border-[#D7E7FC] p-6 ${soft}`}><h2 className="mb-4 text-xl font-semibold">Resumen en lenguaje simple</h2><ul className="space-y-3">{doc.summary.map(line=><li key={line} className="flex items-start gap-3 text-sm leading-relaxed"><CheckCircle2 className={`mt-0.5 h-5 w-5 shrink-0 ${accent}`}/>{line}</li>)}</ul></section>}
+            {es&&<section className={`rounded-2xl border border-primary-border p-6 ${soft}`}><h2 className="mb-4 text-xl font-semibold">Resumen en lenguaje simple</h2><ul className="space-y-3">{doc.summary.map(line=><li key={line} className="flex items-start gap-3 text-sm leading-relaxed"><CheckCircle2 className={`mt-0.5 h-5 w-5 shrink-0 ${accent}`}/>{line}</li>)}</ul></section>}
             {sections.map((s,i)=>{
               const Icon = i===2 || (kind==='privacy' && i===1) ? ShieldCheck : FileText;
               return <section key={i} id={'legal-section-'+i} className={`scroll-mt-6 rounded-2xl border p-5 sm:p-8 ${card}`}>
@@ -82,7 +82,7 @@ export function LegalScreen({ kind }: { kind: 'terms' | 'privacy' }) {
             <section className={`flex items-start gap-4 rounded-2xl border p-6 ${card}`}><Mail className={`h-6 w-6 shrink-0 ${accent}`}/><div className="min-w-0"><h2 className="text-lg font-semibold">{es?'¿Tienes dudas? Escríbenos':'Questions? Contact us'}</h2><p className={`mt-2 text-sm ${muted}`}>{t('legal.supportNotice').replace(/novacodetechllc@gmail\.com/gi, 'info@novacodetech.com')}</p><a href="mailto:info@novacodetech.com" className={`mt-2 block break-all text-sm font-semibold ${accent} ${link}`}>info@novacodetech.com</a></div></section>
           </article>
         </div>
-        <footer className={`mt-10 flex flex-wrap justify-between gap-5 border-t pt-6 text-xs ${muted} border-[#E7E9ED]`}><span>© 2026 Novacode Tech LLC</span><nav className="flex flex-wrap gap-4"><a href="#/" className={accent}>{es?'Inicio':'Home'}</a><a href="#/terminos" className={accent}>{es?'Términos':'Terms'}</a><a href="#/privacidad" className={accent}>{es?'Privacidad':'Privacy'}</a><a href="mailto:info@novacodetech.com" className={accent}>{es?'Contacto':'Contact'}</a></nav></footer>
+        <footer className={`mt-10 flex flex-wrap justify-between gap-5 border-t pt-6 text-xs ${muted} border-border`}><span>© 2026 Novacode Tech LLC</span><nav className="flex flex-wrap gap-4"><a href="#/" className={accent}>{es?'Inicio':'Home'}</a><a href="#/terminos" className={accent}>{es?'Términos':'Terms'}</a><a href="#/privacidad" className={accent}>{es?'Privacidad':'Privacy'}</a><a href="mailto:info@novacodetech.com" className={accent}>{es?'Contacto':'Contact'}</a></nav></footer>
       </div>
     </main>
   );

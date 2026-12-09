@@ -50,37 +50,37 @@ function getNotificationVisual(notification: AppNotification) {
     case 'inventory_import_failed':
       return {
         icon: AlertTriangle,
-        toneCls: 'bg-[#E5484D]/10 text-[#C62828]',
+        toneCls: 'bg-danger/10 text-danger-text',
       };
     case 'low_stock':
       return {
         icon: AlertTriangle,
-        toneCls: 'bg-[#F5A524]/15 text-[#A86804]',
+        toneCls: 'bg-warning/15 text-warning-text',
       };
     case 'inventory_import_completed':
       return {
         icon: Upload,
-        toneCls: 'bg-[#16A36A]/10 text-[#16A36A]',
+        toneCls: 'bg-success/10 text-success',
       };
     case 'inventory_adjusted':
       return {
         icon: Package,
-        toneCls: 'bg-[#F2F4F7] text-[#475467]',
+        toneCls: 'bg-surface-hover text-text-secondary',
       };
     case 'sale_completed':
       return {
         icon: ShoppingBag,
-        toneCls: 'bg-[#16A36A]/10 text-[#16A36A]',
+        toneCls: 'bg-success/10 text-success',
       };
     case 'sale_voided':
       return {
         icon: ShoppingBag,
-        toneCls: 'bg-[#E5484D]/10 text-[#C62828]',
+        toneCls: 'bg-danger/10 text-danger-text',
       };
     case 'sale_updated':
       return {
         icon: ShoppingBag,
-        toneCls: 'bg-[#F2F4F7] text-[#475467]',
+        toneCls: 'bg-surface-hover text-text-secondary',
       };
     case 'expense_created':
     case 'expense_updated':
@@ -89,8 +89,8 @@ function getNotificationVisual(notification: AppNotification) {
         icon: Receipt,
         toneCls:
           notification.type === 'expense_deleted'
-            ? 'bg-[#E5484D]/10 text-[#C62828]'
-            : 'bg-[#F2F4F7] text-[#475467]',
+            ? 'bg-danger/10 text-danger-text'
+            : 'bg-surface-hover text-text-secondary',
       };
     case 'team_member_joined':
     case 'team_role_changed':
@@ -99,8 +99,8 @@ function getNotificationVisual(notification: AppNotification) {
         icon: Users,
         toneCls:
           notification.type === 'team_member_removed'
-            ? 'bg-[#F5A524]/15 text-[#A86804]'
-            : 'bg-[#F2F4F7] text-[#475467]',
+            ? 'bg-warning/15 text-warning-text'
+            : 'bg-surface-hover text-text-secondary',
       };
     case 'security_pin_changed':
     case 'security_password_changed':
@@ -109,8 +109,8 @@ function getNotificationVisual(notification: AppNotification) {
       return {
         icon: ShieldAlert,
         toneCls: notification.isMandatory
-          ? 'bg-[#2F80ED]/10 text-[#2F80ED]'
-          : 'bg-[#F2F4F7] text-[#475467]',
+          ? 'bg-primary/10 text-primary-text'
+          : 'bg-surface-hover text-text-secondary',
       };
     case 'subscription_renewal_upcoming':
     case 'subscription_payment_failed':
@@ -121,13 +121,13 @@ function getNotificationVisual(notification: AppNotification) {
         toneCls:
           notification.type === 'subscription_payment_failed' ||
           notification.type === 'subscription_expired'
-            ? 'bg-[#E5484D]/10 text-[#C62828]'
-            : 'bg-[#F2F4F7] text-[#475467]',
+            ? 'bg-danger/10 text-danger-text'
+            : 'bg-surface-hover text-text-secondary',
       };
     default:
       return {
         icon: Bell,
-        toneCls: 'bg-[#F2F4F7] text-[#475467]',
+        toneCls: 'bg-surface-hover text-text-secondary',
       };
   }
 }
@@ -278,17 +278,17 @@ export function NotificationsScreen() {
           <div
             role="tablist"
             aria-label={t('notifications.filterStatusLabel')}
-            className="inline-flex items-center rounded-[10px] border border-[#E7E9ED] bg-white p-0.5"
+            className="inline-flex items-center rounded-[10px] border border-border bg-surface p-0.5"
           >
             <button
               type="button"
               role="tab"
               aria-selected={!unreadOnly}
               onClick={() => setUnreadOnly(false)}
-              className={`min-h-[36px] rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+              className={`min-h-[36px] rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                 !unreadOnly
-                  ? 'bg-[#17191C] text-white'
-                  : 'text-[#667085] hover:text-[#17191C]'
+                  ? 'bg-secondary text-secondary-contrast'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               {t('notifications.filterAll')}
@@ -298,17 +298,17 @@ export function NotificationsScreen() {
               role="tab"
               aria-selected={unreadOnly}
               onClick={() => setUnreadOnly(true)}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                 unreadOnly
-                  ? 'bg-[#17191C] text-white'
-                  : 'text-[#667085] hover:text-[#17191C]'
+                  ? 'bg-secondary text-secondary-contrast'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               <span>{t('notifications.filterUnread')}</span>
               {unreadNotificationsCount > 0 && (
                 <span
                   className={`text-[12px] tabular-nums ${
-                    unreadOnly ? 'text-white/80' : 'text-[#2F80ED]'
+                    unreadOnly ? 'text-white/80' : 'text-primary-text'
                   }`}
                 >
                   {unreadNotificationsCount}
@@ -324,7 +324,7 @@ export function NotificationsScreen() {
                 setSelectedCategory(null);
                 setUnreadOnly(false);
               }}
-              className="rounded-[8px] px-2 py-1 text-[13px] font-medium text-[#2F80ED] hover:bg-[#EAF3FF]/60 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+              className="rounded-[8px] px-2 py-1 text-[13px] font-medium text-primary-text hover:bg-primary-soft/60 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               {t('notifications.clearFilters')}
             </button>
@@ -340,10 +340,10 @@ export function NotificationsScreen() {
           <button
             type="button"
             onClick={() => setSelectedCategory(null)}
-            className={`min-h-[38px] shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+            className={`min-h-[38px] shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
               selectedCategory === null
-                ? 'border-[#17191C] bg-[#17191C] text-white'
-                : 'border-[#E7E9ED] bg-white text-[#475467] hover:border-[#D0D5DD] hover:text-[#17191C]'
+                ? 'border-secondary bg-secondary text-secondary-contrast'
+                : 'border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary'
             }`}
           >
             {t('notifications.categoryAll')}
@@ -356,10 +356,10 @@ export function NotificationsScreen() {
                 key={category}
                 type="button"
                 onClick={() => setSelectedCategory(category)}
-                className={`min-h-[38px] shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+                className={`min-h-[38px] shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                   active
-                    ? 'border-[#17191C] bg-[#17191C] text-white'
-                    : 'border-[#E7E9ED] bg-white text-[#475467] hover:border-[#D0D5DD] hover:text-[#17191C]'
+                    ? 'border-secondary bg-secondary text-secondary-contrast'
+                    : 'border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary'
                 }`}
               >
                 {t(`notifications.categories.${category}`)}
@@ -373,7 +373,7 @@ export function NotificationsScreen() {
       {notificationsError && (
         <div
           role="alert"
-          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#E5484D]/25 bg-[#FEF3F2] px-4 py-3 text-[13px] text-[#B42318]"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-danger/25 bg-danger-soft px-4 py-3 text-[13px] text-danger-text"
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -388,7 +388,7 @@ export function NotificationsScreen() {
                 append: false,
               })
             }
-            className="inline-flex items-center gap-1.5 font-semibold text-[#B42318] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-semibold text-danger-text hover:underline cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t('common.retry')}</span>
@@ -400,16 +400,16 @@ export function NotificationsScreen() {
       {isNotificationsLoading && notifications.length === 0 ? (
         <div
           aria-busy="true"
-          className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]"
+          className="overflow-hidden rounded-[16px] border border-border bg-surface divide-y divide-border-subtle"
         >
           {[0, 1, 2, 3].map((idx) => (
             <div key={idx} className="flex items-start gap-3.5 px-4 py-4 animate-pulse">
-              <div className="h-9 w-9 shrink-0 rounded-[10px] bg-[#F2F4F7]" />
+              <div className="h-9 w-9 shrink-0 rounded-[10px] bg-surface-hover" />
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-44 rounded bg-[#F2F4F7]" />
-                <div className="h-3.5 w-3/4 rounded bg-[#F2F4F7]" />
+                <div className="h-4 w-44 rounded bg-surface-hover" />
+                <div className="h-3.5 w-3/4 rounded bg-surface-hover" />
               </div>
-              <div className="h-3 w-12 rounded bg-[#F2F4F7]" />
+              <div className="h-3 w-12 rounded bg-surface-hover" />
             </div>
           ))}
         </div>
@@ -453,10 +453,10 @@ export function NotificationsScreen() {
 
             return (
               <section key={group.key} aria-label={group.label}>
-                <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
+                <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
                   {group.label}
                 </h2>
-                <div className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]">
+                <div className="overflow-hidden rounded-[16px] border border-border bg-surface divide-y divide-border-subtle">
                   {list.map((notification) => {
                     const visual = getNotificationVisual(notification);
                     const Icon = visual.icon;
@@ -474,10 +474,10 @@ export function NotificationsScreen() {
                             openNotificationTarget(notification);
                           }
                         }}
-                        className={`group flex items-start gap-3.5 px-4 py-3.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40 ${
+                        className={`group flex items-start gap-3.5 px-4 py-3.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 ${
                           isUnread
-                            ? 'bg-[#2F80ED]/[0.03] hover:bg-[#2F80ED]/[0.06]'
-                            : 'bg-white hover:bg-[#F9FAFB]'
+                            ? 'bg-primary/[0.03] hover:bg-primary/[0.06]'
+                            : 'bg-surface hover:bg-surface-muted'
                         }`}
                       >
                         <span
@@ -492,28 +492,28 @@ export function NotificationsScreen() {
                             <div className="flex min-w-0 items-center gap-2">
                               {isUnread && (
                                 <span
-                                  className="h-2 w-2 shrink-0 rounded-full bg-[#2F80ED]"
+                                  className="h-2 w-2 shrink-0 rounded-full bg-primary"
                                   aria-label={t('notifications.unreadIndicator')}
                                 />
                               )}
                               <p
-                                className={`truncate text-[14px] text-[#17191C] ${
+                                className={`truncate text-[14px] text-text-primary ${
                                   isUnread ? 'font-semibold' : 'font-medium'
                                 }`}
                               >
                                 {notification.title}
                               </p>
                             </div>
-                            <span className="shrink-0 text-[12px] text-[#667085] tabular-nums">
+                            <span className="shrink-0 text-[12px] text-text-secondary tabular-nums">
                               {formatTimeShort(notification.createdAt, timezone)}
                             </span>
                           </div>
 
-                          <p className="mt-0.5 text-[13px] leading-relaxed text-[#475467]">
+                          <p className="mt-0.5 text-[13px] leading-relaxed text-text-secondary">
                             {notification.description}
                           </p>
 
-                          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#667085]">
+                          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-text-secondary">
                             <div className="flex items-center gap-2">
                               <span>
                                 {t(`notifications.categories.${notification.category}`)}
@@ -521,7 +521,7 @@ export function NotificationsScreen() {
                               {notification.isMandatory && (
                                 <>
                                   <span aria-hidden="true">·</span>
-                                  <span className="font-medium text-[#2F80ED]">
+                                  <span className="font-medium text-primary-text">
                                     {t('notifications.mandatoryLabel')}
                                   </span>
                                 </>
@@ -537,7 +537,7 @@ export function NotificationsScreen() {
                                     event.stopPropagation();
                                     void handleMarkSingleRead(notification.id);
                                   }}
-                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-[7px] px-2 py-1 text-[12px] font-medium text-[#475467] hover:bg-[#F2F4F7] hover:text-[#17191C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-[7px] px-2 py-1 text-[12px] font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                 >
                                   {markingId === notification.id ? (
                                     <Loader2
@@ -551,7 +551,7 @@ export function NotificationsScreen() {
                                 </button>
                               )}
                               <ChevronRight
-                                className="h-3.5 w-3.5 text-[#98A2B3] transition-transform group-hover:translate-x-0.5"
+                                className="h-3.5 w-3.5 text-text-icon transition-transform group-hover:translate-x-0.5"
                                 aria-hidden="true"
                               />
                             </div>

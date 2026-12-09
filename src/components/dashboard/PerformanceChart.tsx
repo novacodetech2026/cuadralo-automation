@@ -252,16 +252,16 @@ export function PerformanceChart({
     <section
       aria-labelledby={titleId}
       data-perf-chart=""
-      className={`rounded-[16px] border border-[#E7E9ED] bg-white ${
+      className={`rounded-[16px] border border-border bg-surface ${
         compact ? 'p-4' : 'p-4 sm:p-5'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-[15px] font-semibold text-[#17191C] sm:text-[16px]">
+          <h2 id={titleId} className="text-[15px] font-semibold text-text-primary sm:text-[16px]">
             {t('dashboard.chartTitle')}
           </h2>
-          <p className="mt-0.5 text-[12.5px] text-[#667085]">{subtitle}</p>
+          <p className="mt-0.5 text-[12.5px] text-text-secondary">{subtitle}</p>
         </div>
         <dl className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {[
@@ -269,11 +269,11 @@ export function PerformanceChart({
             { label: t('dashboard.chartExpenses'), color: EXPENSES, value: totals.expenses },
           ].map((item) => (
             <div key={item.label} className="min-w-0">
-              <dt className="flex items-center gap-1.5 text-[12px] text-[#667085]">
+              <dt className="flex items-center gap-1.5 text-[12px] text-text-secondary">
                 <span className="h-[3px] w-3 rounded-full" style={{ background: item.color }} aria-hidden="true" />
                 {item.label}
               </dt>
-              <dd className="mt-0.5 text-[15px] font-semibold leading-tight text-[#17191C] tabular-nums">
+              <dd className="mt-0.5 text-[15px] font-semibold leading-tight text-text-primary tabular-nums">
                 {formatCurrency(item.value)}
               </dd>
             </div>
@@ -284,10 +284,10 @@ export function PerformanceChart({
       <div ref={wrapRef} className="relative mt-4">
         {!hasData ? (
           <div
-            className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[#E7E9ED] bg-[#F8FAFC] px-4 text-center"
+            className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-border bg-app-bg px-4 text-center"
             style={{ height }}
           >
-            <p className="max-w-[300px] text-[13px] text-[#667085]">{t('dashboard.chartNoData')}</p>
+            <p className="max-w-[300px] text-[13px] text-text-secondary">{t('dashboard.chartNoData')}</p>
           </div>
         ) : (
           width > 0 && (
@@ -299,7 +299,7 @@ export function PerformanceChart({
               onKeyDown={onKey}
               onFocus={() => active === null && setActive(lastPlotted)}
               onBlur={() => setActive(null)}
-              className="rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+              className="rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <span id={hintId} className="sr-only">
                 {t('dashboard.chart.keyboardHint')}
@@ -412,12 +412,12 @@ export function PerformanceChart({
         {activePoint && active !== null && (
           <div
             role="presentation"
-            className="pointer-events-none absolute top-0 z-10 rounded-[12px] border border-[#E7E9ED] bg-white px-3 py-2.5 shadow-lg"
+            className="pointer-events-none absolute top-0 z-10 rounded-[12px] border border-border bg-surface px-3 py-2.5 shadow-lg"
             style={{ left: tipLeft, width: tooltipWidth }}
           >
-            <p className="text-[12px] font-semibold text-[#17191C]">{labels.tooltip(activePoint, active)}</p>
+            <p className="text-[12px] font-semibold text-text-primary">{labels.tooltip(activePoint, active)}</p>
             {series.cumulative && (
-              <p className="text-[11px] text-[#667085]">{t('dashboard.chart.cumulativeNote')}</p>
+              <p className="text-[11px] text-text-secondary">{t('dashboard.chart.cumulativeNote')}</p>
             )}
             <dl className="mt-1.5 space-y-1 text-[12px] tabular-nums">
               {[
@@ -425,15 +425,15 @@ export function PerformanceChart({
                 { label: t('dashboard.chartExpenses'), color: EXPENSES, value: activePoint.expenses },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between gap-3">
-                  <dt className="flex items-center gap-1.5 text-[#667085]">
+                  <dt className="flex items-center gap-1.5 text-text-secondary">
                     <span className="h-2 w-2 rounded-full" style={{ background: row.color }} aria-hidden="true" />
                     {row.label}
                   </dt>
-                  <dd className="font-semibold text-[#17191C]">{formatCurrency(row.value)}</dd>
+                  <dd className="font-semibold text-text-primary">{formatCurrency(row.value)}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-1.5 border-t border-[#E7E9ED] pt-1.5 text-[11.5px] text-[#667085]">
+            <p className="mt-1.5 border-t border-border pt-1.5 text-[11.5px] text-text-secondary">
               {salesLabel(activePoint.salesCount)}
             </p>
           </div>

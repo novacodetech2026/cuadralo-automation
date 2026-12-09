@@ -1,6 +1,7 @@
 import { i18n, normalizeAccountLanguage, type AccountLanguage } from '../i18n';
 import { requireSupabase } from '../lib/supabaseClient';
 import { translateSupabaseError } from '../services/supabaseErrors';
+import { isValidThemeId } from '../theme/themes';
 import type {
   AccountDeletionEligibility,
   Business,
@@ -149,10 +150,14 @@ function mapFocusAreas(raw: unknown): OnboardingFocusArea[] | undefined {
 function mapDisplayPreferences(
   raw: Partial<DisplayPreferences> | null | undefined
 ): DisplayPreferences {
-  return {
+  const mapped: DisplayPreferences = {
     compactMode: Boolean(raw?.compactMode),
     showCurrencyCode: Boolean(raw?.showCurrencyCode),
   };
+  if (isValidThemeId(raw?.theme)) {
+    mapped.theme = raw.theme;
+  }
+  return mapped;
 }
 
 function mapBusiness(row: BusinessRow): Business {

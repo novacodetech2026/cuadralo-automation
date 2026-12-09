@@ -81,9 +81,9 @@ const SupabaseConfigScreen = lazy(() =>
 function ScreenFallback() {
   const { t } = useTranslation();
   return (
-    <div className="min-h-[50dvh] px-5 flex flex-col items-center justify-center gap-3 text-[#17191C]">
+    <div className="min-h-[50dvh] px-5 flex flex-col items-center justify-center gap-3 text-text-primary">
       <CuadraloLogoMark className="h-10 w-10 animate-pulse motion-reduce:animate-none" />
-      <p className="text-[13px] font-medium text-[#526075]">{t('common.loading')}</p>
+      <p className="text-[13px] font-medium text-text-muted">{t('common.loading')}</p>
     </div>
   );
 }
@@ -109,9 +109,9 @@ function FloatingAI({ hidden, lifted = false }: { hidden: boolean; lifted?: bool
   }, [open, hidden, setOpen]);
   if (hidden) return null;
   return createPortal(open ? (
-    <aside aria-label={t('ai.title')} className="fixed inset-x-2 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[45] flex h-[min(650px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-[#E7E9ED] bg-white shadow-2xl md:inset-x-auto md:right-6 md:bottom-6 md:w-[420px] lg:h-[min(850px,calc(100dvh-3rem))]">
-      <div className="flex shrink-0 justify-end border-b border-[#E7E9ED] px-2 py-1">
-        <button type="button" onClick={() => setOpen(false)} aria-label={t('common.close')} className="grid h-9 w-9 place-items-center rounded-full text-[#526075] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] cursor-pointer"><X className="h-5 w-5" /></button>
+    <aside aria-label={t('ai.title')} className="fixed inset-x-2 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[45] flex h-[min(650px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl md:inset-x-auto md:right-6 md:bottom-6 md:w-[420px] lg:h-[min(850px,calc(100dvh-3rem))]">
+      <div className="flex shrink-0 justify-end border-b border-border px-2 py-1">
+        <button type="button" onClick={() => setOpen(false)} aria-label={t('common.close')} className="grid h-9 w-9 place-items-center rounded-full text-text-muted hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"><X className="h-5 w-5" /></button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <AIInsightCard messages={aiMessages} isSending={isSendingAI} busyActionId={busyAIActionId}
@@ -129,7 +129,7 @@ function FloatingAI({ hidden, lifted = false }: { hidden: boolean; lifted?: bool
         lifted
           ? 'bottom-[calc(9.75rem+env(safe-area-inset-bottom))]'
           : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))]'
-      } right-4 z-[45] grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-all hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 cursor-pointer md:bottom-6 md:right-6 md:h-14 md:w-14`}>
+      } right-4 z-[45] grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-all hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer md:bottom-6 md:right-6 md:h-14 md:w-14`}>
       <Sparkles className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
     </button>
   ), document.body);
@@ -170,9 +170,9 @@ function CuadraloShell() {
 
   if (isAuthLoading) {
     return (
-      <div className="min-h-dvh bg-app-bg px-5 flex flex-col items-center justify-center gap-3 text-[#17191C]">
+      <div className="min-h-dvh bg-app-bg px-5 flex flex-col items-center justify-center gap-3 text-text-primary">
         <CuadraloLogoMark className="h-12 w-12 sm:h-14 sm:w-14 animate-pulse motion-reduce:animate-none" />
-        <p className="text-[14px] font-medium text-[#526075]">{t('common.loading')}</p>
+        <p className="text-[14px] font-medium text-text-muted">{t('common.loading')}</p>
       </div>
     );
   }
@@ -236,7 +236,7 @@ function CuadraloShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-app-bg text-[#17191C] md:flex">
+    <div className="min-h-dvh bg-app-bg text-text-primary md:flex">
       <DesktopSidebar
         activeTab={activeTab}
         onSelectTab={selectTab}
@@ -249,9 +249,9 @@ function CuadraloShell() {
           <div className="mx-auto w-full max-w-[1200px] px-5 pt-4 md:px-8">
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E5484D]/25 bg-white px-4 py-2.5 text-[13px] text-[#17191C]"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-danger/25 bg-surface px-4 py-2.5 text-[13px] text-text-primary"
             >
-              <div className="flex items-center gap-2 text-[#B42328]">
+              <div className="flex items-center gap-2 text-danger-text">
                 {isOffline ? (
                   <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
                 ) : (
@@ -266,7 +266,7 @@ function CuadraloShell() {
                   type="button"
                   disabled={isBusinessDataLoading}
                   onClick={() => void retryLoadBusinessData()}
-                  className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-[8px] border border-[#E7E9ED] bg-[#F7F8FA] px-3 py-1.5 text-[12px] font-semibold text-[#17191C] hover:bg-[#ECEEF2] cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-[8px] border border-border bg-surface-muted px-3 py-1.5 text-[12px] font-semibold text-text-primary hover:bg-surface-control cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 shrink-0 ${isBusinessDataLoading ? 'animate-spin' : ''}`}
@@ -300,9 +300,9 @@ function CuadraloShell() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-[12px] border border-[#2C313A] bg-[#17191C] px-4 py-2.5 text-[13px] font-medium text-white shadow-sm md:bottom-6 md:left-[calc(50%+130px)] lg:left-[calc(50%+136px)]"
+          className="fixed bottom-20 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-[12px] border border-[#2C313A] bg-secondary px-4 py-2.5 text-[13px] font-medium text-secondary-contrast shadow-sm md:bottom-6 md:left-[calc(50%+130px)] lg:left-[calc(50%+136px)]"
         >
-          <Check className="h-4 w-4 text-[#16A36A] shrink-0" aria-hidden="true" />
+          <Check className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
           <span className="truncate">{feedbackMessage}</span>
           <button
             type="button"

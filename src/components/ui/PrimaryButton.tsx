@@ -26,12 +26,12 @@ export function PrimaryButton({
     <button
       type={type}
       disabled={isDisabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-[12px] font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 focus-visible:ring-offset-2 ${sizeClasses} ${
+      className={`inline-flex items-center justify-center gap-2 rounded-[12px] font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 ${sizeClasses} ${
         fullWidth ? 'w-full' : ''
       } ${
         isDisabled
-          ? 'bg-[#2F80ED]/50 text-white cursor-not-allowed'
-          : 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] active:scale-[0.985] cursor-pointer'
+          ? 'bg-primary/50 text-white cursor-not-allowed'
+          : 'bg-primary text-white hover:bg-primary-hover active:scale-[0.985] cursor-pointer'
       } ${className}`}
       {...props}
     >

@@ -56,51 +56,51 @@ function SceneSalesPreview({ scene }: { scene: LocalizedShowcaseScene }) {
   return (
     <div className="space-y-3.5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.15fr_0.85fr]">
-        <div className="rounded-[14px] border border-[#E6EAF2] bg-[#F8FAFC] p-4">
+        <div className="rounded-[14px] border border-border bg-app-bg p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#64748B]">
+            <span className="text-[12px] font-medium text-text-secondary">
               {scene.metricLabel}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-[7px] bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#117A50] tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded-[7px] bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text tabular-nums">
               <TrendingUp className="h-3 w-3" aria-hidden="true" />
               +18.4%
             </span>
           </div>
-          <p className="mt-2 text-[26px] font-semibold tracking-[-0.025em] text-[#17191C] tabular-nums">
+          <p className="mt-2 text-[26px] font-semibold tracking-[-0.025em] text-text-primary tabular-nums">
             {formatCurrency(28450)}
           </p>
-          <p className="mt-1 text-[12px] text-[#64748B] tabular-nums">
+          <p className="mt-1 text-[12px] text-text-secondary tabular-nums">
             {scene.metricDelta} · {scene.secondaryLabel} {formatCurrencyCompact(1185.42)}
           </p>
         </div>
 
-        <div className="rounded-[14px] border border-[#CFE2FF] bg-[#EAF3FF]/75 p-4 flex flex-col justify-between">
+        <div className="rounded-[14px] border border-primary-border bg-primary-soft/75 p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#1D64D8]">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#2F80ED]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary-text">
+              <CheckCircle2 className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
               {t('pos.successBadge')}
             </span>
-            <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
+            <span className="text-[11px] font-medium text-text-secondary tabular-nums">
               14:28
             </span>
           </div>
           <div className="mt-3">
-            <p className="text-[19px] font-semibold text-[#17191C] tabular-nums">
+            <p className="text-[19px] font-semibold text-text-primary tabular-nums">
               {formatCurrency(1850)}
             </p>
-            <p className="mt-0.5 text-[12px] text-[#475569]">
+            <p className="mt-0.5 text-[12px] text-text-secondary">
               {scene.items[0]?.title}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="rounded-[14px] border border-[#E6EAF2] bg-white p-4">
+      <div className="rounded-[14px] border border-border bg-surface p-4">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-[12px] font-semibold text-[#17191C]">
+          <span className="text-[12px] font-semibold text-text-primary">
             {t('reports.evolutionTitle')}
           </span>
-          <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
+          <span className="text-[11px] font-medium text-text-secondary tabular-nums">
             {t('dashboard.period7d')}
           </span>
         </div>
@@ -143,43 +143,43 @@ function SceneInventoryPreview({ scene }: { scene: LocalizedShowcaseScene }) {
       name: scene.items[0]?.title || 'Café Molido 500g',
       detail: scene.items[0]?.detail || '',
       status: t('dashboard.inventoryLow'),
-      tone: 'bg-[#FFFBEB] text-[#B45309]',
+      tone: 'bg-warning-soft text-warning-text',
     },
     {
       name: scene.items[1]?.title || 'Aceite Vegetal 1L',
       detail: scene.items[1]?.detail || '',
       status: t('pos.outOfStock'),
-      tone: 'bg-[#FEF2F2] text-[#B42328]',
+      tone: 'bg-danger-soft text-danger-text',
     },
   ];
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[#F59E0B]/25 bg-[#FFFBEB] px-3.5 py-2.5">
-        <div className="flex items-center gap-2.5 text-[12px] font-medium text-[#92400E]">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
+      <div className="flex items-center justify-between gap-3 rounded-[12px] border border-warning/25 bg-warning-soft px-3.5 py-2.5">
+        <div className="flex items-center gap-2.5 text-[12px] font-medium text-warning-text">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <span>{t('dashboard.inventoryAttentionNeeded')}</span>
         </div>
-        <span className="text-[11px] font-semibold text-[#B45309] shrink-0">
+        <span className="text-[11px] font-semibold text-warning-text shrink-0">
           {scene.metricDelta}
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-[14px] border border-[#E6EAF2] bg-white divide-y divide-[#EFF2F6]">
+      <div className="overflow-hidden rounded-[14px] border border-border bg-surface divide-y divide-[#EFF2F6]">
         {rows.map((item) => (
           <div
             key={item.name}
             className="flex items-center justify-between gap-3 px-4 py-3"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-[#E6EAF2] bg-[#F8FAFC] text-[#475569]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-border bg-app-bg text-text-secondary">
                 <Package className="h-4 w-4" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium text-[#17191C]">
+                <p className="truncate text-[13px] font-medium text-text-primary">
                   {item.name}
                 </p>
-                <p className="text-[11px] text-[#64748B] tabular-nums">
+                <p className="text-[11px] text-text-secondary tabular-nums">
                   {item.detail}
                 </p>
               </div>
@@ -193,9 +193,9 @@ function SceneInventoryPreview({ scene }: { scene: LocalizedShowcaseScene }) {
         ))}
       </div>
 
-      <div className="flex items-center justify-between rounded-[12px] border border-[#E6EAF2] bg-[#F8FAFC] px-3.5 py-2.5 text-[12px]">
-        <span className="text-[#475569]">{scene.metricLabel}</span>
-        <span className="font-semibold text-[#117A50] tabular-nums">
+      <div className="flex items-center justify-between rounded-[12px] border border-border bg-app-bg px-3.5 py-2.5 text-[12px]">
+        <span className="text-text-secondary">{scene.metricLabel}</span>
+        <span className="font-semibold text-success-text tabular-nums">
           +24 {t('common.units')}
         </span>
       </div>
@@ -208,49 +208,49 @@ function SceneFinancePreview({ scene }: { scene: LocalizedShowcaseScene }) {
   return (
     <div className="space-y-3.5">
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-[14px] border border-[#E6EAF2] bg-[#F8FAFC] p-3.5">
-          <div className="flex items-center justify-between text-[12px] font-medium text-[#64748B]">
+        <div className="rounded-[14px] border border-border bg-app-bg p-3.5">
+          <div className="flex items-center justify-between text-[12px] font-medium text-text-secondary">
             <span>{t('dashboard.kpiRevenue')}</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-[#16A36A]" aria-hidden="true" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-success" aria-hidden="true" />
           </div>
-          <p className="mt-1.5 text-[20px] font-semibold text-[#17191C] tabular-nums">
+          <p className="mt-1.5 text-[20px] font-semibold text-text-primary tabular-nums">
             {formatCurrencyCompact(142800)}
           </p>
         </div>
 
-        <div className="rounded-[14px] border border-[#E6EAF2] bg-[#F8FAFC] p-3.5">
-          <div className="flex items-center justify-between text-[12px] font-medium text-[#64748B]">
+        <div className="rounded-[14px] border border-border bg-app-bg p-3.5">
+          <div className="flex items-center justify-between text-[12px] font-medium text-text-secondary">
             <span>{scene.secondaryLabel}</span>
-            <ArrowDownRight className="h-3.5 w-3.5 text-[#E5484D]" aria-hidden="true" />
+            <ArrowDownRight className="h-3.5 w-3.5 text-danger" aria-hidden="true" />
           </div>
-          <p className="mt-1.5 text-[20px] font-semibold text-[#17191C] tabular-nums">
+          <p className="mt-1.5 text-[20px] font-semibold text-text-primary tabular-nums">
             {formatCurrencyCompact(48300)}
           </p>
         </div>
       </div>
 
-      <div className="rounded-[14px] border border-[#CFE2FF] bg-white p-4 space-y-3">
+      <div className="rounded-[14px] border border-primary-border bg-surface p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[12px] font-medium text-[#64748B]">
+            <p className="text-[12px] font-medium text-text-secondary">
               {scene.metricLabel}
             </p>
-            <p className="mt-0.5 text-[22px] font-semibold text-[#117A50] tabular-nums">
+            <p className="mt-0.5 text-[22px] font-semibold text-success-text tabular-nums">
               {formatCurrency(94500)}
             </p>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#ECFDF5] text-[#16A36A]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-success-soft text-success">
             <BarChart3 className="h-4.5 w-4.5" aria-hidden="true" />
           </div>
         </div>
 
         <div className="space-y-2 pt-1">
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF2F7] flex">
-            <div className="h-full bg-[#2F80ED]" style={{ width: '46%' }} />
+            <div className="h-full bg-primary" style={{ width: '46%' }} />
             <div className="h-full bg-[#60A5FA]" style={{ width: '34%' }} />
             <div className="h-full bg-[#BFDBFE]" style={{ width: '20%' }} />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-[#64748B] tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-text-secondary tabular-nums">
             <span>{t('pos.methods.Efectivo')} 46%</span>
             <span>{t('pos.methods.Tarjeta')} 34%</span>
             <span>{t('pos.methods.Transferencia')} 20%</span>
@@ -265,33 +265,33 @@ function SceneAIPreview({ scene }: { scene: LocalizedShowcaseScene }) {
   return (
     <div className="space-y-3">
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-[14px] rounded-br-[4px] bg-[#2F80ED] px-3.5 py-2.5 text-[13px] font-medium text-white shadow-[0_6px_18px_-6px_rgba(47,128,237,0.45)]">
+        <div className="max-w-[85%] rounded-[14px] rounded-br-[4px] bg-primary px-3.5 py-2.5 text-[13px] font-medium text-white shadow-[0_6px_18px_-6px_rgba(47,128,237,0.45)]">
           {scene.items[0]?.title}
         </div>
       </div>
 
-      <div className="rounded-[14px] border border-[#E6EAF2] bg-[#F8FAFC] p-4 space-y-3">
-        <div className="flex items-center gap-2 text-[12px] font-semibold text-[#1D64D8]">
-          <Bot className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
+      <div className="rounded-[14px] border border-border bg-app-bg p-4 space-y-3">
+        <div className="flex items-center gap-2 text-[12px] font-semibold text-primary-text">
+          <Bot className="h-4 w-4 text-primary-text" aria-hidden="true" />
           <span>{scene.metricLabel}</span>
         </div>
-        <p className="text-[13px] leading-relaxed text-[#334155]">
+        <p className="text-[13px] leading-relaxed text-text-primary">
           {scene.items[0]?.detail}
         </p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div className="rounded-[11px] border border-[#E6EAF2] bg-white p-3">
-            <p className="text-[11px] font-medium text-[#64748B]">
+          <div className="rounded-[11px] border border-border bg-surface p-3">
+            <p className="text-[11px] font-medium text-text-secondary">
               {scene.metricDelta}
             </p>
-            <p className="mt-0.5 text-[12px] font-semibold text-[#17191C]">
+            <p className="mt-0.5 text-[12px] font-semibold text-text-primary">
               {scene.items[1]?.title}
             </p>
           </div>
-          <div className="rounded-[11px] border border-[#E6EAF2] bg-white p-3">
-            <p className="text-[11px] font-medium text-[#64748B]">
+          <div className="rounded-[11px] border border-border bg-surface p-3">
+            <p className="text-[11px] font-medium text-text-secondary">
               {scene.secondaryLabel}
             </p>
-            <p className="mt-0.5 text-[12px] font-semibold text-[#17191C]">
+            <p className="mt-0.5 text-[12px] font-semibold text-text-primary">
               {scene.items[1]?.detail}
             </p>
           </div>
@@ -341,54 +341,54 @@ export function AuthShowcaseCarousel({ compact = false }: { compact?: boolean })
         <div className="space-y-6">
           <div className="inline-flex items-center gap-3.5">
             <CuadraloLogoMark className="h-12 w-12 lg:h-[52px] lg:w-[52px]" />
-            <span className="text-[26px] font-semibold leading-none tracking-[-0.025em] text-[#17191C]">
+            <span className="text-[26px] font-semibold leading-none tracking-[-0.025em] text-text-primary">
               Cuadralo
             </span>
           </div>
 
           <div className="space-y-3">
-            <h1 className="text-[38px] xl:text-[44px] font-semibold leading-[1.08] tracking-[-0.032em] text-[#17191C]">
+            <h1 className="text-[38px] xl:text-[44px] font-semibold leading-[1.08] tracking-[-0.032em] text-text-primary">
               {t('auth.heroTitleLine1')}
               <br />
-              <span className="text-[#2F80ED]">{t('auth.heroTitleLine2')}</span>
+              <span className="text-primary-text">{t('auth.heroTitleLine2')}</span>
             </h1>
-            <p className="max-w-[460px] text-[15px] leading-relaxed text-[#526075]">
+            <p className="max-w-[460px] text-[15px] leading-relaxed text-text-muted">
               {t('auth.heroSubtitle')}
             </p>
           </div>
         </div>
       )}
 
-      <div className="rounded-[22px] border border-[#E4E9F1] bg-white/95 p-5 sm:p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_20px_48px_-20px_rgba(15,23,42,0.10)] backdrop-blur-sm">
+      <div className="rounded-[22px] border border-border bg-surface/95 p-5 sm:p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_20px_48px_-20px_rgba(15,23,42,0.10)] backdrop-blur-sm">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#2F80ED]/20 bg-[#EAF3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1D64D8]">
+              <span className="inline-flex items-center gap-1.5 rounded-[7px] border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-[11px] font-semibold text-primary-text">
                 {currentId === 'ventas' && (
-                  <TrendingUp className="h-3 w-3 text-[#2F80ED]" aria-hidden="true" />
+                  <TrendingUp className="h-3 w-3 text-primary-text" aria-hidden="true" />
                 )}
                 {currentId === 'inventario' && (
-                  <Package className="h-3 w-3 text-[#2F80ED]" aria-hidden="true" />
+                  <Package className="h-3 w-3 text-primary-text" aria-hidden="true" />
                 )}
                 {currentId === 'finanzas' && (
-                  <Receipt className="h-3 w-3 text-[#2F80ED]" aria-hidden="true" />
+                  <Receipt className="h-3 w-3 text-primary-text" aria-hidden="true" />
                 )}
                 {currentId === 'ia' && (
-                  <Sparkles className="h-3 w-3 text-[#2F80ED]" aria-hidden="true" />
+                  <Sparkles className="h-3 w-3 text-primary-text" aria-hidden="true" />
                 )}
                 <span>{currentScene.badge}</span>
               </span>
-              <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
+              <span className="text-[11px] font-medium text-text-secondary tabular-nums">
                 {t('auth.slideCounter', {
                   current: activeIndex + 1,
                   total: safeScenes.length,
                 })}
               </span>
             </div>
-            <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-[#17191C]">
+            <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-text-primary">
               {currentScene.title}
             </h2>
-            <p className="text-[13px] leading-relaxed text-[#526075]">
+            <p className="text-[13px] leading-relaxed text-text-muted">
               {currentScene.subtitle}
             </p>
           </div>
@@ -399,7 +399,7 @@ export function AuthShowcaseCarousel({ compact = false }: { compact?: boolean })
                 type="button"
                 onClick={() => setIsPaused((prev) => !prev)}
                 aria-label={isPaused ? 'Play' : 'Pause'}
-                className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#E4E9F1] bg-[#F8FAFC] text-[#475569] hover:bg-[#EFF3F8] hover:text-[#17191C] transition-colors cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-border bg-app-bg text-text-secondary hover:bg-surface-muted hover:text-text-primary transition-colors cursor-pointer"
               >
                 {isPaused ? (
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
@@ -412,7 +412,7 @@ export function AuthShowcaseCarousel({ compact = false }: { compact?: boolean })
               type="button"
               onClick={goToPrev}
               aria-label={t('auth.prevSlide')}
-              className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#E4E9F1] bg-[#F8FAFC] text-[#475569] hover:bg-[#EFF3F8] hover:text-[#17191C] transition-colors cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-border bg-app-bg text-text-secondary hover:bg-surface-muted hover:text-text-primary transition-colors cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -420,7 +420,7 @@ export function AuthShowcaseCarousel({ compact = false }: { compact?: boolean })
               type="button"
               onClick={goToNext}
               aria-label={t('auth.nextSlide')}
-              className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#E4E9F1] bg-[#F8FAFC] text-[#475569] hover:bg-[#EFF3F8] hover:text-[#17191C] transition-colors cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-border bg-app-bg text-text-secondary hover:bg-surface-muted hover:text-text-primary transition-colors cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -446,14 +446,14 @@ export function AuthShowcaseCarousel({ compact = false }: { compact?: boolean })
                 aria-current={isActive ? 'true' : undefined}
                 className={`group flex flex-col gap-1.5 rounded-[8px] px-1.5 py-1 text-left transition-colors cursor-pointer ${
                   isActive
-                    ? 'text-[#17191C] font-semibold'
-                    : 'text-[#64748B] hover:text-[#17191C]'
+                    ? 'text-text-primary font-semibold'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 <div className="h-1 w-full overflow-hidden rounded-full bg-[#E9EEF5]">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
-                      isActive ? 'w-full bg-[#2F80ED]' : 'w-0 bg-[#94A3B8]'
+                      isActive ? 'w-full bg-primary' : 'w-0 bg-[#94A3B8]'
                     }`}
                   />
                 </div>

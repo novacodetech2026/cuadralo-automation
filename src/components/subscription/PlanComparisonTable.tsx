@@ -228,21 +228,21 @@ export function PlanComparisonTable({
   const renderCell = (val: CellValue) => {
     if (val.kind === 'text') {
       return (
-        <span className="text-[13px] font-semibold text-[#17191C] tabular-nums">
+        <span className="text-[13px] font-semibold text-text-primary tabular-nums">
           {val.text}
         </span>
       );
     }
     if (val.included) {
       return (
-        <span className="inline-flex items-center justify-center text-[#15803D]">
+        <span className="inline-flex items-center justify-center text-success-text">
           <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="sr-only">{t('subscription.comparison.included')}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center justify-center text-[#94A3B8]">
+      <span className="inline-flex items-center justify-center text-text-subtle">
         <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="sr-only">{t('subscription.comparison.notIncluded')}</span>
       </span>
@@ -250,42 +250,42 @@ export function PlanComparisonTable({
   };
 
   return (
-    <div className="rounded-[16px] border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+    <div className="rounded-[16px] border border-border bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
       <button
         type="button"
         onClick={toggleExpanded}
         aria-expanded={isExpanded}
         aria-controls="plan-comparison-content"
-        className="flex min-h-[52px] w-full items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]"
+        className="flex min-h-[52px] w-full items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-app-bg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
         <div>
-          <span className="text-[14px] font-semibold text-[#17191C]">
+          <span className="text-[14px] font-semibold text-text-primary">
             {t('subscription.comparison.toggleTitle')}
           </span>
-          <p className="text-[12px] text-[#667085]">
+          <p className="text-[12px] text-text-secondary">
             {t('subscription.comparison.toggleSubtitle')}
           </p>
         </div>
         {isExpanded ? (
-          <ChevronUp className="h-4 w-4 shrink-0 text-[#667085]" aria-hidden="true" />
+          <ChevronUp className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden="true" />
         ) : (
-          <ChevronDown className="h-4 w-4 shrink-0 text-[#667085]" aria-hidden="true" />
+          <ChevronDown className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden="true" />
         )}
       </button>
 
       {isExpanded && (
         <div
           id="plan-comparison-content"
-          className="border-t border-[#E5E7EB]"
+          className="border-t border-border"
         >
           {/* Desktop crisp comparison table */}
           <div className="hidden md:block">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#E5E7EB] bg-[#FAFBFD]">
+                <tr className="border-b border-border bg-surface-subtle">
                   <th
                     scope="col"
-                    className="w-[40%] px-5 py-3.5 text-[12px] font-semibold uppercase tracking-[0.04em] text-[#667085]"
+                    className="w-[40%] px-5 py-3.5 text-[12px] font-semibold uppercase tracking-[0.04em] text-text-secondary"
                   >
                     {t('subscription.comparison.featureHeader')}
                   </th>
@@ -295,14 +295,14 @@ export function PlanComparisonTable({
                       scope="col"
                       className={`w-[20%] px-4 py-3.5 text-center text-[13px] font-semibold ${
                         plan.code === 'pro'
-                          ? 'bg-[#F5F9FF] text-[#1D64D8]'
-                          : 'text-[#17191C]'
+                          ? 'bg-primary-soft text-primary-text'
+                          : 'text-text-primary'
                       }`}
                     >
                       <div className="inline-flex flex-col items-center gap-0.5">
                         <span>{plan.name}</span>
                         {currentPlanCode === plan.code && (
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.04em] text-[#2F80ED]">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.04em] text-primary-text">
                             {t('subscription.currentBadge')}
                           </span>
                         )}
@@ -314,11 +314,11 @@ export function PlanComparisonTable({
               <tbody>
                 {groups.map((group) => (
                   <Fragment key={group.id}>
-                    <tr className="border-y border-[#ECEEF2] bg-[#F8FAFC]">
+                    <tr className="border-y border-border-subtle bg-app-bg">
                       <th
                         colSpan={sortedPlans.length + 1}
                         scope="colgroup"
-                        className="px-5 py-2.5 text-[12px] font-semibold text-[#334155]"
+                        className="px-5 py-2.5 text-[12px] font-semibold text-text-primary"
                       >
                         {group.title}
                       </th>
@@ -330,7 +330,7 @@ export function PlanComparisonTable({
                       >
                         <th
                           scope="row"
-                          className="px-5 py-3 text-[13px] font-medium text-[#334155]"
+                          className="px-5 py-3 text-[13px] font-medium text-text-primary"
                         >
                           {row.label}
                         </th>
@@ -338,7 +338,7 @@ export function PlanComparisonTable({
                           <td
                             key={plan.code}
                             className={`px-4 py-3 text-center ${
-                              plan.code === 'pro' ? 'bg-[#F5F9FF]/55' : ''
+                              plan.code === 'pro' ? 'bg-primary-soft/55' : ''
                             }`}
                           >
                             {renderCell(row.getValue(plan))}
@@ -353,22 +353,22 @@ export function PlanComparisonTable({
           </div>
 
           {/* Mobile overflow-free comparison view (320px+ friendly) */}
-          <div className="divide-y divide-[#ECEEF2] md:hidden">
+          <div className="divide-y divide-border-subtle md:hidden">
             {groups.map((group) => (
               <div key={group.id} className="p-4 space-y-3">
-                <h4 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#475569]">
+                <h4 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-text-secondary">
                   {group.title}
                 </h4>
                 <div className="space-y-3">
                   {group.rows.map((row) => (
                     <div
                       key={row.id}
-                      className="rounded-[10px] border border-[#ECEEF2] bg-[#FAFBFD] p-3 space-y-2"
+                      className="rounded-[10px] border border-border-subtle bg-surface-subtle p-3 space-y-2"
                     >
-                      <p className="text-[13px] font-medium text-[#17191C]">
+                      <p className="text-[13px] font-medium text-text-primary">
                         {row.label}
                       </p>
-                      <div className="grid grid-cols-3 gap-2 border-t border-[#ECEEF2] pt-2">
+                      <div className="grid grid-cols-3 gap-2 border-t border-border-subtle pt-2">
                         {sortedPlans.map((plan) => (
                           <div
                             key={plan.code}
@@ -377,8 +377,8 @@ export function PlanComparisonTable({
                             <span
                               className={`text-[11px] font-semibold ${
                                 plan.code === 'pro'
-                                  ? 'text-[#1D64D8]'
-                                  : 'text-[#667085]'
+                                  ? 'text-primary-text'
+                                  : 'text-text-secondary'
                               }`}
                             >
                               {plan.name}

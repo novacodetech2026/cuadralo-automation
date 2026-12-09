@@ -121,14 +121,14 @@ export function ChangePlanDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="change-plan-dialog-title"
-        className="w-full max-w-[580px] max-h-[90vh] overflow-y-auto rounded-[18px] border border-[#E5E7EB] bg-white p-4 sm:p-6 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] space-y-5"
+        className="w-full max-w-[580px] max-h-[90vh] overflow-y-auto rounded-[18px] border border-border bg-surface p-4 sm:p-6 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] space-y-5"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <h3
               id="change-plan-dialog-title"
-              className="text-[18px] font-semibold tracking-[-0.02em] text-[#17191C]"
+              className="text-[18px] font-semibold tracking-[-0.02em] text-text-primary"
             >
               {mode === 'switch_trial'
                 ? t('subscription.changeDialog.switchTitle', {
@@ -138,7 +138,7 @@ export function ChangePlanDialog({
                     plan: targetPlan.name,
                   })}
             </h3>
-            <p className="text-[13px] text-[#526075]">
+            <p className="text-[13px] text-text-muted">
               {mode === 'switch_trial'
                 ? t('subscription.changeDialog.switchSubtitle')
                 : t('subscription.changeDialog.startTrialSubtitle', {
@@ -151,39 +151,39 @@ export function ChangePlanDialog({
             disabled={isSubmitting}
             onClick={onClose}
             aria-label={t('common.close')}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#E5E7EB] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-border text-text-secondary hover:bg-surface-muted hover:text-text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Side-by-side plan transition summary */}
-        <div className="rounded-[12px] border border-[#E5E7EB] bg-[#F8FAFC] p-4 space-y-3">
+        <div className="rounded-[12px] border border-border bg-app-bg p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-[15px] font-semibold text-[#17191C]">
+            <div className="flex items-center gap-2.5 text-[15px] font-semibold text-text-primary">
               {currentPlan && (
                 <>
-                  <span className="text-[#667085]">{currentPlan.name}</span>
+                  <span className="text-text-secondary">{currentPlan.name}</span>
                   <ArrowRight
-                    className="h-4 w-4 shrink-0 text-[#94A3B8]"
+                    className="h-4 w-4 shrink-0 text-text-subtle"
                     aria-hidden="true"
                   />
                 </>
               )}
-              <span className="text-[#1D64D8]">{targetPlan.name}</span>
+              <span className="text-primary-text">{targetPlan.name}</span>
             </div>
 
             <div className="text-right tabular-nums">
-              <p className="text-[15px] font-bold text-[#17191C]">
+              <p className="text-[15px] font-bold text-text-primary">
                 {formatUsdCents(
                   isAnnual ? targetMonthlyEquiv : targetPlan.monthlyPriceCents,
                   locale
                 )}{' '}
-                <span className="text-[12px] font-medium text-[#667085]">
+                <span className="text-[12px] font-medium text-text-secondary">
                   USD {t('subscription.perMonth')}
                 </span>
               </p>
-              <p className="text-[11px] font-medium text-[#526075]">
+              <p className="text-[11px] font-medium text-text-muted">
                 {isAnnual
                   ? t('subscription.changeDialog.annualDetail', {
                       total: formatUsdCents(targetPlan.annualPriceCents, locale),
@@ -195,26 +195,26 @@ export function ChangePlanDialog({
           </div>
 
           {/* Limits comparison grid */}
-          <div className="grid grid-cols-3 gap-2 border-t border-[#E5E7EB] pt-3 text-[12px]">
+          <div className="grid grid-cols-3 gap-2 border-t border-border pt-3 text-[12px]">
             <div className="space-y-0.5">
-              <p className="text-[#667085]">{t('subscription.usage.products')}</p>
-              <p className="font-semibold text-[#17191C] tabular-nums">
+              <p className="text-text-secondary">{t('subscription.usage.products')}</p>
+              <p className="font-semibold text-text-primary tabular-nums">
                 {currentPlan && currentPlan.code !== targetPlan.code
                   ? `${formatLimit(currentPlan, 'products')} → ${formatLimit(targetPlan, 'products')}`
                   : formatLimit(targetPlan, 'products')}
               </p>
             </div>
             <div className="space-y-0.5">
-              <p className="text-[#667085]">{t('subscription.usage.teamMembers')}</p>
-              <p className="font-semibold text-[#17191C] tabular-nums">
+              <p className="text-text-secondary">{t('subscription.usage.teamMembers')}</p>
+              <p className="font-semibold text-text-primary tabular-nums">
                 {currentPlan && currentPlan.code !== targetPlan.code
                   ? `${formatLimit(currentPlan, 'team_members')} → ${formatLimit(targetPlan, 'team_members')}`
                   : formatLimit(targetPlan, 'team_members')}
               </p>
             </div>
             <div className="space-y-0.5">
-              <p className="text-[#667085]">{t('subscription.comparison.groups.ai')}</p>
-              <p className="font-semibold text-[#17191C] tabular-nums">
+              <p className="text-text-secondary">{t('subscription.comparison.groups.ai')}</p>
+              <p className="font-semibold text-text-primary tabular-nums">
                 {currentPlan && currentPlan.code !== targetPlan.code
                   ? `${formatLimit(currentPlan, 'ai_queries')} → ${formatLimit(targetPlan, 'ai_queries')}`
                   : formatLimit(targetPlan, 'ai_queries')}
@@ -225,7 +225,7 @@ export function ChangePlanDialog({
           {currentPlan &&
             currentPlan.code === targetPlan.code &&
             currentInterval !== targetInterval && (
-              <p className="border-t border-[#E5E7EB] pt-2.5 text-[12px] text-[#475569]">
+              <p className="border-t border-border pt-2.5 text-[12px] text-text-secondary">
                 {t('subscription.changeDialog.intervalOnlyChangeNote', {
                   interval: isAnnual
                     ? t('subscription.interval.annual')
@@ -237,14 +237,14 @@ export function ChangePlanDialog({
 
         {/* Newly unlocked capabilities on upgrade */}
         {addedCapabilities.length > 0 && (
-          <div className="rounded-[12px] border border-[#BBF7D0] bg-[#ECFDF5] p-3.5 space-y-2 text-[13px] text-[#14532D]">
+          <div className="rounded-[12px] border border-success-border bg-success-soft p-3.5 space-y-2 text-[13px] text-[#14532D]">
             <p className="font-semibold">
               {t('subscription.changeDialog.addedFeaturesTitle')}
             </p>
             <ul className="space-y-1">
               {addedCapabilities.map(({ key, i18nKey }) => (
                 <li key={key} className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 shrink-0 text-[#15803D]" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 shrink-0 text-success-text" aria-hidden="true" />
                   <span>{t(i18nKey)}</span>
                 </li>
               ))}
@@ -262,11 +262,11 @@ export function ChangePlanDialog({
         )}
 
         {/* Preserved trial date & no-charge guarantees */}
-        <div className="space-y-2 rounded-[12px] border border-[#E5E7EB] bg-white p-3.5 text-[12px] text-[#475569]">
+        <div className="space-y-2 rounded-[12px] border border-border bg-surface p-3.5 text-[12px] text-text-secondary">
           {mode === 'switch_trial' && trialEndsAt && (
             <div className="flex items-start gap-2">
               <Calendar
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2F80ED]"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-text"
                 aria-hidden="true"
               />
               <span className="tabular-nums">
@@ -278,7 +278,7 @@ export function ChangePlanDialog({
           )}
           <div className="flex items-start gap-2">
             <ShieldCheck
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#15803D]"
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success-text"
               aria-hidden="true"
             />
             <span>
@@ -292,7 +292,7 @@ export function ChangePlanDialog({
         {errorMessage && (
           <div
             role="alert"
-            className="rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] text-[#B42328]"
+            className="rounded-[10px] border border-danger-border bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger-text"
           >
             {errorMessage}
           </div>
@@ -304,7 +304,7 @@ export function ChangePlanDialog({
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[#E5E7EB] bg-white px-4 py-2 text-[13px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-border bg-surface px-4 py-2 text-[13px] font-semibold text-text-primary hover:bg-surface-muted transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {t('common.cancel')}
           </button>
@@ -312,7 +312,7 @@ export function ChangePlanDialog({
             type="button"
             disabled={isSubmitting || isLoadingPreview}
             onClick={onConfirm}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-[#2F80ED] px-5 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 disabled:opacity-55 disabled:cursor-not-allowed"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-primary px-5 py-2 text-[13px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-55 disabled:cursor-not-allowed"
           >
             {isSubmitting && (
               <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />

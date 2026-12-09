@@ -65,28 +65,28 @@ export function SubscriptionStatusCard({
     return (
       <section
         aria-labelledby="subscription-status-heading"
-        className="rounded-[16px] border border-[#E5E7EB] bg-white px-5 py-5 sm:px-6 sm:py-5"
+        className="rounded-[16px] border border-border bg-surface px-5 py-5 sm:px-6 sm:py-5"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-success-border bg-success-soft text-success-text">
               <InfinityIcon className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h2
                   id="subscription-status-heading"
-                  className="text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]"
+                  className="text-[18px] font-semibold tracking-[-0.02em] text-text-primary"
                 >
                   {t('subscription.status.legacy_migration')}
                 </h2>
                 {businessName && (
-                  <span className="text-[12px] text-[#64748B] truncate">
+                  <span className="text-[12px] text-text-secondary truncate">
                     · {businessName}
                   </span>
                 )}
               </div>
-              <p className="text-[13px] text-[#475569]">
+              <p className="text-[13px] text-text-secondary">
                 {t('subscription.statusMessages.legacy_migration')}
               </p>
             </div>
@@ -103,20 +103,20 @@ export function SubscriptionStatusCard({
     return (
       <section
         aria-labelledby="subscription-status-heading"
-        className="rounded-[16px] border border-[#E5E7EB] bg-white px-5 py-5 sm:px-6 sm:py-5 space-y-4"
+        className="rounded-[16px] border border-border bg-surface px-5 py-5 sm:px-6 sm:py-5 space-y-4"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="subscription-status-heading"
-                className="text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]"
+                className="text-[18px] font-semibold tracking-[-0.02em] text-text-primary"
               >
                 {t('subscription.trialActiveTitle')}
               </h2>
               <SubscriptionStatusBadge status="trialing" />
             </div>
-            <p className="text-[13px] text-[#64748B]">
+            <p className="text-[13px] text-text-secondary">
               {planName
                 ? `${planName} · ${t('subscription.trialNoAutoChargeAssurance')}`
                 : t('subscription.trialNoAutoChargeAssurance')}
@@ -127,7 +127,7 @@ export function SubscriptionStatusCard({
             <button
               type="button"
               onClick={onScrollToPlans}
-              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1"
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-primary px-4 py-2 text-[13px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
             >
               <span>{t('subscription.choosePlanBtn')}</span>
               <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -150,21 +150,21 @@ export function SubscriptionStatusCard({
     return (
       <section
         aria-labelledby="subscription-status-heading"
-        className="rounded-[16px] border border-[#E5E7EB] bg-white px-5 py-5 sm:px-6 sm:py-5 space-y-3"
+        className="rounded-[16px] border border-border bg-surface px-5 py-5 sm:px-6 sm:py-5 space-y-3"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="subscription-status-heading"
-                className="text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]"
+                className="text-[18px] font-semibold tracking-[-0.02em] text-text-primary"
               >
                 {planName ?? t('account.billingSection.title')}
               </h2>
               <SubscriptionStatusBadge status="active" />
             </div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[#64748B] tabular-nums">
-              <span className="inline-flex items-center gap-1.5 text-[#15803D] font-medium">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-text-secondary tabular-nums">
+              <span className="inline-flex items-center gap-1.5 text-success-text font-medium">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('subscription.statusMessages.active')}</span>
               </span>
@@ -184,14 +184,14 @@ export function SubscriptionStatusCard({
           {displayedPriceCents !== null && (
             <div className="text-left sm:text-right tabular-nums">
               <div className="flex items-baseline gap-1 sm:justify-end">
-                <span className="text-[22px] font-semibold tracking-[-0.02em] text-[#0F172A]">
+                <span className="text-[22px] font-semibold tracking-[-0.02em] text-text-primary">
                   {formatUsdCents(displayedPriceCents, locale)}
                 </span>
-                <span className="text-[12px] font-medium text-[#64748B]">
+                <span className="text-[12px] font-medium text-text-secondary">
                   {t('subscription.perMonth')} USD
                 </span>
               </div>
-              <p className="text-[12px] text-[#64748B]">
+              <p className="text-[12px] text-text-secondary">
                 {interval === 'annual' && annualPriceCents !== null
                   ? t('subscription.statusCard.annualCycleSummary', {
                       total: formatUsdCents(annualPriceCents, locale),
@@ -214,8 +214,8 @@ export function SubscriptionStatusCard({
       role="alert"
       className={`rounded-[16px] border px-5 py-5 sm:px-6 sm:py-5 ${
         isWarningTone
-          ? 'border-[#FDE68A] bg-[#FFFDF7]'
-          : 'border-[#E5E7EB] bg-white'
+          ? 'border-warning-border bg-warning-soft'
+          : 'border-border bg-surface'
       }`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -223,8 +223,8 @@ export function SubscriptionStatusCard({
           <div
             className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${
               isWarningTone
-                ? 'bg-[#FEF3C7] text-[#B45309]'
-                : 'bg-[#F1F5F9] text-[#475569]'
+                ? 'bg-warning-soft text-warning-text'
+                : 'bg-surface-hover text-text-secondary'
             }`}
           >
             <AlertTriangle className="h-4.5 w-4.5" aria-hidden="true" />
@@ -233,7 +233,7 @@ export function SubscriptionStatusCard({
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="subscription-status-heading"
-                className="text-[16px] font-semibold tracking-[-0.015em] text-[#0F172A]"
+                className="text-[16px] font-semibold tracking-[-0.015em] text-text-primary"
               >
                 {status === 'expired'
                   ? t('subscription.expiredBannerTitle')
@@ -241,7 +241,7 @@ export function SubscriptionStatusCard({
               </h2>
               <SubscriptionStatusBadge status={status} />
             </div>
-            <p className="text-[13px] leading-relaxed text-[#475569]">
+            <p className="text-[13px] leading-relaxed text-text-secondary">
               {status === 'expired'
                 ? t('subscription.expiredBannerDesc')
                 : t('subscription.dataAlwaysSafeNote')}

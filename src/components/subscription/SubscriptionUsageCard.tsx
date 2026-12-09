@@ -35,29 +35,29 @@ const TONE_STYLES: Record<
   { bar: string; badge: string; text: string }
 > = {
   unlimited: {
-    bar: 'bg-[#2F80ED]',
-    badge: 'border-[#CFE2FF] bg-[#EAF3FF] text-[#1D64D8]',
-    text: 'text-[#1D64D8]',
+    bar: 'bg-primary',
+    badge: 'border-primary-border bg-primary-soft text-primary-text',
+    text: 'text-primary-text',
   },
   normal: {
-    bar: 'bg-[#2F80ED]',
-    badge: 'border-[#E5E7EB] bg-[#F8FAFC] text-[#475569]',
-    text: 'text-[#475569]',
+    bar: 'bg-primary',
+    badge: 'border-border bg-app-bg text-text-secondary',
+    text: 'text-text-secondary',
   },
   warning: {
     bar: 'bg-[#D97706]',
-    badge: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
-    text: 'text-[#B45309]',
+    badge: 'border-warning-border bg-warning-soft text-warning-text',
+    text: 'text-warning-text',
   },
   near_limit: {
     bar: 'bg-[#EA580C]',
-    badge: 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]',
-    text: 'text-[#C2410C]',
+    badge: 'border-warning-border bg-warning-soft text-warning-text',
+    text: 'text-warning-text',
   },
   danger: {
-    bar: 'bg-[#DC2626]',
-    badge: 'border-[#FECACA] bg-[#FEF2F2] text-[#B42328]',
-    text: 'text-[#B42328]',
+    bar: 'bg-danger',
+    badge: 'border-danger-border bg-danger-soft text-danger-text',
+    text: 'text-danger-text',
   },
 };
 
@@ -114,11 +114,11 @@ export function SubscriptionUsageCard({
       <div>
         <h3
           id="subscription-usage-heading"
-          className="text-[15px] font-semibold tracking-[-0.01em] text-[#17191C]"
+          className="text-[15px] font-semibold tracking-[-0.01em] text-text-primary"
         >
           {t('subscription.usage.title')}
         </h3>
-        <p className="mt-0.5 text-[13px] text-[#667085]">
+        <p className="mt-0.5 text-[13px] text-text-secondary">
           {t('subscription.usage.subtitle')}
         </p>
       </div>
@@ -145,15 +145,15 @@ export function SubscriptionUsageCard({
           return (
             <article
               key={id}
-              className="flex flex-col justify-between rounded-[14px] border border-[#E5E7EB] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+              className="flex flex-col justify-between rounded-[14px] border border-border bg-surface p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-[#E5E7EB] bg-[#F7F8FA] text-[#475569]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-border bg-surface-muted text-text-secondary">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
-                    <span className="text-[13px] font-semibold text-[#17191C] leading-snug">
+                    <span className="text-[13px] font-semibold text-text-primary leading-snug">
                       {label}
                     </span>
                   </div>
@@ -167,11 +167,11 @@ export function SubscriptionUsageCard({
 
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="flex items-baseline gap-1.5 tabular-nums">
-                    <span className="text-[24px] font-bold tracking-[-0.02em] text-[#17191C]">
+                    <span className="text-[24px] font-bold tracking-[-0.02em] text-text-primary">
                       {metric.used.toLocaleString(locale)}
                     </span>
                     {!metric.unlimited && metric.limit !== null && (
-                      <span className="text-[13px] font-medium text-[#667085]">
+                      <span className="text-[13px] font-medium text-text-secondary">
                         / {metric.limit.toLocaleString(locale)}
                       </span>
                     )}
@@ -194,7 +194,7 @@ export function SubscriptionUsageCard({
                     aria-valuenow={metric.used}
                     aria-valuemin={0}
                     aria-valuemax={metric.limit ?? 0}
-                    className="h-2 w-full overflow-hidden rounded-full bg-[#ECEEF2]"
+                    className="h-2 w-full overflow-hidden rounded-full bg-surface-control"
                   >
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${styles.bar}`}
@@ -202,35 +202,35 @@ export function SubscriptionUsageCard({
                     />
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#1D64D8]">
+                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-primary-text">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{t('subscription.usage.noLimitApplied')}</span>
                   </div>
                 )}
               </div>
 
-              <div className="mt-3 space-y-1.5 border-t border-[#F1F3F6] pt-3">
+              <div className="mt-3 space-y-1.5 border-t border-border-subtle pt-3">
                 {detail && (
-                  <p className="text-[12px] text-[#667085] leading-snug tabular-nums">
+                  <p className="text-[12px] text-text-secondary leading-snug tabular-nums">
                     {detail}
                   </p>
                 )}
 
                 {!metric.unlimited && metric.overLimit && (
-                  <p className="flex items-start gap-1.5 text-[12px] font-medium text-[#B42328] leading-snug">
+                  <p className="flex items-start gap-1.5 text-[12px] font-medium text-danger-text leading-snug">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{t('subscription.overLimitNotice')}</span>
                   </p>
                 )}
 
                 {!metric.unlimited && !metric.overLimit && tone === 'danger' && (
-                  <p className="text-[12px] font-medium text-[#B42328] leading-snug">
+                  <p className="text-[12px] font-medium text-danger-text leading-snug">
                     {t('subscription.limitReachedNotice')}
                   </p>
                 )}
 
                 {!metric.unlimited && tone === 'near_limit' && (
-                  <p className="text-[12px] font-medium text-[#C2410C] leading-snug">
+                  <p className="text-[12px] font-medium text-warning-text leading-snug">
                     {t('subscription.usage.nearLimitHint')}
                   </p>
                 )}

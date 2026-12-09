@@ -103,16 +103,16 @@ export function DesktopSidebar({
   return (
     <aside
       aria-label={t('nav.home')}
-      className="hidden md:flex md:w-[260px] lg:w-[272px] md:shrink-0 md:flex-col md:justify-between md:border-r md:border-[#E7E9ED] md:bg-white md:sticky md:top-0 md:h-dvh"
+      className="hidden md:flex md:w-[260px] lg:w-[272px] md:shrink-0 md:flex-col md:justify-between md:border-r md:border-border md:bg-surface md:sticky md:top-0 md:h-dvh"
     >
       <div className="px-5 pt-6">
         <button
           type="button"
           onClick={() => onSelectTab('inicio')}
-          className="flex w-full items-center gap-3.5 rounded-[12px] px-2.5 py-2.5 text-left hover:bg-[#F7F8FA] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+          className="flex w-full items-center gap-3.5 rounded-[12px] px-2.5 py-2.5 text-left hover:bg-surface-muted transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <CuadraloLogoMark className="h-[48px] w-[48px] lg:h-[56px] lg:w-[56px]" />
-          <span className="text-[24px] lg:text-[26px] font-semibold leading-none tracking-[-0.025em] text-[#17191C]">
+          <span className="text-[24px] lg:text-[26px] font-semibold leading-none tracking-[-0.025em] text-text-primary">
             Cuadralo
           </span>
         </button>
@@ -126,16 +126,16 @@ export function DesktopSidebar({
                 type="button"
                 onClick={() => onSelectTab(id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex w-full min-h-[50px] items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5 text-[16px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+                className={`flex w-full min-h-[50px] items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5 text-[16px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                   isActive
-                    ? 'bg-[#EAF3FF] font-semibold text-[#1D64D8]'
-                    : 'font-medium text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C]'
+                    ? 'bg-primary-soft font-semibold text-primary-text'
+                    : 'font-medium text-text-secondary hover:bg-surface-muted hover:text-text-primary'
                 }`}
               >
                 <span className="flex items-center gap-3.5 min-w-0">
                   <Icon
                     className={`h-[21px] w-[21px] shrink-0 ${
-                      isActive ? 'text-[#2F80ED]' : 'text-[#667085]'
+                      isActive ? 'text-primary-text' : 'text-text-secondary'
                     }`}
                     strokeWidth={isActive ? 2.1 : 1.85}
                     aria-hidden="true"
@@ -144,7 +144,7 @@ export function DesktopSidebar({
                 </span>
 
                 {id === 'ventas' && cartItemCount > 0 && (
-                  <span className="flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[#2F80ED] px-1.5 text-[12px] font-semibold text-white tabular-nums">
+                  <span className="flex h-5 min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5 text-[12px] font-semibold text-white tabular-nums">
                     {cartItemCount > 99 ? '99+' : cartItemCount}
                   </span>
                 )}
@@ -154,20 +154,20 @@ export function DesktopSidebar({
         </nav>
       </div>
 
-      <div className="border-t border-[#F0F2F5] px-5 py-5">
+      <div className="border-t border-border-subtle px-5 py-5">
         <button
           type="button"
           onClick={() => onSelectTab('perfil')}
           aria-current={isProfileActive ? 'page' : undefined}
-          className={`flex w-full min-h-[50px] items-center gap-3.5 rounded-[12px] px-3.5 py-2.5 text-[16px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+          className={`flex w-full min-h-[50px] items-center gap-3.5 rounded-[12px] px-3.5 py-2.5 text-[16px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
             isProfileActive
-              ? 'bg-[#EAF3FF] font-semibold text-[#1D64D8]'
-              : 'font-medium text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C]'
+              ? 'bg-primary-soft font-semibold text-primary-text'
+              : 'font-medium text-text-secondary hover:bg-surface-muted hover:text-text-primary'
           }`}
         >
           <User
             className={`h-[21px] w-[21px] shrink-0 ${
-              isProfileActive ? 'text-[#2F80ED]' : 'text-[#667085]'
+              isProfileActive ? 'text-primary-text' : 'text-text-secondary'
             }`}
             strokeWidth={isProfileActive ? 2.1 : 1.85}
             aria-hidden="true"

@@ -19,19 +19,19 @@ export function SaleRow({ sale, onSelect }: SaleRowProps) {
   return (
     <div
       onClick={onSelect ? () => onSelect(sale) : undefined}
-      className={`flex items-center justify-between gap-4 px-4 py-3.5 bg-white ${
-        onSelect ? 'hover:bg-[#F7F8FA] cursor-pointer transition-colors duration-150' : ''
+      className={`flex items-center justify-between gap-4 px-4 py-3.5 bg-surface ${
+        onSelect ? 'hover:bg-surface-muted cursor-pointer transition-colors duration-150' : ''
       }`}
     >
       <div className="min-w-0">
-        <p className="text-[15px] font-medium text-[#17191C]">
+        <p className="text-[15px] font-medium text-text-primary">
           {formatCountLabel(
             sale.itemCount,
             t('common.productSingular'),
             t('common.productPlural')
           )}
         </p>
-        <div className="mt-0.5 flex items-center gap-2 text-[13px] text-[#667085]">
+        <div className="mt-0.5 flex items-center gap-2 text-[13px] text-text-secondary">
           <span>{methodLabel}</span>
           {timeText && (
             <>
@@ -42,7 +42,7 @@ export function SaleRow({ sale, onSelect }: SaleRowProps) {
         </div>
       </div>
 
-      <p className="shrink-0 text-[15px] font-semibold text-[#17191C] tabular-nums">
+      <p className="shrink-0 text-[15px] font-semibold text-text-primary tabular-nums">
         {formatCurrency(sale.total)}
       </p>
     </div>

@@ -17,14 +17,14 @@ export function EditExpenseScreen() {
   if (!canViewFinancials) {
     return (
       <div className="mx-auto w-full max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8">
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center space-y-3">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+        <div className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 text-center space-y-3">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary-soft text-primary-text">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="text-[18px] font-semibold text-[#17191C]">
+          <h1 className="text-[18px] font-semibold text-text-primary">
             {t('expenses.restrictedTitle')}
           </h1>
-          <p className="mx-auto max-w-md text-[14px] text-[#667085]">
+          <p className="mx-auto max-w-md text-[14px] text-text-secondary">
             {t('expenses.restrictedDesc')}
           </p>
           <div className="pt-2">

@@ -33,25 +33,25 @@ export function ExpenseRow({ expense, onSelect }: ExpenseRowProps) {
             }
           : undefined
       }
-      className={`flex items-center justify-between gap-3 px-4 py-3.5 bg-white ${
+      className={`flex items-center justify-between gap-3 px-4 py-3.5 bg-surface ${
         onSelect
-          ? 'hover:bg-[#FAFBFD] active:bg-[#F7F8FA] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40'
+          ? 'hover:bg-surface-subtle active:bg-surface-muted transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40'
           : ''
       }`}
     >
       <div className="flex min-w-0 items-center gap-3">
         <div
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E7E9ED] bg-[#F7F8FA] text-[#667085]"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-border bg-surface-muted text-text-secondary"
           aria-hidden="true"
         >
           <CategoryIcon className="h-[18px] w-[18px]" strokeWidth={1.8} />
         </div>
 
         <div className="min-w-0">
-          <p className="truncate text-[14px] sm:text-[15px] font-medium text-[#17191C]">
+          <p className="truncate text-[14px] sm:text-[15px] font-medium text-text-primary">
             {expense.description}
           </p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] sm:text-[13px] text-[#667085]">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] sm:text-[13px] text-text-secondary">
             <span>{categoryMeta.shortLabel}</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{dateTimeLabel}</span>
@@ -59,7 +59,7 @@ export function ExpenseRow({ expense, onSelect }: ExpenseRowProps) {
         </div>
       </div>
 
-      <p className="shrink-0 text-[14px] sm:text-[15px] font-semibold text-[#17191C] tabular-nums">
+      <p className="shrink-0 text-[14px] sm:text-[15px] font-semibold text-text-primary tabular-nums">
         -{formatCurrency(expense.amount)}
       </p>
     </div>

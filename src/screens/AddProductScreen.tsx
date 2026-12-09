@@ -51,14 +51,14 @@ export function AddProductScreen() {
   if (!canViewFinancials) {
     return (
       <div className="mx-auto w-full max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8">
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center space-y-3">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+        <div className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 text-center space-y-3">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary-soft text-primary-text">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="text-[18px] font-semibold text-[#17191C]">
+          <h1 className="text-[18px] font-semibold text-text-primary">
             {t('reports.restrictedTitle')}
           </h1>
-          <p className="mx-auto max-w-md text-[14px] text-[#667085]">
+          <p className="mx-auto max-w-md text-[14px] text-text-secondary">
             {t('reports.restrictedDesc')}
           </p>
           <div className="pt-2">
@@ -198,11 +198,11 @@ export function AddProductScreen() {
           <div className="mb-2 flex items-center justify-between">
             <label
               id="product-photo-heading"
-              className="text-[14px] font-semibold text-[#17191C]"
+              className="text-[14px] font-semibold text-text-primary"
             >
               {t('inventory.productPhotoLabel')}
             </label>
-            <span className="text-[12px] text-[#667085]">{t('common.optional')}</span>
+            <span className="text-[12px] text-text-secondary">{t('common.optional')}</span>
           </div>
 
           <input
@@ -215,18 +215,18 @@ export function AddProductScreen() {
           />
 
           {imagePreviewUrl ? (
-            <div className="rounded-[14px] border border-[#E7E9ED] bg-white p-4">
+            <div className="rounded-[14px] border border-border bg-surface p-4">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <ProductImage
                   src={imagePreviewUrl}
                   alt={name.trim() || t('inventory.productPhotoLabel')}
-                  className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 rounded-[12px] border border-[#E7E9ED]"
+                  className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 rounded-[12px] border border-border"
                 />
                 <div className="flex-1 space-y-2">
-                  <p className="text-[14px] font-medium text-[#17191C]">
+                  <p className="text-[14px] font-medium text-text-primary">
                     {t('inventory.productPhotoLabel')}
                   </p>
-                  <p className="text-[12px] leading-relaxed text-[#667085]">
+                  <p className="text-[12px] leading-relaxed text-text-secondary">
                     {t('inventory.photoHint')}
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -240,7 +240,7 @@ export function AddProductScreen() {
                     <button
                       type="button"
                       onClick={() => void handleRemoveImage()}
-                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-3 text-[13px] font-medium text-[#C63237] whitespace-nowrap shrink-0 hover:bg-[#E5484D]/5 transition-colors cursor-pointer"
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface px-3 text-[13px] font-medium text-danger-text whitespace-nowrap shrink-0 hover:bg-danger/5 transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{t('inventory.removePhotoBtn')}</span>
@@ -250,23 +250,23 @@ export function AddProductScreen() {
               </div>
             </div>
           ) : (
-            <div className="flex min-h-[152px] sm:min-h-[172px] flex-col items-center justify-center rounded-[14px] border border-dashed border-[#D0D5DD] bg-white px-5 py-5 text-center">
+            <div className="flex min-h-[152px] sm:min-h-[172px] flex-col items-center justify-center rounded-[14px] border border-dashed border-border-strong bg-surface px-5 py-5 text-center">
               <div className="mb-2.5 flex items-center justify-center">
                 {isUploadingImage ? (
-                  <div className="flex h-12 w-12 items-center justify-center rounded-[10px] bg-[#EAF3FF] text-[#2F80ED]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-[10px] bg-primary-soft text-primary-text">
                     <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                   </div>
                 ) : (
                   <ProductImage
                     alt={t('inventory.productPhotoLabel')}
-                    className="h-16 w-16 rounded-[12px] border border-[#E7E9ED]"
+                    className="h-16 w-16 rounded-[12px] border border-border"
                   />
                 )}
               </div>
-              <p className="text-[14px] font-semibold text-[#17191C]">
+              <p className="text-[14px] font-semibold text-text-primary">
                 {t('inventory.uploadPhotoBtn')}
               </p>
-              <p className="mt-0.5 text-[12px] text-[#667085]">{t('inventory.photoHint')}</p>
+              <p className="mt-0.5 text-[12px] text-text-secondary">{t('inventory.photoHint')}</p>
 
               <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
                 <SecondaryButton
@@ -274,7 +274,7 @@ export function AddProductScreen() {
                   onClick={() => galleryInputRef.current?.click()}
                   className="min-h-[38px] px-3.5 text-[13px]"
                 >
-                  <ImageIcon className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+                  <ImageIcon className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
                   <span>{t('inventory.uploadPhotoBtn')}</span>
                 </SecondaryButton>
               </div>
@@ -282,16 +282,16 @@ export function AddProductScreen() {
           )}
 
           {imageError && (
-            <p className="mt-2 text-[13px] font-medium text-[#C63237]">{imageError}</p>
+            <p className="mt-2 text-[13px] font-medium text-danger-text">{imageError}</p>
           )}
         </section>
 
         {/* Product Form Fields */}
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-5">
+        <div className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-5">
           <div>
             <label
               htmlFor="product-name"
-              className="block text-[14px] font-medium text-[#17191C]"
+              className="block text-[14px] font-medium text-text-primary"
             >
               {t('inventory.productNameLabel')}
             </label>
@@ -306,14 +306,14 @@ export function AddProductScreen() {
                 if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
               }}
               placeholder={t('inventory.productNamePlaceholder')}
-              className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-white px-3.5 text-[15px] text-[#17191C] placeholder:text-[#7B8494] transition-colors focus:outline-none focus:ring-2 ${
+              className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-surface px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors focus:outline-none focus:ring-2 ${
                 errors.name
-                  ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
-                  : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+                  ? 'border-danger focus:ring-danger/20'
+                  : 'border-border focus:border-primary focus:ring-primary/15'
               }`}
             />
             {errors.name && (
-              <p id="product-name-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.name}</p>
+              <p id="product-name-error" className="mt-1.5 text-[13px] text-danger-text">{errors.name}</p>
             )}
           </div>
 
@@ -321,7 +321,7 @@ export function AddProductScreen() {
             <div>
               <label
                 htmlFor="product-price"
-                className="block text-[14px] font-medium text-[#17191C]"
+                className="block text-[14px] font-medium text-text-primary"
               >
                 {t('inventory.priceLabel')} ({currencyCode})
               </label>
@@ -339,21 +339,21 @@ export function AddProductScreen() {
                   if (errors.price) setErrors((prev) => ({ ...prev, price: undefined }));
                 }}
                 placeholder="0.00"
-                className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-white px-3.5 text-[15px] text-[#17191C] tabular-nums placeholder:text-[#7B8494] transition-colors focus:outline-none focus:ring-2 ${
+                className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-surface px-3.5 text-[15px] text-text-primary tabular-nums placeholder:text-text-subtle transition-colors focus:outline-none focus:ring-2 ${
                   errors.price
-                    ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
-                    : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+                    ? 'border-danger focus:ring-danger/20'
+                    : 'border-border focus:border-primary focus:ring-primary/15'
                 }`}
               />
               {errors.price && (
-                <p id="product-price-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.price}</p>
+                <p id="product-price-error" className="mt-1.5 text-[13px] text-danger-text">{errors.price}</p>
               )}
             </div>
 
             <div>
               <label
                 htmlFor="product-stock"
-                className="block text-[14px] font-medium text-[#17191C]"
+                className="block text-[14px] font-medium text-text-primary"
               >
                 {t('inventory.initialStockLabel')}
               </label>
@@ -370,21 +370,21 @@ export function AddProductScreen() {
                   if (errors.stock) setErrors((prev) => ({ ...prev, stock: undefined }));
                 }}
                 placeholder="0"
-                className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-white px-3.5 text-[15px] text-[#17191C] tabular-nums placeholder:text-[#7B8494] transition-colors focus:outline-none focus:ring-2 ${
+                className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-surface px-3.5 text-[15px] text-text-primary tabular-nums placeholder:text-text-subtle transition-colors focus:outline-none focus:ring-2 ${
                   errors.stock
-                    ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
-                    : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+                    ? 'border-danger focus:ring-danger/20'
+                    : 'border-border focus:border-primary focus:ring-primary/15'
                 }`}
               />
               {errors.stock && (
-                <p id="product-stock-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.stock}</p>
+                <p id="product-stock-error" className="mt-1.5 text-[13px] text-danger-text">{errors.stock}</p>
               )}
             </div>
 
             <div>
               <label
                 htmlFor="product-min-stock"
-                className="block text-[14px] font-medium text-[#17191C]"
+                className="block text-[14px] font-medium text-text-primary"
               >
                 {t('inventory.minStockInputLabel')}
               </label>
@@ -402,14 +402,14 @@ export function AddProductScreen() {
                     setErrors((prev) => ({ ...prev, minStock: undefined }));
                 }}
                 placeholder="5"
-                className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-white px-3.5 text-[15px] text-[#17191C] tabular-nums placeholder:text-[#7B8494] transition-colors focus:outline-none focus:ring-2 ${
+                className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-surface px-3.5 text-[15px] text-text-primary tabular-nums placeholder:text-text-subtle transition-colors focus:outline-none focus:ring-2 ${
                   errors.minStock
-                    ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
-                    : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+                    ? 'border-danger focus:ring-danger/20'
+                    : 'border-border focus:border-primary focus:ring-primary/15'
                 }`}
               />
               {errors.minStock && (
-                <p id="product-min-stock-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.minStock}</p>
+                <p id="product-min-stock-error" className="mt-1.5 text-[13px] text-danger-text">{errors.minStock}</p>
               )}
             </div>
           </div>
@@ -418,7 +418,7 @@ export function AddProductScreen() {
             <div>
               <label
                 htmlFor="product-unit"
-                className="block text-[14px] font-medium text-[#17191C]"
+                className="block text-[14px] font-medium text-text-primary"
               >
                 {t('inventory.unitLabel')}
               </label>
@@ -428,14 +428,14 @@ export function AddProductScreen() {
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder={t('inventory.unitPlaceholder')}
-                className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[15px] text-[#17191C] placeholder:text-[#7B8494] transition-colors focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
             </div>
 
             <div>
               <label
                 htmlFor="product-category"
-                className="block text-[14px] font-medium text-[#17191C]"
+                className="block text-[14px] font-medium text-text-primary"
               >
                 {t('inventory.categoryLabel')}
               </label>
@@ -445,14 +445,14 @@ export function AddProductScreen() {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder={t('inventory.categoryPlaceholder')}
-                className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[15px] text-[#17191C] placeholder:text-[#7B8494] transition-colors focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
             </div>
 
             <div>
               <label
                 htmlFor="product-barcode"
-                className="block text-[14px] font-medium text-[#17191C]"
+                className="block text-[14px] font-medium text-text-primary"
               >
                 {t('inventory.barcodeLabel')}
               </label>
@@ -462,7 +462,7 @@ export function AddProductScreen() {
                 value={barcode}
                 onChange={(e) => setBarcode(e.target.value)}
                 placeholder={t('inventory.barcodePlaceholder')}
-                className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[15px] text-[#17191C] placeholder:text-[#7B8494] transition-colors focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                className="mt-1.5 w-full min-h-[46px] rounded-[11px] border border-border bg-surface px-3.5 text-[15px] text-text-primary placeholder:text-text-subtle transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
             </div>
           </div>
@@ -471,7 +471,7 @@ export function AddProductScreen() {
         {submitError && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-[12px] border border-[#E5484D]/25 bg-[#E5484D]/10 px-4 py-3 text-[14px] text-[#B42328]"
+            className="flex items-start gap-2.5 rounded-[12px] border border-danger/25 bg-danger/10 px-4 py-3 text-[14px] text-danger-text"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{submitError}</span>

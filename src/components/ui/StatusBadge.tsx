@@ -10,11 +10,11 @@ interface StatusBadgeProps {
 }
 
 const TONE_CLASSES: Record<StatusTone, string> = {
-  neutral: 'bg-[#F7F8FA] text-[#667085] border-[#E7E9ED]',
-  success: 'bg-[#16A36A]/10 text-[#128053] border-[#16A36A]/20',
-  warning: 'bg-[#F5A524]/12 text-[#A86804] border-[#F5A524]/25',
-  danger: 'bg-[#E5484D]/10 text-[#C63237] border-[#E5484D]/20',
-  primary: 'bg-[#EAF3FF] text-[#1D64D8] border-[#2F80ED]/20',
+  neutral: 'bg-surface-muted text-text-secondary border-border',
+  success: 'bg-success/10 text-success-text border-success/20',
+  warning: 'bg-warning/12 text-warning-text border-warning/25',
+  danger: 'bg-danger/10 text-danger-text border-danger/20',
+  primary: 'bg-primary-soft text-primary-text border-primary/20',
 };
 
 export function StatusBadge({

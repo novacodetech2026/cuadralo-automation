@@ -163,28 +163,28 @@ export function AIActionCard({
   const statusMeta = isConfirmed
     ? {
         label: t('ai.actionCard.statusConfirmed'),
-        badgeClass: 'bg-[#ECFDF3] text-[#15803D] border-[#15803D]/20',
-        iconWrapClass: 'bg-[#ECFDF3] text-[#15803D]',
+        badgeClass: 'bg-success-soft text-success-text border-success/20',
+        iconWrapClass: 'bg-success-soft text-success-text',
         StatusIcon: CheckCircle2,
       }
     : isCancelled
       ? {
           label: t('ai.actionCard.statusCancelled'),
-          badgeClass: 'bg-[#F2F4F7] text-[#667085] border-[#E7E9ED]',
-          iconWrapClass: 'bg-[#F2F4F7] text-[#667085]',
+          badgeClass: 'bg-surface-hover text-text-secondary border-border',
+          iconWrapClass: 'bg-surface-hover text-text-secondary',
           StatusIcon: XCircle,
         }
       : card.status === 'expired'
         ? {
             label: t('ai.actionCard.statusExpired'),
-            badgeClass: 'bg-[#FFFBEB] text-[#B45309] border-[#F59E0B]/30',
-            iconWrapClass: 'bg-[#FFFBEB] text-[#B45309]',
+            badgeClass: 'bg-warning-soft text-warning-text border-warning/30',
+            iconWrapClass: 'bg-warning-soft text-warning-text',
             StatusIcon: Clock,
           }
         : {
             label: t('ai.actionCard.statusPending'),
-            badgeClass: 'bg-[#EAF3FF] text-[#1D64D8] border-[#2F80ED]/20',
-            iconWrapClass: 'bg-[#EAF3FF] text-[#2F80ED]',
+            badgeClass: 'bg-primary-soft text-primary-text border-primary/20',
+            iconWrapClass: 'bg-primary-soft text-primary-text',
             StatusIcon: Clock,
           };
 
@@ -359,16 +359,16 @@ export function AIActionCard({
 
   return (
     <div
-      className={`mt-2.5 overflow-hidden rounded-[12px] border bg-white transition-colors ${
+      className={`mt-2.5 overflow-hidden rounded-[12px] border bg-surface transition-colors ${
         isConfirmed
-          ? 'border-[#15803D]/30'
+          ? 'border-success/30'
           : isCancelled || card.status === 'expired'
-            ? 'border-[#E7E9ED] opacity-90'
-            : 'border-[#DCE6F5] shadow-[0_1px_3px_rgba(16,24,40,0.04)]'
+            ? 'border-border opacity-90'
+            : 'border-border shadow-[0_1px_3px_rgba(16,24,40,0.04)]'
       }`}
     >
       {/* Card Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#F2F4F7] bg-[#FAFBFD] px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface-subtle px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span
             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] ${statusMeta.iconWrapClass}`}
@@ -377,7 +377,7 @@ export function AIActionCard({
             <Icon className="h-3.5 w-3.5" strokeWidth={2} />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-[#17191C]">
+            <p className="truncate text-[13px] font-semibold text-text-primary">
               {card.title}
             </p>
           </div>
@@ -395,7 +395,7 @@ export function AIActionCard({
       {isEditing && isPending ? (
         <form onSubmit={(e) => void handleSaveEdit(e)} className="space-y-3 p-3">
           {qtyError && (
-            <p role="alert" className="text-[12px] font-medium text-[#C63237]">
+            <p role="alert" className="text-[12px] font-medium text-danger-text">
               {qtyError}
             </p>
           )}
@@ -405,19 +405,19 @@ export function AIActionCard({
                 {saleItems.map((item, idx) => (
                   <div
                     key={item.productId}
-                    className="rounded-[10px] border border-[#E7E9ED] bg-[#FAFBFD] p-2.5"
+                    className="rounded-[10px] border border-border bg-surface-subtle p-2.5"
                   >
                     <div className="flex items-center gap-2.5">
                       <ProductImage
                         src={item.imageUrl}
                         alt={item.productName}
-                        className="h-9 w-9 shrink-0 rounded-[8px] border border-[#E7E9ED]"
+                        className="h-9 w-9 shrink-0 rounded-[8px] border border-border"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12.5px] font-semibold text-[#17191C]">
+                        <p className="truncate text-[12.5px] font-semibold text-text-primary">
                           {item.productName}
                         </p>
-                        <p className="text-[11px] text-[#667085] tabular-nums">
+                        <p className="text-[11px] text-text-secondary tabular-nums">
                           {t('reports.salesHistory.availableStockHint', {
                             max: Math.max(1, item.availableStock),
                           })}
@@ -429,7 +429,7 @@ export function AIActionCard({
                       <div>
                         <label
                           htmlFor={`ai-qty-${card.actionId}-${idx}`}
-                          className="mb-1 block text-[11px] font-medium text-[#526075]"
+                          className="mb-1 block text-[11px] font-medium text-text-muted"
                         >
                           {t('ai.actionCard.quantityShort')}
                         </label>
@@ -454,14 +454,14 @@ export function AIActionCard({
                               )
                             );
                           }}
-                          className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-right text-[13px] font-medium text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                          className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-right text-[13px] font-medium text-text-primary tabular-nums focus:border-primary focus:outline-none"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor={`ai-price-${card.actionId}-${idx}`}
-                          className="mb-1 block text-[11px] font-medium text-[#526075]"
+                          className="mb-1 block text-[11px] font-medium text-text-muted"
                         >
                           {t('ai.actionCard.unitPriceLabel')}
                         </label>
@@ -489,7 +489,7 @@ export function AIActionCard({
                               )
                             );
                           }}
-                          className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-right text-[13px] font-medium text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                          className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-right text-[13px] font-medium text-text-primary tabular-nums focus:border-primary focus:outline-none"
                         />
                       </div>
                     </div>
@@ -498,7 +498,7 @@ export function AIActionCard({
               </div>
 
               <div>
-                <p className="mb-1 text-[11.5px] font-medium text-[#526075]">
+                <p className="mb-1 text-[11.5px] font-medium text-text-muted">
                   {t('pos.paymentMethodTitle')}
                 </p>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -511,8 +511,8 @@ export function AIActionCard({
                         onClick={() => setSalePayment(method)}
                         className={`min-h-[34px] rounded-[8px] border px-2 text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                           selected
-                            ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
-                            : 'border-[#E7E9ED] bg-white text-[#526075] hover:border-[#D0D5DD]'
+                            ? 'border-primary bg-primary-soft text-primary-text'
+                            : 'border-border bg-surface text-text-muted hover:border-border-strong'
                         }`}
                       >
                         {t(`pos.methods.${method}`)}
@@ -522,9 +522,9 @@ export function AIActionCard({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-[8px] bg-[#F7F8FA] px-2.5 py-2 text-[12.5px]">
-                <span className="text-[#667085]">{t('ai.actionCard.previewTotal')}</span>
-                <span className="font-semibold text-[#17191C] tabular-nums">
+              <div className="flex items-center justify-between rounded-[8px] bg-surface-muted px-2.5 py-2 text-[12.5px]">
+                <span className="text-text-secondary">{t('ai.actionCard.previewTotal')}</span>
+                <span className="font-semibold text-text-primary tabular-nums">
                   {formatCurrencyCompact(estimatedSaleTotal)}
                 </span>
               </div>
@@ -534,7 +534,7 @@ export function AIActionCard({
           {card.editableData.kind === 'expense' && (
             <div className="space-y-2">
               <div>
-                <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                   {t('expenses.descriptionLabel')}
                 </label>
                 <input
@@ -542,12 +542,12 @@ export function AIActionCard({
                   required
                   value={expDesc}
                   onChange={(e) => setExpDesc(e.target.value)}
-                  className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                  className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-text-primary focus:border-primary focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                  <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                     {t('expenses.amountLabel')}
                   </label>
                   <input
@@ -557,11 +557,11 @@ export function AIActionCard({
                     step="0.01"
                     value={expAmount}
                     onChange={(e) => setExpAmount(e.target.value)}
-                    className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                    className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                  <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                     {t('expenses.dateLabel')}
                   </label>
                   <input
@@ -569,18 +569,18 @@ export function AIActionCard({
                     required
                     value={expDate}
                     onChange={(e) => setExpDate(e.target.value)}
-                    className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2 py-1.5 text-[12.5px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                    className="w-full rounded-[8px] border border-border-strong bg-surface px-2 py-1.5 text-[12.5px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                   {t('expenses.categoryLabel')}
                 </label>
                 <select
                   value={expCat}
                   onChange={(e) => setExpCat(e.target.value as ExpenseCategory)}
-                  className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                  className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-text-primary focus:border-primary focus:outline-none"
                 >
                   {EXPENSE_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -600,8 +600,8 @@ export function AIActionCard({
                   onClick={() => setStockType('add')}
                   className={`min-h-[34px] rounded-[8px] border px-2 text-[12px] font-medium cursor-pointer whitespace-nowrap ${
                     stockType === 'add'
-                      ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
-                      : 'border-[#E7E9ED] bg-white text-[#526075]'
+                      ? 'border-primary bg-primary-soft text-primary-text'
+                      : 'border-border bg-surface text-text-muted'
                   }`}
                 >
                   {t('inventory.adjustTypeAdd')}
@@ -611,8 +611,8 @@ export function AIActionCard({
                   onClick={() => setStockType('remove')}
                   className={`min-h-[34px] rounded-[8px] border px-2 text-[12px] font-medium cursor-pointer whitespace-nowrap ${
                     stockType === 'remove'
-                      ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
-                      : 'border-[#E7E9ED] bg-white text-[#526075]'
+                      ? 'border-primary bg-primary-soft text-primary-text'
+                      : 'border-border bg-surface text-text-muted'
                   }`}
                 >
                   {t('inventory.adjustTypeRemove')}
@@ -620,7 +620,7 @@ export function AIActionCard({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                  <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                     {t('inventory.quantityLabel')}
                   </label>
                   <input
@@ -630,18 +630,18 @@ export function AIActionCard({
                     required
                     value={stockQty}
                     onChange={(e) => setStockQty(e.target.value)}
-                    className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                    className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                  <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                     {t('inventory.reasonLabel')}
                   </label>
                   <input
                     type="text"
                     value={stockReason}
                     onChange={(e) => setStockReason(e.target.value)}
-                    className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                    className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-text-primary focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
@@ -652,7 +652,7 @@ export function AIActionCard({
             card.editableData.kind === 'edit_product') && (
             <div className="space-y-2">
               <div>
-                <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                   {t('inventory.productNameLabel')}
                 </label>
                 <input
@@ -660,12 +660,12 @@ export function AIActionCard({
                   required
                   value={prodName}
                   onChange={(e) => setProdName(e.target.value)}
-                  className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                  className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-text-primary focus:border-primary focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                  <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                     {t('inventory.priceLabel')}
                   </label>
                   <input
@@ -675,12 +675,12 @@ export function AIActionCard({
                     step="0.01"
                     value={prodPrice}
                     onChange={(e) => setProdPrice(e.target.value)}
-                    className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                    className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
                   />
                 </div>
                 {card.editableData.kind === 'product' ? (
                   <div>
-                    <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                    <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                       {t('inventory.initialStockLabel')}
                     </label>
                     <input
@@ -690,12 +690,12 @@ export function AIActionCard({
                       required
                       value={prodStock}
                       onChange={(e) => setProdStock(e.target.value)}
-                      className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                      className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
                     />
                   </div>
                 ) : (
                   <div>
-                    <label className="mb-1 block text-[11.5px] font-medium text-[#526075]">
+                    <label className="mb-1 block text-[11.5px] font-medium text-text-muted">
                       {t('inventory.minStock')}
                     </label>
                     <input
@@ -705,7 +705,7 @@ export function AIActionCard({
                       required
                       value={prodMinStock}
                       onChange={(e) => setProdMinStock(e.target.value)}
-                      className="w-full rounded-[8px] border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[13px] text-[#17191C] tabular-nums focus:border-[#2F80ED] focus:outline-none"
+                      className="w-full rounded-[8px] border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-text-primary tabular-nums focus:border-primary focus:outline-none"
                     />
                   </div>
                 )}
@@ -717,7 +717,7 @@ export function AIActionCard({
             <button
               type="submit"
               disabled={isBusy}
-              className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[#2F80ED] px-3 text-[12.5px] font-semibold text-white hover:bg-[#1D64D8] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-primary px-3 text-[12.5px] font-semibold text-white hover:bg-primary-hover disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
             >
               {isBusy ? (
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
@@ -730,7 +730,7 @@ export function AIActionCard({
               type="button"
               disabled={isBusy}
               onClick={() => setIsEditing(false)}
-              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-3 text-[12.5px] font-medium text-[#526075] hover:bg-[#F7F8FA] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface px-3 text-[12.5px] font-medium text-text-muted hover:bg-surface-muted transition-colors cursor-pointer whitespace-nowrap"
             >
               <span>{t('ai.actionCard.backBtn')}</span>
             </button>
@@ -745,22 +745,22 @@ export function AIActionCard({
                 {saleEditableData.items.map((item) => (
                   <div
                     key={item.productId}
-                    className="flex items-center gap-2.5 rounded-[10px] border border-[#F0F2F5] bg-[#FAFBFD] px-2.5 py-2"
+                    className="flex items-center gap-2.5 rounded-[10px] border border-border-subtle bg-surface-subtle px-2.5 py-2"
                   >
                     <ProductImage
                       src={item.imageUrl}
                       alt={item.productName}
-                      className="h-10 w-10 shrink-0 rounded-[9px] border border-[#E7E9ED]"
+                      className="h-10 w-10 shrink-0 rounded-[9px] border border-border"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-semibold text-[#17191C]">
+                      <p className="truncate text-[13px] font-semibold text-text-primary">
                         {item.productName}
                       </p>
-                      <p className="mt-0.5 text-[12px] text-[#667085] tabular-nums">
+                      <p className="mt-0.5 text-[12px] text-text-secondary tabular-nums">
                         {formatQuantity(item.quantity)} × {formatCurrencyCompact(item.unitPrice)}
                       </p>
                     </div>
-                    <p className="shrink-0 text-[13px] font-semibold text-[#17191C] tabular-nums">
+                    <p className="shrink-0 text-[13px] font-semibold text-text-primary tabular-nums">
                       {formatCurrencyCompact(item.quantity * item.unitPrice)}
                     </p>
                   </div>
@@ -768,22 +768,22 @@ export function AIActionCard({
               </div>
 
               {/* Clean payment method & total summary */}
-              <div className="divide-y divide-[#F2F4F7] border-t border-[#F0F2F5] pt-2">
+              <div className="divide-y divide-border-subtle border-t border-border-subtle pt-2">
                 <div className="flex items-center justify-between gap-3 py-1.5 first:pt-0">
-                  <span className="text-[12.5px] text-[#667085]">
+                  <span className="text-[12.5px] text-text-secondary">
                     {t('pos.paymentMethodTitle')}
                   </span>
-                  <span className="text-[12.5px] font-medium text-[#17191C]">
+                  <span className="text-[12.5px] font-medium text-text-primary">
                     {t(`pos.methods.${saleEditableData.paymentMethod}`, {
                       defaultValue: saleEditableData.paymentMethod,
                     })}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 py-1.5 last:pb-0">
-                  <span className="text-[12.5px] font-medium text-[#526075]">
+                  <span className="text-[12.5px] font-medium text-text-muted">
                     {t('reports.salesHistory.totalLabel')}
                   </span>
-                  <span className="text-[15px] font-bold text-[#17191C] tabular-nums">
+                  <span className="text-[15px] font-bold text-text-primary tabular-nums">
                     {formatCurrencyCompact(saleSummaryTotal)}
                   </span>
                 </div>
@@ -792,18 +792,18 @@ export function AIActionCard({
           ) : (
             <div className="space-y-2">
               {(pinActionData || editProductData) && (
-                <div className="flex items-center gap-2.5 rounded-[10px] border border-[#F0F2F5] bg-[#FAFBFD] px-2.5 py-2">
+                <div className="flex items-center gap-2.5 rounded-[10px] border border-border-subtle bg-surface-subtle px-2.5 py-2">
                   <ProductImage
                     src={pinActionData ? pinActionData.imageUrl : editProductData?.imageUrl}
                     alt={pinActionData ? pinActionData.productName : editProductData?.originalName || ''}
-                    className="h-10 w-10 shrink-0 rounded-[9px] border border-[#E7E9ED]"
+                    className="h-10 w-10 shrink-0 rounded-[9px] border border-border"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-[#17191C]">
+                    <p className="truncate text-[13px] font-semibold text-text-primary">
                       {pinActionData ? pinActionData.productName : editProductData?.originalName}
                     </p>
                     {pinActionData && (
-                      <p className="mt-0.5 text-[12px] text-[#667085] tabular-nums">
+                      <p className="mt-0.5 text-[12px] text-text-secondary tabular-nums">
                         {formatCurrencyCompact(pinActionData.price)} · {pinActionData.currentStock}{' '}
                         {pinActionData.unit || t('common.units')}
                       </p>
@@ -812,25 +812,25 @@ export function AIActionCard({
                 </div>
               )}
 
-              <div className="divide-y divide-[#F2F4F7]">
+              <div className="divide-y divide-border-subtle">
                 {card.summaryRows.map((row, idx) => (
                   <div
                     key={`${row.label}-${idx}`}
                     className="flex items-center justify-between gap-3 py-1.5 first:pt-0 last:pb-0"
                   >
-                    <span className="text-[12.5px] text-[#667085]">{row.label}</span>
+                    <span className="text-[12.5px] text-text-secondary">{row.label}</span>
                     {row.beforeValue && row.afterValue ? (
                       <span className="inline-flex flex-wrap items-center justify-end gap-1.5 text-right text-[12.5px] tabular-nums">
-                        <span className="text-[#98A2B3] line-through">{row.beforeValue}</span>
-                        <ArrowRight className="h-3 w-3 shrink-0 text-[#667085]" aria-hidden="true" />
-                        <span className="font-semibold text-[#15803D]">{row.afterValue}</span>
+                        <span className="text-text-icon line-through">{row.beforeValue}</span>
+                        <ArrowRight className="h-3 w-3 shrink-0 text-text-secondary" aria-hidden="true" />
+                        <span className="font-semibold text-success-text">{row.afterValue}</span>
                       </span>
                     ) : (
                       <span
                         className={`text-right tabular-nums ${
                           row.emphasize
-                            ? 'text-[13.5px] font-semibold text-[#17191C]'
-                            : 'text-[12.5px] font-medium text-[#17191C]'
+                            ? 'text-[13.5px] font-semibold text-text-primary'
+                            : 'text-[12.5px] font-medium text-text-primary'
                         }`}
                       >
                         {row.value}
@@ -843,7 +843,7 @@ export function AIActionCard({
           )}
 
           {isConfirmed && (
-            <div className="mt-2.5 flex items-center gap-2 rounded-[9px] border border-[#15803D]/20 bg-[#ECFDF3] px-2.5 py-2 text-[12px] font-medium text-[#15803D]">
+            <div className="mt-2.5 flex items-center gap-2 rounded-[9px] border border-success/20 bg-success-soft px-2.5 py-2 text-[12px] font-medium text-success-text">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 {card.kind === 'sale'
@@ -854,7 +854,7 @@ export function AIActionCard({
           )}
 
           {card.warnings && card.warnings.length > 0 && isPending && (
-            <div className="mt-2.5 flex items-start gap-2 rounded-[9px] border border-[#F59E0B]/30 bg-[#FFFBEB] px-2.5 py-2 text-[12px] text-[#B45309]">
+            <div className="mt-2.5 flex items-start gap-2 rounded-[9px] border border-warning/30 bg-warning-soft px-2.5 py-2 text-[12px] text-warning-text">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <div className="space-y-0.5">
                 {card.warnings.map((w, i) => (
@@ -867,14 +867,14 @@ export function AIActionCard({
           {isPending && pinActionData ? (
             <form
               onSubmit={(e) => void handleOwnerPinSubmit(e)}
-              className="mt-3 space-y-2.5 border-t border-[#F0F2F5] pt-2.5"
+              className="mt-3 space-y-2.5 border-t border-border-subtle pt-2.5"
             >
               <div>
                 <label
                   htmlFor={`ai-owner-pin-${card.actionId}`}
-                  className="mb-1 flex items-center gap-1.5 text-[11.5px] font-medium text-[#526075]"
+                  className="mb-1 flex items-center gap-1.5 text-[11.5px] font-medium text-text-muted"
                 >
-                  <Lock className="h-3.5 w-3.5 text-[#526075]" aria-hidden="true" />
+                  <Lock className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
                   <span>{t('ai.actionCard.ownerPinLabel')}</span>
                 </label>
                 <input
@@ -889,10 +889,10 @@ export function AIActionCard({
                     if (pinError) setPinError(null);
                   }}
                   placeholder={t('ai.actionCard.ownerPinPlaceholder')}
-                  className="w-full rounded-[9px] border border-[#D0D5DD] bg-white px-3 py-2 text-[14px] font-semibold tracking-[0.22em] text-[#17191C] placeholder:tracking-normal placeholder:font-normal focus:border-[#2F80ED] focus:outline-none"
+                  className="w-full rounded-[9px] border border-border-strong bg-surface px-3 py-2 text-[14px] font-semibold tracking-[0.22em] text-text-primary placeholder:tracking-normal placeholder:font-normal focus:border-primary focus:outline-none"
                 />
                 {pinError && (
-                  <p role="alert" className="mt-1 text-[11.5px] font-medium text-[#B42328]">
+                  <p role="alert" className="mt-1 text-[11.5px] font-medium text-danger-text">
                     {pinError}
                   </p>
                 )}
@@ -904,8 +904,8 @@ export function AIActionCard({
                   disabled={isBusy || ownerPin.length < 4}
                   className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[12.5px] font-semibold text-white transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 ${
                     pinActionData.kind === 'archive_product'
-                      ? 'bg-[#E5484D] hover:bg-[#C9363B]'
-                      : 'bg-[#2F80ED] hover:bg-[#1D64D8]'
+                      ? 'bg-danger hover:bg-danger-hover'
+                      : 'bg-primary hover:bg-primary-hover'
                   }`}
                 >
                   {isBusy ? (
@@ -926,7 +926,7 @@ export function AIActionCard({
                   type="button"
                   disabled={isBusy}
                   onClick={() => void runGuarded(() => onCancel(card.actionId))}
-                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-3 text-[12.5px] font-medium text-[#667085] hover:border-[#D0D5DD] hover:text-[#17191C] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface px-3 text-[12.5px] font-medium text-text-secondary hover:border-border-strong hover:text-text-primary disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('ai.actionCard.cancelBtn')}</span>
@@ -935,12 +935,12 @@ export function AIActionCard({
             </form>
           ) : (
             isPending && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#F0F2F5] pt-2.5">
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-2.5">
                 <button
                   type="button"
                   disabled={isBusy}
                   onClick={() => void runGuarded(() => onConfirm(card.actionId))}
-                  className="inline-flex min-h-[40px] sm:min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[#2F80ED] px-3 text-[12.5px] font-semibold text-white hover:bg-[#1D64D8] active:scale-[0.99] disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[40px] sm:min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-primary px-3 text-[12.5px] font-semibold text-white hover:bg-primary-hover active:scale-[0.99] disabled:opacity-60 transition-all cursor-pointer whitespace-nowrap"
                 >
                   {isBusy ? (
                     <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
@@ -958,9 +958,9 @@ export function AIActionCard({
                   type="button"
                   disabled={isBusy}
                   onClick={() => setIsEditing(true)}
-                  className="inline-flex min-h-[40px] sm:min-h-[36px] items-center justify-center gap-1.5 rounded-[10px] border border-[#D0D5DD] bg-white px-3 text-[12.5px] font-medium text-[#17191C] hover:bg-[#F7F8FA] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[40px] sm:min-h-[36px] items-center justify-center gap-1.5 rounded-[10px] border border-border-strong bg-surface px-3 text-[12.5px] font-medium text-text-primary hover:bg-surface-muted disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Pencil className="h-3.5 w-3.5 shrink-0 text-[#526075]" aria-hidden="true" />
+                  <Pencil className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden="true" />
                   <span>{t('ai.actionCard.editBtn')}</span>
                 </button>
 
@@ -969,7 +969,7 @@ export function AIActionCard({
                   disabled={isBusy}
                   onClick={() => void runGuarded(() => onCancel(card.actionId))}
                   aria-label={t('ai.actionCard.cancelBtn')}
-                  className="inline-flex min-h-[40px] sm:min-h-[36px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 text-[12.5px] font-medium text-[#667085] hover:border-[#E5484D]/40 hover:text-[#E5484D] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[40px] sm:min-h-[36px] items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface px-2.5 text-[12.5px] font-medium text-text-secondary hover:border-danger/40 hover:text-danger disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('ai.actionCard.cancelBtn')}</span>

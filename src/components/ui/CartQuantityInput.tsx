@@ -61,8 +61,8 @@ export function CartQuantityInput({
       }}
       className={
         className ??
-        `w-[52px] bg-transparent px-1 text-center text-[14px] font-semibold tabular-nums text-[#17191C] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/20 rounded-[6px] ${
-          invalid ? 'text-[#C63237]' : ''
+        `w-[52px] bg-transparent px-1 text-center text-[14px] font-semibold tabular-nums text-text-primary focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-[6px] ${
+          invalid ? 'text-danger-text' : ''
         }`
       }
     />

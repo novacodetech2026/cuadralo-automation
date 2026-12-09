@@ -201,22 +201,22 @@ export function FirstStepsGuide() {
     <div className="mx-auto w-full max-w-[1280px] px-4 pt-3 sm:px-5 sm:pt-5 md:px-8">
       <section
         aria-label={t('dashboard.firstSteps.title')}
-        className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6"
+        className="rounded-[16px] border border-border bg-surface p-4 sm:p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
-              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#17191C]">
+              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-text-primary">
                 {t('dashboard.firstSteps.title')}
               </h2>
-              <span className="rounded-[7px] bg-[#EAF3FF] px-2 py-0.5 text-[12px] font-semibold text-[#1D64D8] tabular-nums">
+              <span className="rounded-[7px] bg-primary-soft px-2 py-0.5 text-[12px] font-semibold text-primary-text tabular-nums">
                 {t('dashboard.firstSteps.progress', {
                   done: completedCount,
                   total: items.length,
                 })}
               </span>
             </div>
-            <p className="text-[13px] text-[#667085]">
+            <p className="text-[13px] text-text-secondary">
               {t('dashboard.firstSteps.subtitle')}
             </p>
           </div>
@@ -225,16 +225,16 @@ export function FirstStepsGuide() {
             type="button"
             onClick={() => void dismissFirstSteps()}
             aria-label={t('dashboard.firstSteps.dismiss')}
-            className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-[8px] border border-[#E7E9ED] bg-[#F7F8FA] px-2.5 py-1.5 text-[12px] font-medium text-[#667085] hover:bg-[#ECEEF2] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-[8px] border border-border bg-surface-muted px-2.5 py-1.5 text-[12px] font-medium text-text-secondary hover:bg-surface-control hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('dashboard.firstSteps.dismiss')}</span>
           </button>
         </div>
 
-        <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[#F0F2F5]">
+        <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
           <div
-            className="h-full rounded-full bg-[#2F80ED] transition-all duration-300"
+            className="h-full rounded-full bg-primary transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -251,18 +251,18 @@ export function FirstStepsGuide() {
                 key={item.id}
                 type="button"
                 onClick={item.action}
-                className={`group flex items-center justify-between gap-2.5 rounded-[12px] border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+                className={`group flex items-center justify-between gap-2.5 rounded-[12px] border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer ${
                   item.done
-                    ? 'border-[#16A36A]/25 bg-[#16A36A]/[0.05] text-[#17191C]'
-                    : 'border-[#E7E9ED] bg-[#F7F8FA]/70 text-[#17191C] hover:border-[#2F80ED]/40 hover:bg-[#EAF3FF]/40'
+                    ? 'border-success/25 bg-success/[0.05] text-text-primary'
+                    : 'border-border bg-surface-muted/70 text-text-primary hover:border-primary/40 hover:bg-primary-soft/40'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <div
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
                       item.done
-                        ? 'bg-[#16A36A] text-white'
-                        : 'border border-[#D5D9E0] bg-white text-[#667085] group-hover:border-[#2F80ED] group-hover:text-[#2F80ED]'
+                        ? 'bg-success text-white'
+                        : 'border border-border bg-surface text-text-secondary group-hover:border-primary group-hover:text-primary-text'
                     }`}
                   >
                     {item.done ? (
@@ -273,7 +273,7 @@ export function FirstStepsGuide() {
                   </div>
                   <span
                     className={`truncate text-[13px] font-medium ${
-                      item.done ? 'text-[#117A50]' : 'text-[#17191C]'
+                      item.done ? 'text-success-text' : 'text-text-primary'
                     }`}
                   >
                     {item.label}
@@ -282,7 +282,7 @@ export function FirstStepsGuide() {
 
                 {!item.done && (
                   <ChevronRight
-                    className="h-3.5 w-3.5 shrink-0 text-[#98A2B3] group-hover:text-[#2F80ED]"
+                    className="h-3.5 w-3.5 shrink-0 text-text-icon group-hover:text-primary-text"
                     aria-hidden="true"
                   />
                 )}
@@ -304,12 +304,12 @@ export function FirstStepsGuide() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[440px] rounded-[18px] border border-[#E7E9ED] bg-white p-4 sm:p-6 shadow-xl space-y-4"
+            className="w-full max-w-[440px] rounded-[18px] border border-border bg-surface p-4 sm:p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between gap-3">
               <h3
                 id="business-profile-modal-title"
-                className="text-[18px] font-semibold text-[#17191C]"
+                className="text-[18px] font-semibold text-text-primary"
               >
                 {t('account.sections.business')}
               </h3>
@@ -317,7 +317,7 @@ export function FirstStepsGuide() {
                 type="button"
                 onClick={() => setIsBusinessModalOpen(false)}
                 aria-label={t('common.close')}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -331,7 +331,7 @@ export function FirstStepsGuide() {
               <div>
                 <label
                   htmlFor="guide-business-name"
-                  className="block text-[13px] font-medium text-[#17191C]"
+                  className="block text-[13px] font-medium text-text-primary"
                 >
                   {t('account.businessSection.commercialNameLabel')}
                 </label>
@@ -340,14 +340,14 @@ export function FirstStepsGuide() {
                   type="text"
                   value={editBusinessName}
                   onChange={(e) => setEditBusinessName(e.target.value)}
-                  className="mt-1.5 w-full min-h-[44px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[14px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                  className="mt-1.5 w-full min-h-[44px] rounded-[11px] border border-border bg-surface px-3.5 text-[14px] text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="guide-business-type"
-                  className="block text-[13px] font-medium text-[#17191C]"
+                  className="block text-[13px] font-medium text-text-primary"
                 >
                   {t('account.businessSection.businessTypeLabel')}
                 </label>
@@ -355,7 +355,7 @@ export function FirstStepsGuide() {
                   id="guide-business-type"
                   value={editBusinessType}
                   onChange={(e) => setEditBusinessType(e.target.value)}
-                  className="mt-1.5 w-full min-h-[44px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[14px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                  className="mt-1.5 w-full min-h-[44px] rounded-[11px] border border-border bg-surface px-3.5 text-[14px] text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                 >
                   {BUSINESS_TYPE_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -368,7 +368,7 @@ export function FirstStepsGuide() {
               <div>
                 <label
                   htmlFor="guide-business-country"
-                  className="block text-[13px] font-medium text-[#17191C]"
+                  className="block text-[13px] font-medium text-text-primary"
                 >
                   {t('account.businessSection.countryLabel')}
                 </label>
@@ -376,7 +376,7 @@ export function FirstStepsGuide() {
                   id="guide-business-country"
                   value={editCountry}
                   onChange={(e) => setEditCountry(e.target.value)}
-                  className="mt-1.5 w-full min-h-[44px] rounded-[11px] border border-[#E7E9ED] bg-white px-3.5 text-[14px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                  className="mt-1.5 w-full min-h-[44px] rounded-[11px] border border-border bg-surface px-3.5 text-[14px] text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                 >
                   {countryOpts.map((opt) => (
                     <option key={opt.code} value={opt.value}>
@@ -389,7 +389,7 @@ export function FirstStepsGuide() {
               {modalError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-[10px] border border-[#E5484D]/25 bg-[#E5484D]/10 px-3 py-2.5 text-[13px] text-[#B42328]"
+                  className="flex items-start gap-2 rounded-[10px] border border-danger/25 bg-danger/10 px-3 py-2.5 text-[13px] text-danger-text"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{modalError}</span>
@@ -400,14 +400,14 @@ export function FirstStepsGuide() {
                 <button
                   type="button"
                   onClick={() => setIsBusinessModalOpen(false)}
-                  className="min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-4 text-[13px] font-medium text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer whitespace-nowrap"
+                  className="min-h-[42px] rounded-[10px] border border-border bg-surface px-4 text-[13px] font-medium text-text-primary hover:bg-surface-muted cursor-pointer whitespace-nowrap"
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingProfile}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] bg-[#2F80ED] px-4 text-[13px] font-semibold text-white hover:bg-[#1D64D8] cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-[13px] font-semibold text-white hover:bg-primary-hover cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
                 >
                   {isSavingProfile && (
                     <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />

@@ -30,7 +30,9 @@ import {
   X,
 } from 'lucide-react';
 import { HelpChat } from '../components/account/HelpChat';
+import { ThemeSelector } from '../components/account/ThemeSelector';
 import { SubscriptionSection } from '../components/subscription/SubscriptionSection';
+import { useTheme } from '../theme/ThemeProvider';
 import {
   currencies,
   deviceTimezone,
@@ -112,6 +114,7 @@ export function ProfileScreen() {
     setOwnerSecurityPin,
     signOut,
   } = useCuadralo();
+  const { theme, themes, setTheme } = useTheme();
 
   const owner = businessMembership?.role === 'owner';
   const manager =
@@ -398,13 +401,13 @@ export function ProfileScreen() {
 
   const requiredKeyword = t('account.dangerSection.modalKeyword');
   const cardCls =
-    'rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 md:space-y-5';
+    'rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-4 md:space-y-5';
   const inputCls =
-    'mt-1.5 w-full min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 py-2 text-[14px] text-[#17191C] placeholder:text-[#7B8494] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15 disabled:bg-[#F7F8FA] disabled:text-[#667085] read-only:bg-[#F7F8FA]';
+    'mt-1.5 w-full min-h-[42px] rounded-[10px] border border-border bg-surface px-3.5 py-2 text-[14px] text-text-primary placeholder:text-text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:bg-surface-muted disabled:text-text-secondary read-only:bg-surface-muted';
   const primaryBtnCls =
-    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-primary px-4 py-2 text-[13px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed';
   const secondaryBtnCls =
-    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2 text-[13px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] border border-border bg-surface px-4 py-2 text-[13px] font-semibold text-text-primary hover:bg-surface-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed';
 
   function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
@@ -591,6 +594,7 @@ export function ProfileScreen() {
           displayPreferences: {
             compactMode: prefCompact,
             showCurrencyCode: prefCurrencyCode,
+            theme,
           },
         });
         if (currentBusiness?.id) {
@@ -616,23 +620,23 @@ export function ProfileScreen() {
     >
       {/* Breadcrumb + Header */}
       <header className={`${showingMobileMenu ? 'block' : 'hidden'} space-y-1.5 md:block`}>
-        <div className="hidden items-center gap-1.5 text-[13px] font-medium text-[#667085] md:flex">
-          <Settings className="h-3.5 w-3.5 text-[#2F80ED]" aria-hidden="true" />
-          <span className="text-[#2F80ED]">{t('account.breadcrumbSettings')}</span>
+        <div className="hidden items-center gap-1.5 text-[13px] font-medium text-text-secondary md:flex">
+          <Settings className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+          <span className="text-primary-text">{t('account.breadcrumbSettings')}</span>
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="text-[#17191C]">{t('account.breadcrumbAccount')}</span>
+          <span className="text-text-primary">{t('account.breadcrumbAccount')}</span>
         </div>
-        <h1 className="text-[21px] md:text-[28px] font-semibold leading-tight tracking-[-0.025em] text-[#17191C]">
+        <h1 className="text-[21px] md:text-[28px] font-semibold leading-tight tracking-[-0.025em] text-text-primary">
           {t('account.breadcrumbAccount')}
         </h1>
-        <p className="hidden text-[14px] text-[#667085] md:block">{t('account.headerSubtitle')}</p>
+        <p className="hidden text-[14px] text-text-secondary md:block">{t('account.headerSubtitle')}</p>
       </header>
 
       {/* Top Identity Strip */}
       <section
         className={`${
           showingMobileMenu ? 'block' : 'hidden'
-        } rounded-[16px] border border-[#E7E9ED] bg-white p-3.5 sm:p-5 md:block md:p-6`}
+        } rounded-[16px] border border-border bg-surface p-3.5 sm:p-5 md:block md:p-6`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 md:gap-5">
           <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
@@ -641,10 +645,10 @@ export function ProfileScreen() {
                 <img
                   src={profile.avatarUrl}
                   alt={profile.fullName || authUser?.email || ''}
-                  className="h-12 w-12 rounded-full border border-[#E7E9ED] object-cover md:h-16 md:w-16"
+                  className="h-12 w-12 rounded-full border border-border object-cover md:h-16 md:w-16"
                 />
               ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2F80ED] text-[16px] font-semibold text-white md:h-16 md:w-16 md:text-[20px]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-[16px] font-semibold text-white md:h-16 md:w-16 md:text-[20px]">
                   {(profile.fullName || authUser?.email || 'U')
                     .trim()
                     .slice(0, 2)
@@ -654,7 +658,7 @@ export function ProfileScreen() {
 
               <label
                 aria-label={t('account.profileSection.uploadPhoto')}
-                className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 md:-bottom-1 md:-right-1 md:h-7 md:w-7 cursor-pointer items-center justify-center rounded-full border border-[#E7E9ED] bg-white text-[#17191C] shadow-xs hover:bg-[#F7F8FA]"
+                className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 md:-bottom-1 md:-right-1 md:h-7 md:w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-text-primary shadow-xs hover:bg-surface-muted"
               >
                 <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                 <input
@@ -676,16 +680,16 @@ export function ProfileScreen() {
             </div>
 
             <div className="min-w-0">
-              <h2 className="text-[16px] font-semibold leading-snug text-[#17191C] [overflow-wrap:anywhere] md:text-[18px]">
+              <h2 className="text-[16px] font-semibold leading-snug text-text-primary [overflow-wrap:anywhere] md:text-[18px]">
                 {profile.fullName || authUser?.email}
               </h2>
-              <p className="text-[13px] text-[#667085] [overflow-wrap:anywhere]">{authUser?.email}</p>
-              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-[#526075] md:mt-1.5 md:gap-x-3 md:text-[12px]">
-                <span className="min-w-0 break-words font-semibold text-[#17191C] md:font-medium">
+              <p className="text-[13px] text-text-secondary [overflow-wrap:anywhere]">{authUser?.email}</p>
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-text-muted md:mt-1.5 md:gap-x-3 md:text-[12px]">
+                <span className="min-w-0 break-words font-semibold text-text-primary md:font-medium">
                   {currentBusiness?.name || t('account.noBusinessAssigned')}
                 </span>
                 <span className="hidden md:inline" aria-hidden="true">·</span>
-                <span className="font-semibold text-[#2F80ED]">{roleLabel}</span>
+                <span className="font-semibold text-primary-text">{roleLabel}</span>
               </div>
             </div>
           </div>
@@ -694,8 +698,8 @@ export function ProfileScreen() {
             <span
               className={`inline-flex items-center gap-1.5 ${
                 authUser?.emailConfirmed !== false
-                  ? 'text-[#16A36A]'
-                  : 'text-[#B45309]'
+                  ? 'text-success'
+                  : 'text-warning-text'
               }`}
             >
               {authUser?.emailConfirmed !== false ? (
@@ -707,8 +711,8 @@ export function ProfileScreen() {
                 ? t('account.statusVerified')
                 : t('account.statusUnverified')}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-[#526075]">
-              <Shield className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-text-muted">
+              <Shield className="h-4 w-4 text-primary-text" aria-hidden="true" />
               {t('account.statusActiveMember')}
             </span>
           </div>
@@ -720,10 +724,10 @@ export function ProfileScreen() {
         <nav aria-label={t('account.breadcrumbAccount')} className="space-y-3 md:hidden">
           {navigationGroups.map((group) => (
             <div key={group.category}>
-              <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
+              <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
                 {group.category}
               </p>
-              <ul className="divide-y divide-[#F0F2F5] overflow-hidden rounded-[14px] border border-[#E7E9ED] bg-white">
+              <ul className="divide-y divide-border-subtle overflow-hidden rounded-[14px] border border-border bg-surface">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const danger = item.id === 'danger';
@@ -737,23 +741,23 @@ export function ProfileScreen() {
                           setMobileView('section');
                           window.scrollTo({ top: 0 });
                         }}
-                        className="flex min-h-[50px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F7F8FA] active:bg-[#F2F4F7] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40"
+                        className="flex min-h-[50px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-muted active:bg-surface-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
                       >
                         <span
                           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] ${
-                            danger ? 'bg-[#FEF2F2] text-[#E5484D]' : 'bg-[#EAF3FF] text-[#2F80ED]'
+                            danger ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary-text'
                           }`}
                         >
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <span
                           className={`min-w-0 flex-1 break-words text-[14.5px] font-medium ${
-                            danger ? 'text-[#B42328]' : 'text-[#17191C]'
+                            danger ? 'text-danger-text' : 'text-text-primary'
                           }`}
                         >
                           {item.label}
                         </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-[#98A2B3]" aria-hidden="true" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-text-icon" aria-hidden="true" />
                       </button>
                     </li>
                   );
@@ -763,15 +767,15 @@ export function ProfileScreen() {
                     <button
                       type="button"
                       onClick={() => navigateTo('oportunidades')}
-                      className="flex min-h-[50px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F7F8FA] active:bg-[#F2F4F7] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40"
+                      className="flex min-h-[50px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-muted active:bg-surface-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#EAF3FF] text-[#2F80ED]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-primary-soft text-primary-text">
                         <TrendingUp className="h-4 w-4" aria-hidden="true" />
                       </span>
-                      <span className="min-w-0 flex-1 break-words text-[14.5px] font-medium text-[#17191C]">
+                      <span className="min-w-0 flex-1 break-words text-[14.5px] font-medium text-text-primary">
                         {t('growthInsights.navLabel')}
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[#98A2B3]" aria-hidden="true" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-text-icon" aria-hidden="true" />
                     </button>
                   </li>
                 )}
@@ -790,10 +794,10 @@ export function ProfileScreen() {
         } md:items-start`}
       >
         {/* Desktop Sidebar */}
-        <aside className="hidden md:block rounded-[16px] border border-[#E7E9ED] bg-white p-3 space-y-5">
+        <aside className="hidden md:block rounded-[16px] border border-border bg-surface p-3 space-y-5">
           {navigationGroups.map((group) => (
             <div key={group.category} className="space-y-1">
-              <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-secondary">
                 {group.category}
               </p>
               <div className="space-y-0.5">
@@ -808,8 +812,8 @@ export function ProfileScreen() {
                         setActiveSection(item.id);
                         setStatusBanner(null);
                       }}
-                      className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
-                        active ? 'bg-[#EAF3FF] text-[#1D64D8] font-semibold' : 'text-[#526075] hover:bg-[#F7F8FA] hover:text-[#17191C]'
+                      className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                        active ? 'bg-primary-soft text-primary-text font-semibold' : 'text-text-muted hover:bg-surface-muted hover:text-text-primary'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -835,7 +839,7 @@ export function ProfileScreen() {
               setStatusBanner(null);
               window.scrollTo({ top: 0 });
             }}
-            className="-ml-1.5 inline-flex min-h-[44px] items-center gap-1 rounded-[10px] px-1.5 text-[14px] font-semibold text-[#2F80ED] hover:bg-[#EAF3FF] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 md:hidden"
+            className="-ml-1.5 inline-flex min-h-[44px] items-center gap-1 rounded-[10px] px-1.5 text-[14px] font-semibold text-primary-text hover:bg-primary-soft cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 md:hidden"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             {t('account.breadcrumbAccount')}
@@ -845,8 +849,8 @@ export function ProfileScreen() {
               role={statusBanner.tone === 'error' ? 'alert' : 'status'}
               className={`flex items-start justify-between gap-3 rounded-[12px] border px-4 py-3 text-[13px] ${
                 statusBanner.tone === 'error'
-                  ? 'border-[#E5484D]/25 bg-[#FEF2F2] text-[#B42328]'
-                  : 'border-[#16A36A]/25 bg-[#ECFDF3] text-[#117A50]'
+                  ? 'border-danger/25 bg-danger-soft text-danger-text'
+                  : 'border-success/25 bg-success-soft text-success-text'
               }`}
             >
               <div className="flex items-start gap-2.5">
@@ -861,7 +865,7 @@ export function ProfileScreen() {
                 type="button"
                 onClick={() => setStatusBanner(null)}
                 aria-label={t('common.close')}
-                className="shrink-0 rounded-[6px] p-1 opacity-70 hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+                className="shrink-0 rounded-[6px] p-1 opacity-70 hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -872,23 +876,23 @@ export function ProfileScreen() {
           {activeSection === 'profile' && (
             <form onSubmit={handleSaveProfile} className={cardCls}>
               <div>
-                <h2 className="text-[17px] font-semibold text-[#17191C]">
+                <h2 className="text-[17px] font-semibold text-text-primary">
                   {t('account.profileSection.title')}
                 </h2>
-                <p className="mt-0.5 text-[13px] text-[#667085]">
+                <p className="mt-0.5 text-[13px] text-text-secondary">
                   {t('account.profileSection.subtitle')}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 border-t border-[#F0F2F5] pt-4">
+              <div className="flex flex-wrap items-center gap-4 border-t border-border-subtle pt-4">
                 {profile.avatarUrl ? (
                   <img
                     src={profile.avatarUrl}
                     alt={profile.fullName || ''}
-                    className="h-14 w-14 rounded-full border border-[#E7E9ED] object-cover"
+                    className="h-14 w-14 rounded-full border border-border object-cover"
                   />
                 ) : (
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF3FF] text-[16px] font-semibold text-[#2F80ED]">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-[16px] font-semibold text-primary-text">
                     {(profile.fullName || authUser?.email || 'U')
                       .trim()
                       .slice(0, 2)
@@ -897,7 +901,7 @@ export function ProfileScreen() {
                 )}
 
                 <div className="space-y-1.5">
-                  <p className="text-[13px] font-medium text-[#17191C]">
+                  <p className="text-[13px] font-medium text-text-primary">
                     {t('account.profileSection.photoLabel')}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
@@ -935,14 +939,14 @@ export function ProfileScreen() {
                       </button>
                     )}
                   </div>
-                  <p className="text-[12px] text-[#667085]">
+                  <p className="text-[12px] text-text-secondary">
                     {t('account.profileSection.photoHint')}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 border-t border-[#F0F2F5] pt-4 md:grid-cols-2">
-                <label className="block text-[13px] font-medium text-[#17191C] md:col-span-2">
+              <div className="grid grid-cols-1 gap-4 border-t border-border-subtle pt-4 md:grid-cols-2">
+                <label className="block text-[13px] font-medium text-text-primary md:col-span-2">
                   {t('account.profileSection.fullNameLabel')}
                   <input
                     type="text"
@@ -955,14 +959,14 @@ export function ProfileScreen() {
                 </label>
 
                 <div className="md:col-span-2 space-y-2">
-                  <label className="block text-[13px] font-medium text-[#17191C]">
+                  <label className="block text-[13px] font-medium text-text-primary">
                     {t('account.profileSection.emailLabel')}
                     <div className="mt-1.5 flex flex-wrap gap-2.5">
                       <input
                         type="email"
                         value={emailInput}
                         onChange={(e) => setEmailInput(e.target.value)}
-                        className="min-w-0 flex-1 min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 py-2 text-[14px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+                        className="min-w-0 flex-1 min-h-[42px] rounded-[10px] border border-border bg-surface px-3.5 py-2 text-[14px] text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                       />
                       <button
                         type="button"
@@ -980,13 +984,13 @@ export function ProfileScreen() {
                       </button>
                     </div>
                   </label>
-                  <p className="text-[12px] text-[#667085]">
+                  <p className="text-[12px] text-text-secondary">
                     {t('account.profileSection.emailHint')}
                   </p>
                 </div>
               </div>
 
-              <div className="flex justify-end border-t border-[#F0F2F5] pt-4">
+              <div className="flex justify-end border-t border-border-subtle pt-4">
                 <button
                   type="submit"
                   disabled={Boolean(busyAction) || !fullNameInput.trim()}
@@ -1005,35 +1009,35 @@ export function ProfileScreen() {
           {activeSection === 'business' && (
             <form onSubmit={handleSaveBusiness} className={cardCls}>
               <div>
-                <h2 className="text-[17px] font-semibold text-[#17191C]">
+                <h2 className="text-[17px] font-semibold text-text-primary">
                   {t('account.businessSection.title')}
                 </h2>
-                <p className="mt-0.5 text-[13px] text-[#667085]">
+                <p className="mt-0.5 text-[13px] text-text-secondary">
                   {t('account.businessSection.subtitle')}
                 </p>
               </div>
 
               {!owner && (
-                <div className="rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] px-4 py-3 text-[13px] text-[#526075]">
+                <div className="rounded-[12px] border border-border bg-surface-subtle px-4 py-3 text-[13px] text-text-muted">
                   {t('account.businessSection.ownerOnlyNotice')}
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-4 border-t border-[#F0F2F5] pt-4">
+              <div className="flex flex-wrap items-center gap-4 border-t border-border-subtle pt-4">
                 {currentBusiness?.logoUrl ? (
                   <img
                     src={currentBusiness.logoUrl}
                     alt={currentBusiness.name}
-                    className="h-14 w-14 rounded-[12px] border border-[#E7E9ED] object-cover"
+                    className="h-14 w-14 rounded-[12px] border border-border object-cover"
                   />
                 ) : (
-                  <div className="flex h-14 w-14 items-center justify-center rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] text-[#667085]">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-[12px] border border-border bg-surface-muted text-text-secondary">
                     <Building2 className="h-6 w-6" aria-hidden="true" />
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <p className="text-[13px] font-medium text-[#17191C]">
+                  <p className="text-[13px] font-medium text-text-primary">
                     {t('account.businessSection.logoLabel')}
                   </p>
                   {owner && (
@@ -1077,7 +1081,7 @@ export function ProfileScreen() {
                       )}
                     </div>
                   )}
-                  <p className="text-[12px] text-[#667085]">
+                  <p className="text-[12px] text-text-secondary">
                     {t('account.businessSection.logoHint')}
                   </p>
                 </div>
@@ -1085,9 +1089,9 @@ export function ProfileScreen() {
 
               <fieldset
                 disabled={!owner || Boolean(busyAction)}
-                className="grid grid-cols-1 gap-4 border-t border-[#F0F2F5] pt-4 md:grid-cols-2"
+                className="grid grid-cols-1 gap-4 border-t border-border-subtle pt-4 md:grid-cols-2"
               >
-                <label className="block text-[13px] font-medium text-[#17191C]">
+                <label className="block text-[13px] font-medium text-text-primary">
                   {t('account.businessSection.commercialNameLabel')}
                   <input
                     type="text"
@@ -1099,7 +1103,7 @@ export function ProfileScreen() {
                   />
                 </label>
 
-                <label className="block text-[13px] font-medium text-[#17191C]">
+                <label className="block text-[13px] font-medium text-text-primary">
                   {t('account.businessSection.businessTypeLabel')}
                   <select
                     value={bizType}
@@ -1114,28 +1118,28 @@ export function ProfileScreen() {
                   </select>
                 </label>
 
-                <section className="md:col-span-2 rounded-[14px] border border-[#E7E9ED] bg-[#FAFBFD]/50 p-4 space-y-4">
+                <section className="md:col-span-2 rounded-[14px] border border-border bg-surface-subtle/50 p-4 space-y-4">
                   <div>
-                    <h3 className="text-[14px] font-semibold text-[#17191C]">
+                    <h3 className="text-[14px] font-semibold text-text-primary">
                       {t('financial.title')}
                     </h3>
-                    <p className="mt-0.5 text-[13px] text-[#667085]">
+                    <p className="mt-0.5 text-[13px] text-text-secondary">
                       {t('financial.manual')}
                     </p>
                   </div>
-                  <label className="flex items-center justify-between gap-3 text-[13.5px] font-medium text-[#17191C] cursor-pointer">
+                  <label className="flex items-center justify-between gap-3 text-[13.5px] font-medium text-text-primary cursor-pointer">
                     <span>{t('financial.enable')}</span>
                     <input
                       type="checkbox"
                       role="switch"
                       checked={taxEnabled}
                       onChange={(e) => setTaxEnabled(e.target.checked)}
-                      className="h-5 w-5 cursor-pointer accent-[#2F80ED]"
+                      className="h-5 w-5 cursor-pointer accent-primary"
                     />
                   </label>
                   {taxEnabled && (
                     <div className="grid gap-3 md:grid-cols-2">
-                      <label className="block text-[13px] font-medium text-[#17191C]">
+                      <label className="block text-[13px] font-medium text-text-primary">
                         {t('financial.name')}
                         <input
                           className={inputCls}
@@ -1145,7 +1149,7 @@ export function ProfileScreen() {
                           required
                         />
                       </label>
-                      <label className="block text-[13px] font-medium text-[#17191C]">
+                      <label className="block text-[13px] font-medium text-text-primary">
                         {t('financial.rate')}
                         <input
                           className={inputCls}
@@ -1158,31 +1162,31 @@ export function ProfileScreen() {
                           required
                         />
                       </label>
-                      <label className="md:col-span-2 flex items-center gap-2.5 text-[13px] font-medium text-[#17191C] cursor-pointer">
+                      <label className="md:col-span-2 flex items-center gap-2.5 text-[13px] font-medium text-text-primary cursor-pointer">
                         <input
                           type="checkbox"
                           checked={taxInclusive}
                           onChange={(e) => setTaxInclusive(e.target.checked)}
-                          className="h-4 w-4 cursor-pointer accent-[#2F80ED]"
+                          className="h-4 w-4 cursor-pointer accent-primary"
                         />
                         <span>{t('financial.inclusive')}</span>
                       </label>
                     </div>
                   )}
-                  <label className="flex items-center justify-between gap-3 border-t border-[#F0F2F5] pt-4 text-[13.5px] font-medium text-[#17191C] cursor-pointer">
+                  <label className="flex items-center justify-between gap-3 border-t border-border-subtle pt-4 text-[13.5px] font-medium text-text-primary cursor-pointer">
                     <span>{t('financial.allow')}</span>
                     <input
                       type="checkbox"
                       role="switch"
                       checked={discountsEnabled}
                       onChange={(e) => setDiscountsEnabled(e.target.checked)}
-                      className="h-5 w-5 cursor-pointer accent-[#2F80ED]"
+                      className="h-5 w-5 cursor-pointer accent-primary"
                     />
                   </label>
                 </section>
                 {/* Country with live search */}
                 <div className="space-y-2">
-                  <label className="block text-[13px] font-medium text-[#17191C]">
+                  <label className="block text-[13px] font-medium text-text-primary">
                     {t('account.businessSection.countryLabel')}
                     <input
                       type="search"
@@ -1213,7 +1217,7 @@ export function ProfileScreen() {
 
                 {/* Primary currency */}
                 <div className="space-y-1.5">
-                  <label className="block text-[13px] font-medium text-[#17191C]">
+                  <label className="block text-[13px] font-medium text-text-primary">
                     {t('account.businessSection.currencyLabel')}
                     <select
                       value={bizCurrency}
@@ -1227,14 +1231,14 @@ export function ProfileScreen() {
                       ))}
                     </select>
                   </label>
-                  <p className="text-[12px] text-[#667085]">
+                  <p className="text-[12px] text-text-secondary">
                     {t('account.businessSection.currencyHint')}
                   </p>
                 </div>
 
                 {/* Timezone with live search */}
                 <div className="md:col-span-2 space-y-2">
-                  <label className="block text-[13px] font-medium text-[#17191C]">
+                  <label className="block text-[13px] font-medium text-text-primary">
                     {t('account.businessSection.timezoneLabel')}
                     <input
                       type="search"
@@ -1260,7 +1264,7 @@ export function ProfileScreen() {
 
                 {/* Default payment method (optional) */}
                 <div className="md:col-span-2 space-y-1.5">
-                  <label className="block text-[13px] font-medium text-[#17191C]">
+                  <label className="block text-[13px] font-medium text-text-primary">
                     {t('financial.defaultPaymentLabel')}
                     <select
                       aria-label={t('financial.defaultPaymentLabel')}
@@ -1278,14 +1282,14 @@ export function ProfileScreen() {
                       <option value="Tarjeta">{t('pos.methods.Tarjeta')}</option>
                     </select>
                   </label>
-                  <p className="text-[12px] text-[#667085]">
+                  <p className="text-[12px] text-text-secondary">
                     {t('financial.defaultPaymentHint')}
                   </p>
                 </div>
               </fieldset>
 
               {owner && (
-                <div className="flex flex-wrap justify-end gap-2.5 border-t border-[#F0F2F5] pt-4">
+                <div className="flex flex-wrap justify-end gap-2.5 border-t border-border-subtle pt-4">
                   <button
                     type="button"
                     disabled={Boolean(busyAction)}
@@ -1324,10 +1328,10 @@ export function ProfileScreen() {
               {manager ? (
                 <form onSubmit={handleInviteMember} className={cardCls}>
                   <div>
-                    <h2 className="text-[17px] font-semibold text-[#17191C]">
+                    <h2 className="text-[17px] font-semibold text-text-primary">
                       {t('account.teamSection.inviteTitle')}
                     </h2>
-                    <p className="mt-0.5 text-[13px] text-[#667085]">
+                    <p className="mt-0.5 text-[13px] text-text-secondary">
                       {t('account.teamSection.inviteSubtitle', {
                         business: currentBusiness?.name || '',
                       })}
@@ -1335,7 +1339,7 @@ export function ProfileScreen() {
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_180px_auto] md:items-end">
-                    <label className="block text-[13px] font-medium text-[#17191C]">
+                    <label className="block text-[13px] font-medium text-text-primary">
                       {t('account.teamSection.inviteEmailLabel')}
                       <input
                         type="email"
@@ -1346,7 +1350,7 @@ export function ProfileScreen() {
                       />
                     </label>
 
-                    <label className="block text-[13px] font-medium text-[#17191C]">
+                    <label className="block text-[13px] font-medium text-text-primary">
                       {t('account.teamSection.inviteRoleLabel')}
                       <select
                         value={owner ? inviteRole : 'employee'}
@@ -1376,14 +1380,14 @@ export function ProfileScreen() {
                   </div>
 
                   {!owner && (
-                    <p className="text-[12px] text-[#667085]">
+                    <p className="text-[12px] text-text-secondary">
                       {t('account.teamSection.adminOnlyEmployeeHint')}
                     </p>
                   )}
                 </form>
               ) : (
                 <section className={cardCls}>
-                  <p className="text-[14px] text-[#526075]">
+                  <p className="text-[14px] text-text-muted">
                     {t('account.teamSection.employeeRestrictedNotice', {
                       role: roleLabel,
                     })}
@@ -1395,7 +1399,7 @@ export function ProfileScreen() {
               {manager && (
                 <section className={cardCls}>
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-[15px] font-semibold text-[#17191C]">
+                    <h3 className="text-[15px] font-semibold text-text-primary">
                       {t('account.teamSection.pendingInvitesTitle')}
                     </h3>
                     <button
@@ -1412,11 +1416,11 @@ export function ProfileScreen() {
                   </div>
 
                   {businessInvitations.length === 0 ? (
-                    <p className="text-[13px] text-[#667085]">
+                    <p className="text-[13px] text-text-secondary">
                       {t('account.teamSection.pendingInvitesEmpty')}
                     </p>
                   ) : (
-                    <div className="divide-y divide-[#F0F2F5]">
+                    <div className="divide-y divide-border-subtle">
                       {businessInvitations.map((inv) => {
                         const expiration = new Date(inv.expiresAt);
                         const formattedExp = Number.isFinite(expiration.getTime())
@@ -1433,10 +1437,10 @@ export function ProfileScreen() {
                             className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                           >
                             <div className="min-w-0">
-                              <p className="truncate text-[14px] font-medium text-[#17191C]">
+                              <p className="truncate text-[14px] font-medium text-text-primary">
                                 {inv.email}
                               </p>
-                              <p className="mt-0.5 text-[12px] text-[#667085]">
+                              <p className="mt-0.5 text-[12px] text-text-secondary">
                                 {t(`roles.${inv.role}`)} ·{' '}
                                 {inv.status === 'expired'
                                   ? t('common.expired')
@@ -1468,7 +1472,7 @@ export function ProfileScreen() {
                                       cancelInvitation(inv.id)
                                     )
                                   }
-                                  className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap shrink-0 rounded-[10px] border border-[#E5484D]/30 bg-white px-3.5 text-[13px] font-semibold text-[#B42328] hover:bg-[#FEF2F2] cursor-pointer disabled:opacity-50"
+                                  className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap shrink-0 rounded-[10px] border border-danger/30 bg-surface px-3.5 text-[13px] font-semibold text-danger-text hover:bg-danger-soft cursor-pointer disabled:opacity-50"
                                 >
                                   {t('account.teamSection.cancelInviteBtn')}
                                 </button>
@@ -1484,21 +1488,21 @@ export function ProfileScreen() {
 
               {/* Team Directory */}
               <section className={cardCls}>
-                <h3 className="text-[15px] font-semibold text-[#17191C]">
+                <h3 className="text-[15px] font-semibold text-text-primary">
                   {t('account.teamSection.directoryTitle')}
                 </h3>
 
                 {isTeamLoading && teamMembers.length === 0 ? (
-                  <div className="flex items-center gap-2 py-4 text-[13px] text-[#667085]">
+                  <div className="flex items-center gap-2 py-4 text-[13px] text-text-secondary">
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     <span>{t('common.loading')}</span>
                   </div>
                 ) : teamMembers.length === 0 ? (
-                  <p className="text-[13px] text-[#667085]">
+                  <p className="text-[13px] text-text-secondary">
                     {t('account.teamSection.directoryEmpty')}
                   </p>
                 ) : (
-                  <div className="divide-y divide-[#F0F2F5]">
+                  <div className="divide-y divide-border-subtle">
                     {teamMembers.map((member) => {
                       const isSelf = member.userId === authUser?.id;
                       const canRemove =
@@ -1517,25 +1521,25 @@ export function ProfileScreen() {
                               <img
                                 src={member.avatarUrl}
                                 alt={labelName}
-                                className="h-10 w-10 shrink-0 rounded-full border border-[#E7E9ED] object-cover"
+                                className="h-10 w-10 shrink-0 rounded-full border border-border object-cover"
                               />
                             ) : (
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EAF3FF] text-[13px] font-semibold text-[#2F80ED]">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[13px] font-semibold text-primary-text">
                                 {labelName.trim().slice(0, 2).toUpperCase()}
                               </div>
                             )}
 
                             <div className="min-w-0">
-                              <p className="truncate text-[14px] font-medium text-[#17191C]">
+                              <p className="truncate text-[14px] font-medium text-text-primary">
                                 {labelName}{' '}
                                 {isSelf && (
-                                  <span className="ml-1 text-[12px] font-semibold text-[#2F80ED]">
+                                  <span className="ml-1 text-[12px] font-semibold text-primary-text">
                                     ({t('account.teamSection.youBadge')})
                                   </span>
                                 )}
                               </p>
                               {member.email && (
-                                <p className="truncate text-[12px] text-[#667085]">
+                                <p className="truncate text-[12px] text-text-secondary">
                                   {member.email}
                                 </p>
                               )}
@@ -1554,13 +1558,13 @@ export function ProfileScreen() {
                                     updateTeamMemberRole(member.id, nextRole)
                                   );
                                 }}
-                                className="min-h-[36px] rounded-[9px] border border-[#E7E9ED] bg-white px-2.5 text-[13px] font-medium text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                                className="min-h-[36px] rounded-[9px] border border-border bg-surface px-2.5 text-[13px] font-medium text-text-primary focus:border-primary focus:outline-none"
                               >
                                 <option value="employee">{t('roles.employee')}</option>
                                 <option value="admin">{t('roles.admin')}</option>
                               </select>
                             ) : (
-                              <span className="text-[13px] font-semibold text-[#2F80ED]">
+                              <span className="text-[13px] font-semibold text-primary-text">
                                 {t(`roles.${member.role}`)}
                               </span>
                             )}
@@ -1570,7 +1574,7 @@ export function ProfileScreen() {
                                 type="button"
                                 disabled={Boolean(busyAction)}
                                 onClick={() => setMemberToRemove(member)}
-                                className="inline-flex min-h-[36px] items-center justify-center whitespace-nowrap shrink-0 rounded-[9px] border border-[#E5484D]/30 bg-white px-3 text-[12px] font-semibold text-[#B42328] hover:bg-[#FEF2F2] cursor-pointer disabled:opacity-50"
+                                className="inline-flex min-h-[36px] items-center justify-center whitespace-nowrap shrink-0 rounded-[9px] border border-danger/30 bg-surface px-3 text-[12px] font-semibold text-danger-text hover:bg-danger-soft cursor-pointer disabled:opacity-50"
                               >
                                 {t('account.teamSection.removeMemberBtn')}
                               </button>
@@ -1587,10 +1591,10 @@ export function ProfileScreen() {
               {owner && transferableMembers.length > 0 && (
                 <section className={cardCls}>
                   <div>
-                    <h3 className="text-[15px] font-semibold text-[#17191C]">
+                    <h3 className="text-[15px] font-semibold text-text-primary">
                       {t('account.teamSection.transferTitle')}
                     </h3>
-                    <p className="mt-0.5 text-[13px] text-[#667085]">
+                    <p className="mt-0.5 text-[13px] text-text-secondary">
                       {t('account.teamSection.transferDesc')}
                     </p>
                   </div>
@@ -1599,7 +1603,7 @@ export function ProfileScreen() {
                     <select
                       value={transferTargetId}
                       onChange={(e) => setTransferTargetId(e.target.value)}
-                      className="min-w-[220px] flex-1 min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 text-[14px] text-[#17191C] focus:border-[#2F80ED] focus:outline-none"
+                      className="min-w-[220px] flex-1 min-h-[42px] rounded-[10px] border border-border bg-surface px-3.5 text-[14px] text-text-primary focus:border-primary focus:outline-none"
                     >
                       <option value="">—</option>
                       {transferableMembers.map((m) => (
@@ -1632,16 +1636,16 @@ export function ProfileScreen() {
             <div className="space-y-5">
               <form onSubmit={handleChangePassword} className={cardCls}>
                 <div>
-                  <h2 className="text-[17px] font-semibold text-[#17191C]">
+                  <h2 className="text-[17px] font-semibold text-text-primary">
                     {t('account.securitySection.changePasswordTitle')}
                   </h2>
-                  <p className="mt-0.5 text-[13px] text-[#667085]">
+                  <p className="mt-0.5 text-[13px] text-text-secondary">
                     {t('account.securitySection.changePasswordDesc')}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <label className="block text-[13px] font-medium text-[#17191C]">
+                  <label className="block text-[13px] font-medium text-text-primary">
                     {t('account.securitySection.newPasswordLabel')}
                     <input
                       type="password"
@@ -1651,7 +1655,7 @@ export function ProfileScreen() {
                       className={inputCls}
                     />
                   </label>
-                  <label className="block text-[13px] font-medium text-[#17191C]">
+                  <label className="block text-[13px] font-medium text-text-primary">
                     {t('account.securitySection.confirmPasswordLabel')}
                     <input
                       type="password"
@@ -1668,8 +1672,8 @@ export function ProfileScreen() {
                     <span
                       className={
                         passwordValidation.checks.minLength
-                          ? 'text-[#16A36A] font-medium'
-                          : 'text-[#667085]'
+                          ? 'text-success font-medium'
+                          : 'text-text-secondary'
                       }
                     >
                       • {t('passwordPolicy.minLength', { min: 8 })}
@@ -1678,8 +1682,8 @@ export function ProfileScreen() {
                       className={
                         passwordValidation.checks.hasLowercase &&
                         passwordValidation.checks.hasUppercase
-                          ? 'text-[#16A36A] font-medium'
-                          : 'text-[#667085]'
+                          ? 'text-success font-medium'
+                          : 'text-text-secondary'
                       }
                     >
                       • {t('passwordPolicy.upperLower')}
@@ -1687,8 +1691,8 @@ export function ProfileScreen() {
                     <span
                       className={
                         passwordValidation.checks.hasNumber
-                          ? 'text-[#16A36A] font-medium'
-                          : 'text-[#667085]'
+                          ? 'text-success font-medium'
+                          : 'text-text-secondary'
                       }
                     >
                       • {t('passwordPolicy.number')}
@@ -1696,7 +1700,7 @@ export function ProfileScreen() {
                   </div>
                 )}
 
-                <div className="flex justify-end border-t border-[#F0F2F5] pt-4">
+                <div className="flex justify-end border-t border-border-subtle pt-4">
                   <button
                     type="submit"
                     disabled={
@@ -1720,11 +1724,11 @@ export function ProfileScreen() {
                 <form onSubmit={handleSaveOwnerPin} className={cardCls}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#17191C]">
-                        <Lock className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
+                      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-text-primary">
+                        <Lock className="h-4 w-4 text-primary-text" aria-hidden="true" />
                         <span>{t('account.securitySection.pinTitle')}</span>
                       </h3>
-                      <p className="mt-0.5 text-[13px] text-[#667085]">
+                      <p className="mt-0.5 text-[13px] text-text-secondary">
                         {t('account.securitySection.pinDesc')}
                       </p>
                     </div>
@@ -1732,8 +1736,8 @@ export function ProfileScreen() {
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium ${
                           ownerPinStatus.hasPin
-                            ? 'bg-[#EAF7F0] text-[#168052]'
-                            : 'bg-[#FEF3C7] text-[#B45309]'
+                            ? 'bg-success-soft text-success-text'
+                            : 'bg-warning-soft text-warning-text'
                         }`}
                       >
                         {ownerPinStatus.hasPin
@@ -1745,7 +1749,7 @@ export function ProfileScreen() {
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {ownerPinStatus?.hasPin && (
-                      <label className="block text-[13px] font-medium text-[#17191C] md:col-span-2 md:max-w-[260px]">
+                      <label className="block text-[13px] font-medium text-text-primary md:col-span-2 md:max-w-[260px]">
                         {t('account.securitySection.pinCurrentLabel')}
                         <input
                           type="password"
@@ -1764,7 +1768,7 @@ export function ProfileScreen() {
                       </label>
                     )}
 
-                    <label className="block text-[13px] font-medium text-[#17191C]">
+                    <label className="block text-[13px] font-medium text-text-primary">
                       {t('account.securitySection.pinNewLabel')}
                       <input
                         type="password"
@@ -1782,7 +1786,7 @@ export function ProfileScreen() {
                       />
                     </label>
 
-                    <label className="block text-[13px] font-medium text-[#17191C]">
+                    <label className="block text-[13px] font-medium text-text-primary">
                       {t('account.securitySection.pinConfirmLabel')}
                       <input
                         type="password"
@@ -1801,11 +1805,11 @@ export function ProfileScreen() {
                     </label>
                   </div>
 
-                  <p className="text-[12px] text-[#667085]">
+                  <p className="text-[12px] text-text-secondary">
                     {t('account.securitySection.pinFormatHint')}
                   </p>
 
-                  <div className="flex justify-end border-t border-[#F0F2F5] pt-4">
+                  <div className="flex justify-end border-t border-border-subtle pt-4">
                     <button
                       type="submit"
                       disabled={
@@ -1836,10 +1840,10 @@ export function ProfileScreen() {
 
               <section className={cardCls}>
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#17191C]">
+                  <h3 className="text-[15px] font-semibold text-text-primary">
                     {t('account.securitySection.resetEmailTitle')}
                   </h3>
-                  <p className="mt-0.5 text-[13px] text-[#667085]">
+                  <p className="mt-0.5 text-[13px] text-text-secondary">
                     {t('account.securitySection.resetEmailDesc', {
                       email: authUser?.email || '',
                     })}
@@ -1869,10 +1873,10 @@ export function ProfileScreen() {
 
               <section className={cardCls}>
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#17191C]">
+                  <h3 className="text-[15px] font-semibold text-text-primary">
                     {t('account.securitySection.sessionsTitle')}
                   </h3>
-                  <p className="mt-0.5 text-[13px] text-[#667085]">
+                  <p className="mt-0.5 text-[13px] text-text-secondary">
                     {t('account.securitySection.sessionsDesc')}
                   </p>
                 </div>
@@ -1894,7 +1898,7 @@ export function ProfileScreen() {
                     type="button"
                     disabled={Boolean(busyAction)}
                     onClick={() => void runAction('sign-out', signOut)}
-                    className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] border border-[#E5484D]/30 bg-white px-4 py-2 text-[13px] font-semibold text-[#B42328] hover:bg-[#FEF2F2] cursor-pointer disabled:opacity-50"
+                    className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] border border-danger/30 bg-surface px-4 py-2 text-[13px] font-semibold text-danger-text hover:bg-danger-soft cursor-pointer disabled:opacity-50"
                   >
                     <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('account.securitySection.signOutBtn')}</span>
@@ -1908,16 +1912,16 @@ export function ProfileScreen() {
           {activeSection === 'preferences' && (
             <form onSubmit={handleSavePreferences} className={cardCls}>
               <div>
-                <h2 className="text-[17px] font-semibold text-[#17191C]">
+                <h2 className="text-[17px] font-semibold text-text-primary">
                   {t('account.preferencesSection.title')}
                 </h2>
-                <p className="mt-0.5 text-[13px] text-[#667085]">
+                <p className="mt-0.5 text-[13px] text-text-secondary">
                   {t('account.preferencesSection.subtitle')}
                 </p>
               </div>
 
-              <div className="space-y-4 border-t border-[#F0F2F5] pt-4">
-                <label className="block text-[13px] font-medium text-[#17191C]">
+              <div className="space-y-4 border-t border-border-subtle pt-4">
+                <label className="block text-[13px] font-medium text-text-primary">
                   {t('account.preferencesSection.languageLabel')}
                   <select
                     value={prefLanguage}
@@ -1934,34 +1938,50 @@ export function ProfileScreen() {
                       </option>
                     ))}
                   </select>
-                  <span className="mt-1.5 block text-[12px] font-normal text-[#667085]">
+                  <span className="mt-1.5 block text-[12px] font-normal text-text-secondary">
                     {t('account.preferencesSection.languageHint')}
                   </span>
                 </label>
 
-                <div className="rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] overflow-hidden">
+                <ThemeSelector
+                  themes={themes}
+                  value={theme}
+                  disabled={Boolean(busyAction)}
+                  onChange={(nextTheme) => {
+                    setTheme(nextTheme, { animate: true });
+                    void updateUserPreferences({
+                      displayPreferences: {
+                        compactMode: prefCompact,
+                        showCurrencyCode: prefCurrencyCode,
+                        theme: nextTheme,
+                      },
+                    });
+                  }}
+                />
+
+                <div className="rounded-[12px] border border-border bg-surface-subtle overflow-hidden">
                   <label className="flex items-start gap-3 p-4 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={prefNotifications}
                       onChange={(e) => setPrefNotifications(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 accent-[#2F80ED]"
+                      className="mt-0.5 h-4 w-4 accent-primary"
                     />
                     <div className="min-w-0">
-                      <span className="flex items-center gap-1.5 text-[14px] font-medium text-[#17191C]">
-                        <Bell className="h-4 w-4 text-[#2F80ED]" aria-hidden="true" />
+                      <span className="flex items-center gap-1.5 text-[14px] font-medium text-text-primary">
+                        <Bell className="h-4 w-4 text-primary-text" aria-hidden="true" />
                         {t('account.preferencesSection.notificationsLabel')}
                       </span>
-                      <span className="mt-0.5 block text-[12px] text-[#667085]">
+                      <span className="mt-0.5 block text-[12px] text-text-secondary">
                         {t('account.preferencesSection.notificationsHint')}
                       </span>
                     </div>
                   </label>
 
                   {currentBusiness && (
-                    <div className="border-t border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]">
+                    <div className="border-t border-border bg-surface divide-y divide-border-subtle">
                       <div className="px-4 py-2.5">
-                        <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#667085]">
+                        <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-text-secondary">
                           {t('notifications.prefsSectionTitle')}
                         </p>
                       </div>
@@ -1969,10 +1989,10 @@ export function ProfileScreen() {
                       {/* Inventory (all roles) */}
                       <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
                         <div className="min-w-0">
-                          <span className="block text-[13px] font-medium text-[#17191C]">
+                          <span className="block text-[13px] font-medium text-text-primary">
                             {t('notifications.categories.inventory')}
                           </span>
-                          <span className="mt-0.5 block text-[12px] text-[#667085]">
+                          <span className="mt-0.5 block text-[12px] text-text-secondary">
                             {manager
                               ? t('notifications.prefsInventoryManagerHint')
                               : t('notifications.prefsInventoryEmployeeHint')}
@@ -1983,17 +2003,17 @@ export function ProfileScreen() {
                           disabled={!prefNotifications}
                           checked={prefNotifications && catInventory}
                           onChange={(e) => setCatInventory(e.target.checked)}
-                          className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                          className="mt-1 h-4 w-4 shrink-0 accent-primary disabled:opacity-40"
                         />
                       </label>
 
                       {/* Sales (all roles: managers see business sales; employees see only own sales) */}
                       <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
                         <div className="min-w-0">
-                          <span className="block text-[13px] font-medium text-[#17191C]">
+                          <span className="block text-[13px] font-medium text-text-primary">
                             {t('notifications.categories.sales')}
                           </span>
-                          <span className="mt-0.5 block text-[12px] text-[#667085]">
+                          <span className="mt-0.5 block text-[12px] text-text-secondary">
                             {manager
                               ? t('notifications.prefsSalesManagerHint')
                               : t('notifications.prefsSalesEmployeeHint')}
@@ -2004,7 +2024,7 @@ export function ProfileScreen() {
                           disabled={!prefNotifications}
                           checked={prefNotifications && catSales}
                           onChange={(e) => setCatSales(e.target.checked)}
-                          className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                          className="mt-1 h-4 w-4 shrink-0 accent-primary disabled:opacity-40"
                         />
                       </label>
 
@@ -2012,10 +2032,10 @@ export function ProfileScreen() {
                       {manager && (
                         <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
                           <div className="min-w-0">
-                            <span className="block text-[13px] font-medium text-[#17191C]">
+                            <span className="block text-[13px] font-medium text-text-primary">
                               {t('notifications.categories.finances')}
                             </span>
-                            <span className="mt-0.5 block text-[12px] text-[#667085]">
+                            <span className="mt-0.5 block text-[12px] text-text-secondary">
                               {t('notifications.prefsFinancesHint')}
                             </span>
                           </div>
@@ -2024,7 +2044,7 @@ export function ProfileScreen() {
                             disabled={!prefNotifications}
                             checked={prefNotifications && catFinances}
                             onChange={(e) => setCatFinances(e.target.checked)}
-                            className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                            className="mt-1 h-4 w-4 shrink-0 accent-primary disabled:opacity-40"
                           />
                         </label>
                       )}
@@ -2032,10 +2052,10 @@ export function ProfileScreen() {
                       {/* Team (managers see team activity; employees see own account/role notices) */}
                       <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
                         <div className="min-w-0">
-                          <span className="block text-[13px] font-medium text-[#17191C]">
+                          <span className="block text-[13px] font-medium text-text-primary">
                             {t('notifications.categories.team')}
                           </span>
-                          <span className="mt-0.5 block text-[12px] text-[#667085]">
+                          <span className="mt-0.5 block text-[12px] text-text-secondary">
                             {manager
                               ? t('notifications.prefsTeamManagerHint')
                               : t('notifications.prefsTeamEmployeeHint')}
@@ -2046,20 +2066,20 @@ export function ProfileScreen() {
                           disabled={!prefNotifications}
                           checked={prefNotifications && catTeam}
                           onChange={(e) => setCatTeam(e.target.checked)}
-                          className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                          className="mt-1 h-4 w-4 shrink-0 accent-primary disabled:opacity-40"
                         />
                       </label>
 
                       {/* Security (mandatory critical alerts always remain active) */}
                       <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
                         <div className="min-w-0">
-                          <span className="block text-[13px] font-medium text-[#17191C]">
+                          <span className="block text-[13px] font-medium text-text-primary">
                             {t('notifications.categories.security')}
                           </span>
-                          <span className="mt-0.5 block text-[12px] text-[#667085]">
+                          <span className="mt-0.5 block text-[12px] text-text-secondary">
                             {t('notifications.prefsSecurityHint')}
                           </span>
-                          <span className="mt-1 block text-[11px] font-medium text-[#2F80ED]">
+                          <span className="mt-1 block text-[11px] font-medium text-primary-text">
                             {t('notifications.prefsMandatorySecurityNote')}
                           </span>
                         </div>
@@ -2068,7 +2088,7 @@ export function ProfileScreen() {
                           disabled={!prefNotifications}
                           checked={prefNotifications && catSecurity}
                           onChange={(e) => setCatSecurity(e.target.checked)}
-                          className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                          className="mt-1 h-4 w-4 shrink-0 accent-primary disabled:opacity-40"
                         />
                       </label>
 
@@ -2076,10 +2096,10 @@ export function ProfileScreen() {
                       {owner && (
                         <label className="flex items-start justify-between gap-3 px-4 py-3 cursor-pointer">
                           <div className="min-w-0">
-                            <span className="block text-[13px] font-medium text-[#17191C]">
+                            <span className="block text-[13px] font-medium text-text-primary">
                               {t('notifications.categories.subscription')}
                             </span>
-                            <span className="mt-0.5 block text-[12px] text-[#667085]">
+                            <span className="mt-0.5 block text-[12px] text-text-secondary">
                               {t('notifications.prefsSubscriptionHint')}
                             </span>
                           </div>
@@ -2088,7 +2108,7 @@ export function ProfileScreen() {
                             disabled={!prefNotifications}
                             checked={prefNotifications && catSubscription}
                             onChange={(e) => setCatSubscription(e.target.checked)}
-                            className="mt-1 h-4 w-4 shrink-0 accent-[#2F80ED] disabled:opacity-40"
+                            className="mt-1 h-4 w-4 shrink-0 accent-primary disabled:opacity-40"
                           />
                         </label>
                       )}
@@ -2096,42 +2116,42 @@ export function ProfileScreen() {
                   )}
                 </div>
 
-                <label className="flex items-start gap-3 rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-4 cursor-pointer">
+                <label className="flex items-start gap-3 rounded-[12px] border border-border bg-surface-subtle p-4 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={prefCompact}
                     onChange={(e) => setPrefCompact(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#2F80ED]"
+                    className="mt-0.5 h-4 w-4 accent-primary"
                   />
                   <div className="min-w-0">
-                    <span className="block text-[14px] font-medium text-[#17191C]">
+                    <span className="block text-[14px] font-medium text-text-primary">
                       {t('account.preferencesSection.compactModeLabel')}
                     </span>
-                    <span className="mt-0.5 block text-[12px] text-[#667085]">
+                    <span className="mt-0.5 block text-[12px] text-text-secondary">
                       {t('account.preferencesSection.compactModeHint')}
                     </span>
                   </div>
                 </label>
 
-                <label className="flex items-start gap-3 rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-4 cursor-pointer">
+                <label className="flex items-start gap-3 rounded-[12px] border border-border bg-surface-subtle p-4 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={prefCurrencyCode}
                     onChange={(e) => setPrefCurrencyCode(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#2F80ED]"
+                    className="mt-0.5 h-4 w-4 accent-primary"
                   />
                   <div className="min-w-0">
-                    <span className="block text-[14px] font-medium text-[#17191C]">
+                    <span className="block text-[14px] font-medium text-text-primary">
                       {t('account.preferencesSection.showCurrencyCodeLabel')}
                     </span>
-                    <span className="mt-0.5 block text-[12px] text-[#667085]">
+                    <span className="mt-0.5 block text-[12px] text-text-secondary">
                       {t('account.preferencesSection.showCurrencyCodeHint')}
                     </span>
                   </div>
                 </label>
               </div>
 
-              <div className="flex justify-end border-t border-[#F0F2F5] pt-4">
+              <div className="flex justify-end border-t border-border-subtle pt-4">
                 <button
                   type="submit"
                   disabled={Boolean(busyAction)}
@@ -2152,16 +2172,16 @@ export function ProfileScreen() {
               {currentBusiness && <HelpChat businessId={currentBusiness.id} />}
 
               <section className={cardCls}>
-                <h2 className="text-[16px] font-semibold text-[#17191C]">
+                <h2 className="text-[16px] font-semibold text-text-primary">
                   {t('account.helpSection.faqTitle')}
                 </h2>
-                <div className="divide-y divide-[#F0F2F5]">
+                <div className="divide-y divide-border-subtle">
                   {faqs.map((faq) => (
                     <details key={faq.q} className="py-3 first:pt-0 last:pb-0">
-                      <summary className="cursor-pointer text-[14px] font-medium text-[#17191C]">
+                      <summary className="cursor-pointer text-[14px] font-medium text-text-primary">
                         {faq.q}
                       </summary>
-                      <p className="mt-2 text-[13px] leading-relaxed text-[#526075]">
+                      <p className="mt-2 text-[13px] leading-relaxed text-text-muted">
                         {faq.a}
                       </p>
                     </details>
@@ -2170,25 +2190,25 @@ export function ProfileScreen() {
               </section>
 
               <section className={cardCls}>
-                <h3 className="text-[15px] font-semibold text-[#17191C]">
+                <h3 className="text-[15px] font-semibold text-text-primary">
                   {t('account.helpSection.supportTitle')}
                 </h3>
-                <p className="text-[13px] text-[#667085]">
+                <p className="text-[13px] text-text-secondary">
                   {t('account.helpSection.supportDesc')}
                 </p>
                 <a
                   href="mailto:info@novacodetech.com"
-                  className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#2F80ED] hover:underline"
+                  className="inline-flex items-center gap-2 text-[13px] font-semibold text-primary-text hover:underline"
                 >
                   <Mail className="h-4 w-4" aria-hidden="true" />
                   <span>info@novacodetech.com</span>
                 </a>
 
-                <div className="border-t border-[#F0F2F5] pt-4">
-                  <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-[#667085]">
+                <div className="border-t border-border-subtle pt-4">
+                  <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-text-secondary">
                     {t('account.helpSection.legalTitle')}
                   </p>
-                  <div className="flex flex-wrap gap-5 text-[13px] font-semibold text-[#2F80ED]">
+                  <div className="flex flex-wrap gap-5 text-[13px] font-semibold text-primary-text">
                     <a href="#/terminos" className="hover:underline">
                       {t('account.helpSection.termsBtn')}
                     </a>
@@ -2203,35 +2223,35 @@ export function ProfileScreen() {
 
           {/* 8. ACCOUNT MANAGEMENT */}
           {activeSection === 'danger' && (
-            <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4">
+            <section className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-4">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#EAF3FF] text-[#1D64D8]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary-text">
                   <Settings className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="text-[17px] font-semibold text-[#17191C]">
+                  <h2 className="text-[17px] font-semibold text-text-primary">
                     {t('account.dangerSection.title')}
                   </h2>
-                  <p className="mt-0.5 text-[13px] text-[#667085]">
+                  <p className="mt-0.5 text-[13px] text-text-secondary">
                     {t('account.dangerSection.subtitle')}
                   </p>
                 </div>
               </div>
 
               {isLoadingEligibility ? (
-                <div className="flex items-center gap-2 text-[13px] text-[#667085]">
+                <div className="flex items-center gap-2 text-[13px] text-text-secondary">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   <span>{t('common.loading')}</span>
                 </div>
               ) : deletionEligibility && !deletionEligibility.canDelete ? (
-                <div className="rounded-[12px] border border-[#F59E0B]/30 bg-[#FFFBEB] p-4 space-y-3">
-                  <p className="text-[14px] font-semibold text-[#92400E]">
+                <div className="rounded-[12px] border border-warning/30 bg-warning-soft p-4 space-y-3">
+                  <p className="text-[14px] font-semibold text-warning-text">
                     {t('account.dangerSection.blockedTitle')}
                   </p>
-                  <p className="text-[13px] text-[#78350F]">
+                  <p className="text-[13px] text-warning-text">
                     {t('account.dangerSection.blockedDesc')}
                   </p>
-                  <ul className="list-disc pl-5 text-[13px] font-medium text-[#92400E]">
+                  <ul className="list-disc pl-5 text-[13px] font-medium text-warning-text">
                     {deletionEligibility.blockedBusinesses.map((b) => (
                       <li key={b.businessId}>
                         {b.businessName} ({b.otherMembersCount}{' '}
@@ -2249,11 +2269,11 @@ export function ProfileScreen() {
                   </button>
                 </div>
               ) : (
-                <div className="rounded-[12px] border border-[#E5484D]/20 bg-[#FEF2F2]/50 p-4 space-y-3">
-                  <p className="text-[14px] font-semibold text-[#17191C]">
+                <div className="rounded-[12px] border border-danger/20 bg-danger-soft/50 p-4 space-y-3">
+                  <p className="text-[14px] font-semibold text-text-primary">
                     {t('account.dangerSection.deleteTitle')}
                   </p>
-                  <p className="text-[13px] leading-relaxed text-[#526075]">
+                  <p className="text-[13px] leading-relaxed text-text-muted">
                     {t('account.dangerSection.deleteDesc')}
                   </p>
                   <button
@@ -2263,7 +2283,7 @@ export function ProfileScreen() {
                       setDeleteKeywordInput('');
                       setDeleteModalOpen(true);
                     }}
-                    className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-danger px-4 py-2 text-[13px] font-semibold text-white hover:bg-danger-hover transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('account.dangerSection.openDeleteModalBtn')}</span>
@@ -2288,11 +2308,11 @@ export function ProfileScreen() {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
         >
-          <div className="w-full max-w-[440px] rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 shadow-xl">
-            <h3 id="remove-member-title" className="text-[17px] font-semibold text-[#17191C]">
+          <div className="w-full max-w-[440px] rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-4 shadow-xl">
+            <h3 id="remove-member-title" className="text-[17px] font-semibold text-text-primary">
               {t('account.teamSection.confirmRemoveTitle')}
             </h3>
-            <p className="text-[13px] leading-relaxed text-[#526075]">
+            <p className="text-[13px] leading-relaxed text-text-muted">
               {t('account.teamSection.confirmRemoveDesc', {
                 name: memberToRemove.displayName || memberToRemove.email,
                 email: memberToRemove.email,
@@ -2318,7 +2338,7 @@ export function ProfileScreen() {
                     removeTeamMember(targetId)
                   );
                 }}
-                className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/40 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap shrink-0 rounded-[10px] bg-danger px-4 py-2 text-[13px] font-semibold text-white hover:bg-danger-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {t('account.teamSection.confirmRemoveAction')}
               </button>
@@ -2340,11 +2360,11 @@ export function ProfileScreen() {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
         >
-          <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 shadow-xl">
-            <h3 id="transfer-owner-title" className="text-[17px] font-semibold text-[#17191C]">
+          <div className="w-full max-w-[460px] rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-4 shadow-xl">
+            <h3 id="transfer-owner-title" className="text-[17px] font-semibold text-text-primary">
               {t('account.teamSection.transferModalTitle')}
             </h3>
-            <p className="text-[13px] leading-relaxed text-[#526075]">
+            <p className="text-[13px] leading-relaxed text-text-muted">
               {t('account.teamSection.transferModalDesc', {
                 business: currentBusiness?.name || '',
                 name: selectedTransferMember.displayName || selectedTransferMember.email,
@@ -2393,11 +2413,11 @@ export function ProfileScreen() {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/55 px-5 backdrop-blur-xs"
         >
-          <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 shadow-xl">
+          <div className="w-full max-w-[460px] rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-4 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <h3
                 id="delete-account-modal-title"
-                className="text-[17px] font-semibold text-[#B42328]"
+                className="text-[17px] font-semibold text-danger-text"
               >
                 {t('account.dangerSection.modalTitle')}
               </h3>
@@ -2405,17 +2425,17 @@ export function ProfileScreen() {
                 type="button"
                 onClick={() => setDeleteModalOpen(false)}
                 aria-label={t('common.close')}
-                className="rounded-[6px] p-1 text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+                className="rounded-[6px] p-1 text-text-secondary hover:bg-surface-muted hover:text-text-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <p className="text-[13px] leading-relaxed text-[#526075]">
+            <p className="text-[13px] leading-relaxed text-text-muted">
               {t('account.dangerSection.modalWarning')}
             </p>
 
-            <label className="block text-[13px] font-medium text-[#17191C]">
+            <label className="block text-[13px] font-medium text-text-primary">
               {t('account.dangerSection.modalConfirmInstruction', {
                 keyword: requiredKeyword,
               })}
@@ -2447,7 +2467,7 @@ export function ProfileScreen() {
                   setDeleteModalOpen(false);
                   void runAction('delete-account', deleteOwnAccount);
                 }}
-                className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/40 disabled:opacity-45 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-danger px-4 py-2 text-[13px] font-semibold text-white hover:bg-danger-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 {busyAction === 'delete-account' && (
                   <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />

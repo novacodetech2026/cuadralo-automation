@@ -188,22 +188,22 @@ export function SubscriptionSection() {
   // Employee view: strictly minimal operational status (no pricing, no billing details, no upgrade CTAs)
   if (!isManager) {
     return (
-      <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-4 sm:p-6 space-y-4">
+      <section className="rounded-[16px] border border-border bg-surface p-4 sm:p-6 space-y-4">
         <div>
-          <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[#0F172A]">
+          <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-text-primary">
             {t('account.billingSection.title')}
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#64748B]">
+          <p className="mt-0.5 text-[13px] text-text-secondary">
             {t('subscription.employeeSummarySubtitle')}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E5E7EB] bg-[#F8FAFC] px-4 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-border bg-app-bg px-4 py-3.5">
           <div>
-            <p className="text-[12px] font-medium text-[#64748B]">
+            <p className="text-[12px] font-medium text-text-secondary">
               {t('subscription.currentPlanLabel')}
             </p>
-            <p className="mt-0.5 text-[15px] font-semibold text-[#0F172A]">
+            <p className="mt-0.5 text-[15px] font-semibold text-text-primary">
               {isLegacyMigration
                 ? t('subscription.status.legacy_migration')
                 : sub?.planName ?? t('subscription.noPlanSelected')}
@@ -217,7 +217,7 @@ export function SubscriptionSection() {
           )}
         </div>
 
-        <p className="text-[12px] text-[#64748B]">
+        <p className="text-[12px] text-text-secondary">
           {t('subscription.ownerOnlyNote')}
         </p>
       </section>
@@ -232,7 +232,7 @@ export function SubscriptionSection() {
       {actionSuccess && (
         <div
           role="status"
-          className="flex items-center gap-2.5 rounded-[12px] border border-[#BBF7D0] bg-[#ECFDF5] px-4 py-3 text-[13px] font-medium text-[#15803D]"
+          className="flex items-center gap-2.5 rounded-[12px] border border-success-border bg-success-soft px-4 py-3 text-[13px] font-medium text-success-text"
         >
           <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{actionSuccess}</span>
@@ -242,7 +242,7 @@ export function SubscriptionSection() {
       {actionError && !pendingTargetPlanCode && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#B42328]"
+          className="flex items-start gap-2.5 rounded-[12px] border border-danger-border bg-danger-soft px-4 py-3 text-[13px] text-danger-text"
         >
           <AlertTriangle
             className="mt-0.5 h-4 w-4 shrink-0"
@@ -265,7 +265,7 @@ export function SubscriptionSection() {
       />
 
       {!isOwner && (
-        <p className="text-[12px] text-[#64748B]">
+        <p className="text-[12px] text-text-secondary">
           {t('subscription.ownerOnlyNote')}
         </p>
       )}
@@ -281,13 +281,13 @@ export function SubscriptionSection() {
             <div className="space-y-0.5">
               <h3
                 id="subscription-plans-heading"
-                className="text-[18px] font-semibold tracking-[-0.02em] text-[#0F172A]"
+                className="text-[18px] font-semibold tracking-[-0.02em] text-text-primary"
               >
                 {canSwitchTrialPlan
                   ? t('subscription.switchTrialPlanTitle')
                   : t('subscription.availablePlansTitle')}
               </h3>
-              <p className="text-[13px] text-[#64748B]">
+              <p className="text-[13px] text-text-secondary">
                 {canSwitchTrialPlan
                   ? t('subscription.switchTrialPlanNote')
                   : t('subscription.trialNoCardNote')}
@@ -304,9 +304,9 @@ export function SubscriptionSection() {
           </div>
 
           {sortedPlans.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 rounded-[16px] border border-[#E5E7EB] bg-white py-12 text-[13px] text-[#64748B]">
+            <div className="flex items-center justify-center gap-2 rounded-[16px] border border-border bg-surface py-12 text-[13px] text-text-secondary">
               <Loader2
-                className="h-4 w-4 animate-spin text-[#2F80ED]"
+                className="h-4 w-4 animate-spin text-primary-text"
                 aria-hidden="true"
               />
               <span>{t('common.loading')}</span>

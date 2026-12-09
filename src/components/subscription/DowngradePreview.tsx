@@ -27,8 +27,8 @@ export function DowngradePreview({
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 rounded-[12px] border border-[#E5E7EB] bg-[#F8FAFC] px-4 py-3 text-[13px] text-[#526075]">
-        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#2F80ED]" aria-hidden="true" />
+      <div className="flex items-center gap-2 rounded-[12px] border border-border bg-app-bg px-4 py-3 text-[13px] text-text-muted">
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary-text" aria-hidden="true" />
         <span>{t('subscription.downgradePreviewLoading')}</span>
       </div>
     );
@@ -53,19 +53,19 @@ export function DowngradePreview({
     <div
       className={`rounded-[12px] border p-4 space-y-3 text-[13px] ${
         hasLimitConflicts
-          ? 'border-[#F59E0B]/40 bg-[#FFFBEB] text-[#78350F]'
-          : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#334155]'
+          ? 'border-warning/40 bg-warning-soft text-warning-text'
+          : 'border-border-strong bg-app-bg text-text-primary'
       }`}
     >
       <div className="flex items-start gap-2.5 font-semibold">
         {hasLimitConflicts ? (
           <AlertTriangle
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-warning"
             aria-hidden="true"
           />
         ) : (
           <Info
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#475569]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-text-secondary"
             aria-hidden="true"
           />
         )}

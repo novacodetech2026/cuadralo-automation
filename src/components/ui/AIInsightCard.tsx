@@ -127,13 +127,13 @@ function FormattedMessageText({
           return <div key={idx} className="h-1" aria-hidden="true" />;
         }
         const heading = trimmed.match(/^#{1,4}\s+(.+)$/);
-        if (heading) return <p key={idx} className="mt-2 font-semibold text-[#17191C]">{renderInlineBold(heading[1])}</p>;
+        if (heading) return <p key={idx} className="mt-2 font-semibold text-text-primary">{renderInlineBold(heading[1])}</p>;
         const bulletMatch = trimmed.match(/^([•\-*])\s+(.+)$/);
         if (bulletMatch) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-0.5">
               <span
-                className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#2F80ED]"
+                className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
                 aria-hidden="true"
               />
               <span className="min-w-0 flex-1">{renderInlineBold(bulletMatch[2])}</span>
@@ -218,14 +218,14 @@ function AudioClipPlayer({
   }
 
   return (
-    <div className="inline-flex items-center gap-2.5 rounded-[10px] border border-[#E7E9ED] bg-white px-3 py-2">
+    <div className="inline-flex items-center gap-2.5 rounded-[10px] border border-border bg-surface px-3 py-2">
       {src && <audio ref={audioRef} src={src} preload="metadata" />}
       <button
         type="button"
         disabled={!src}
         onClick={togglePlayback}
         aria-label={isPlaying ? t('ai.voice.pausePreview') : t('ai.voice.playPreview')}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2F80ED] text-white hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-50"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50"
       >
         {isPlaying ? (
           <Pause className="h-3.5 w-3.5" aria-hidden="true" />
@@ -233,7 +233,7 @@ function AudioClipPlayer({
           <Play className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
         )}
       </button>
-      <span className="text-[13px] font-medium text-[#17191C] tabular-nums">
+      <span className="text-[13px] font-medium text-text-primary tabular-nums">
         {isPlaying && resolvedDuration
           ? `${formatDurationSeconds(elapsedSeconds)} / ${formatDurationSeconds(resolvedDuration)}`
           : formatDurationSeconds(resolvedDuration)}
@@ -256,7 +256,7 @@ function VoiceActivityBars({ level }: { level: number }) {
         return (
           <span
             key={idx}
-            className="w-[3px] rounded-full bg-[#E5484D] transition-[height] duration-75"
+            className="w-[3px] rounded-full bg-danger transition-[height] duration-75"
             style={{ height: `${heightPct}%` }}
           />
         );
@@ -652,30 +652,30 @@ export function AIInsightCard({
   return (
     <section
       aria-label={t('ai.title')}
-      className={`flex flex-col overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white ${
+      className={`flex flex-col overflow-hidden rounded-[16px] border border-border bg-surface ${
         mobileFullHeight
           ? 'h-full min-h-0 flex-1 lg:h-auto lg:h-[calc(100dvh-150px)] lg:min-h-[520px] lg:max-h-[820px]'
           : 'justify-between lg:h-[calc(100dvh-150px)] lg:min-h-[520px] lg:max-h-[820px]'
       }`}
     >
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#F0F2F5] bg-[#FAFBFD] px-4 py-3 sm:px-5 sm:py-4">
+      <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-border-subtle bg-surface-subtle px-4 py-3 sm:px-5 sm:py-4">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <span
-            className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#EAF3FF] text-[#2F80ED]"
+            className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary-text"
             aria-hidden="true"
           >
             <Sparkles className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" strokeWidth={2} />
           </span>
           <div className="min-w-0">
-            <h2 className="break-words text-[15px] sm:text-[16px] font-semibold leading-tight text-[#17191C]">
+            <h2 className="break-words text-[15px] sm:text-[16px] font-semibold leading-tight text-text-primary">
               {t('ai.title')}
             </h2>
-            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 break-words text-[12px] sm:text-[13px] text-[#667085]">
+            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 break-words text-[12px] sm:text-[13px] text-text-secondary">
               {isSending ? (
                 <>
-                  <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[#2F80ED]" aria-hidden="true" />
-                  <span className="truncate font-medium text-[#2F80ED]">{t('ai.thinking')}</span>
+                  <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary-text" aria-hidden="true" />
+                  <span className="truncate font-medium text-primary-text">{t('ai.thinking')}</span>
                 </>
               ) : (
                 <span className="min-w-0 whitespace-normal break-words leading-snug">{t('ai.subtitle')}</span>
@@ -689,7 +689,7 @@ export function AIInsightCard({
             type="button"
             onClick={onClearConversation}
             aria-label={t('ai.clearChat')}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 text-[12px] font-medium text-[#526075] hover:border-[#D0D5DD] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface px-2.5 text-[12px] font-medium text-text-muted hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
             <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('common.clear')}</span>
@@ -715,8 +715,8 @@ export function AIInsightCard({
                   <div
                     className={`max-w-[88%] sm:max-w-[90%] rounded-[16px] px-3.5 py-2.5 text-[14px] leading-[1.45] ${
                       isUser
-                        ? msg.attachments.length > 0 && !msg.text ? 'min-w-0 bg-transparent !p-0 text-[#17191C]' : 'rounded-br-[4px] border border-[#DCE5EF] bg-[#EDF3F9] text-[#17191C]'
-                        : 'rounded-bl-[4px] border border-[#E7E9ED] bg-[#F7F8FA] text-[#17191C]'
+                        ? msg.attachments.length > 0 && !msg.text ? 'min-w-0 bg-transparent !p-0 text-text-primary' : 'rounded-br-[4px] border border-border bg-primary-soft text-text-primary'
+                        : 'rounded-bl-[4px] border border-border bg-surface-muted text-text-primary'
                     }`}
                   >
                     {msg.attachments.length > 0 && (
@@ -753,10 +753,10 @@ export function AIInsightCard({
                           return (
                             <div
                               key={att.id}
-                              className="flex min-w-0 items-center gap-3 rounded-xl border border-[#E0E5EB] bg-white px-3 py-3 text-[13px] text-[#17191C] shadow-sm"
+                              className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface px-3 py-3 text-[13px] text-text-primary shadow-sm"
                             >
-                              <FileText className="h-5 w-5 shrink-0 text-[#526075]" />
-                              <div className="min-w-0"><span className="block break-all font-medium">{att.fileName}</span><span className="block text-[11px] text-[#667085]">{att.size < 1024 ? `${att.size} B` : att.size < 1048576 ? `${(att.size / 1024).toFixed(1)} KB` : `${(att.size / 1048576).toFixed(1)} MB`}</span></div>
+                              <FileText className="h-5 w-5 shrink-0 text-text-muted" />
+                              <div className="min-w-0"><span className="block break-all font-medium">{att.fileName}</span><span className="block text-[11px] text-text-secondary">{att.size < 1024 ? `${att.size} B` : att.size < 1048576 ? `${(att.size / 1024).toFixed(1)} KB` : `${(att.size / 1048576).toFixed(1)} MB`}</span></div>
                             </div>
                           );
                         })}
@@ -770,18 +770,18 @@ export function AIInsightCard({
                         {msg.products.map((product) => (
                           <div
                             key={product.id}
-                            className="flex items-center gap-2.5 rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 py-2 text-[#17191C]"
+                            className="flex items-center gap-2.5 rounded-[10px] border border-border bg-surface px-2.5 py-2 text-text-primary"
                           >
                             <ProductImage
                               src={product.imageUrl}
                               alt={product.name}
-                              className="h-9 w-9 shrink-0 rounded-[8px] border border-[#E7E9ED]"
+                              className="h-9 w-9 shrink-0 rounded-[8px] border border-border"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-[13px] font-medium text-[#17191C]">
+                              <p className="truncate text-[13px] font-medium text-text-primary">
                                 {product.name}
                               </p>
-                              <p className="text-[11px] text-[#667085] tabular-nums">
+                              <p className="text-[11px] text-text-secondary tabular-nums">
                                 {formatCurrencyCompact(product.price)} · {formatQuantity(product.stock)}{' '}
                                 {t('common.units')}
                               </p>
@@ -843,13 +843,13 @@ export function AIInsightCard({
                               type="button"
                               disabled={isSending}
                               onClick={() => void handleSuggestionClick(choice.value)}
-                              className="inline-flex flex-col items-start rounded-[10px] border border-[#D0D5DD] bg-white px-3 py-1.5 text-left transition-colors hover:border-[#2F80ED] hover:bg-[#F5F9FF] disabled:opacity-50 cursor-pointer"
+                              className="inline-flex flex-col items-start rounded-[10px] border border-border-strong bg-surface px-3 py-1.5 text-left transition-colors hover:border-primary hover:bg-primary-soft disabled:opacity-50 cursor-pointer"
                             >
-                              <span className="text-[12.5px] font-semibold text-[#17191C]">
+                              <span className="text-[12.5px] font-semibold text-text-primary">
                                 {choice.label}
                               </span>
                               {choice.subtitle && (
-                                <span className="text-[11px] text-[#667085] tabular-nums">
+                                <span className="text-[11px] text-text-secondary tabular-nums">
                                   {choice.subtitle}
                                 </span>
                               )}
@@ -874,7 +874,7 @@ export function AIInsightCard({
                                 type="button"
                                 disabled={isSending}
                                 onClick={() => void handleSuggestionClick(label)}
-                                className="min-h-[38px] rounded-[10px] border border-[#D0D5DD] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#17191C] hover:border-[#2F80ED] hover:bg-[#F5F9FF] hover:text-[#1D64D8] transition-colors cursor-pointer disabled:opacity-50"
+                                className="min-h-[38px] rounded-[10px] border border-border-strong bg-surface px-3.5 py-1.5 text-[13px] font-medium text-text-primary hover:border-primary hover:bg-primary-soft hover:text-primary-text transition-colors cursor-pointer disabled:opacity-50"
                               >
                                 {label}
                               </button>
@@ -889,7 +889,7 @@ export function AIInsightCard({
                           type="button"
                           disabled={isSending}
                           onClick={() => void onSendMessage(msg.retryPayload!)}
-                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[9px] border border-[#D0D5DD] bg-white px-3 text-[12px] font-medium text-[#17191C] hover:border-[#2F80ED] hover:text-[#1D64D8] disabled:opacity-50 cursor-pointer"
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[9px] border border-border-strong bg-surface px-3 text-[12px] font-medium text-text-primary hover:border-primary hover:text-primary-text disabled:opacity-50 cursor-pointer"
                         >
                           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t('ai.retryBtn')}</span>
@@ -897,7 +897,7 @@ export function AIInsightCard({
                       </div>
                     )}
                   </div>
-                  <span className="mt-1 px-1 text-[11px] text-[#667085] tabular-nums">
+                  <span className="mt-1 px-1 text-[11px] text-text-secondary tabular-nums">
                     {formatTimeShort(msg.createdAt)}
                   </span>
                 </div>
@@ -906,8 +906,8 @@ export function AIInsightCard({
 
             {isSending && (
               <div role="status" aria-live="polite" className="flex items-start">
-                <div className="inline-flex items-center gap-2 rounded-[16px] rounded-bl-[4px] border border-[#E7E9ED] bg-[#F7F8FA] px-3.5 py-2.5 text-[13px] font-medium text-[#526075]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2F80ED]" aria-hidden="true" />
+                <div className="inline-flex items-center gap-2 rounded-[16px] rounded-bl-[4px] border border-border bg-surface-muted px-3.5 py-2.5 text-[13px] font-medium text-text-muted">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-text" aria-hidden="true" />
                   <span>{t('ai.thinking')}</span>
                 </div>
               </div>
@@ -916,8 +916,8 @@ export function AIInsightCard({
           </div>
         ) : (
           <div className="px-4 pt-4 pb-3 sm:px-5 sm:pt-4 sm:pb-2">
-            <div className="rounded-[12px] border border-[#E7E9ED] bg-[#FAFBFD] p-3.5 mb-3">
-              <p className="text-[13px] leading-relaxed text-[#526075]">
+            <div className="rounded-[12px] border border-border bg-surface-subtle p-3.5 mb-3">
+              <p className="text-[13px] leading-relaxed text-text-muted">
                 {t('ai.greeting')}
               </p>
             </div>
@@ -929,11 +929,11 @@ export function AIInsightCard({
                   type="button"
                   disabled={isSending}
                   onClick={() => void handleSuggestionClick(item)}
-                  className="group flex min-h-[42px] items-center justify-between gap-2 rounded-[11px] border border-[#E7E9ED] bg-white px-3 py-2 text-left text-[13px] font-medium text-[#17191C] hover:border-[#2F80ED]/45 hover:bg-[#F5F9FF] hover:text-[#1D64D8] active:scale-[0.985] transition-all duration-150 cursor-pointer disabled:opacity-50 sm:w-auto sm:min-h-[36px] sm:py-1.5"
+                  className="group flex min-h-[42px] items-center justify-between gap-2 rounded-[11px] border border-border bg-surface px-3 py-2 text-left text-[13px] font-medium text-text-primary hover:border-primary/45 hover:bg-primary-soft hover:text-primary-text active:scale-[0.985] transition-all duration-150 cursor-pointer disabled:opacity-50 sm:w-auto sm:min-h-[36px] sm:py-1.5"
                 >
                   <span className="min-w-0 leading-snug">{item}</span>
                   <ArrowUpRight
-                    className="h-3.5 w-3.5 shrink-0 text-[#667085] transition-transform duration-150 group-hover:translate-x-[1px] group-hover:-translate-y-[1px] group-hover:text-[#2F80ED]"
+                    className="h-3.5 w-3.5 shrink-0 text-text-secondary transition-transform duration-150 group-hover:translate-x-[1px] group-hover:-translate-y-[1px] group-hover:text-primary-text"
                     aria-hidden="true"
                   />
                 </button>
@@ -945,16 +945,16 @@ export function AIInsightCard({
       </div>
 
       {/* Fixed Bottom Composer */}
-      <div className="shrink-0 border-t border-[#F0F2F5] bg-white px-3.5 pt-2.5 pb-3 sm:px-5 sm:pt-3 sm:pb-4 space-y-2">
+      <div className="shrink-0 border-t border-border-subtle bg-surface px-3.5 pt-2.5 pb-3 sm:px-5 sm:pt-3 sm:pb-4 space-y-2">
         {pendingAttachments.length > 0 && (
-          <div className="flex flex-wrap gap-2 rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] p-2">
+          <div className="flex flex-wrap gap-2 rounded-[12px] border border-border bg-surface-muted p-2">
             {pendingAttachments.map((att) => {
               const mediaSrc = att.url ?? att.localUrl;
               if (att.type === 'image' && mediaSrc) {
                 return (
                   <div
                     key={att.id}
-                    className="group relative flex items-center gap-2 rounded-[10px] border border-[#E7E9ED] bg-white p-1.5 pr-2"
+                    className="group relative flex items-center gap-2 rounded-[10px] border border-border bg-surface p-1.5 pr-2"
                   >
                     <button
                       type="button"
@@ -971,7 +971,7 @@ export function AIInsightCard({
                       />
                     </button>
                     <div className="min-w-0 max-w-[110px]">
-                      <p className="truncate text-[12px] font-medium text-[#17191C]">
+                      <p className="truncate text-[12px] font-medium text-text-primary">
                         {att.fileName}
                       </p>
                       <div className="mt-1 flex items-center gap-2">
@@ -981,7 +981,7 @@ export function AIInsightCard({
                             setPreviewImage({ url: mediaSrc, name: att.fileName })
                           }
                           aria-label={t('expenses.viewReceiptBtn')}
-                          className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#2F80ED] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary-text hover:underline cursor-pointer"
                         >
                           <Eye className="h-3 w-3" aria-hidden="true" />
                         </button>
@@ -992,7 +992,7 @@ export function AIInsightCard({
                             replaceInputRef.current?.click();
                           }}
                           aria-label={t('common.edit')}
-                          className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#667085] hover:text-[#17191C] cursor-pointer"
+                          className="inline-flex items-center gap-0.5 text-[11px] font-medium text-text-secondary hover:text-text-primary cursor-pointer"
                         >
                           <RefreshCw className="h-3 w-3" aria-hidden="true" />
                         </button>
@@ -1002,7 +1002,7 @@ export function AIInsightCard({
                       type="button"
                       onClick={() => removePendingAttachment(att)}
                       aria-label={t('common.delete')}
-                      className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#E5484D] cursor-pointer"
+                      className="flex h-7 w-7 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-muted hover:text-danger cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -1013,14 +1013,14 @@ export function AIInsightCard({
               return (
                 <div
                   key={att.id}
-                  className="flex items-center gap-2 rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 py-1.5"
+                  className="flex items-center gap-2 rounded-[10px] border border-border bg-surface px-2.5 py-1.5"
                 >
-                  <FileText className="h-4 w-4 text-[#2F80ED] shrink-0" />
+                  <FileText className="h-4 w-4 text-primary-text shrink-0" />
                   <div className="min-w-0 max-w-[130px]">
-                    <p className="truncate text-[12px] font-medium text-[#17191C]">
+                    <p className="truncate text-[12px] font-medium text-text-primary">
                       {att.fileName}
                     </p>
-                    <p className="text-[11px] text-[#667085] tabular-nums">
+                    <p className="text-[11px] text-text-secondary tabular-nums">
                       {formatFileSize(att.size)}
                     </p>
                   </div>
@@ -1028,7 +1028,7 @@ export function AIInsightCard({
                     type="button"
                     onClick={() => removePendingAttachment(att)}
                     aria-label={t('common.delete')}
-                    className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#E5484D] cursor-pointer"
+                    className="flex h-7 w-7 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-muted hover:text-danger cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -1073,31 +1073,31 @@ export function AIInsightCard({
         />
 
         {voiceState === 'requesting_permission' ? (
-          <div className="flex min-h-[48px] items-center justify-between rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] px-3.5 py-2 text-[14px] text-[#667085]">
+          <div className="flex min-h-[48px] items-center justify-between rounded-[12px] border border-border bg-surface-muted px-3.5 py-2 text-[14px] text-text-secondary">
             <div className="flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-[#2F80ED]" />
+              <Loader2 className="h-4 w-4 animate-spin text-primary-text" />
               <span>{t('ai.voice.requestingPermission')}</span>
             </div>
             <button
               type="button"
               onClick={handleCancelRecording}
-              className="text-[13px] font-medium text-[#667085] hover:text-[#17191C] cursor-pointer"
+              className="text-[13px] font-medium text-text-secondary hover:text-text-primary cursor-pointer"
             >
               {t('common.cancel')}
             </button>
           </div>
         ) : voiceState === 'recording' ? (
-          <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#E5484D]/30 bg-[#E5484D]/5 px-3 py-2">
+          <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-2 rounded-[12px] border border-danger/30 bg-danger/5 px-3 py-2">
             <div className="flex items-center gap-2.5">
               <span
-                className="h-2.5 w-2.5 rounded-full bg-[#E5484D] animate-pulse shrink-0"
+                className="h-2.5 w-2.5 rounded-full bg-danger animate-pulse shrink-0"
                 aria-hidden="true"
               />
               <VoiceActivityBars level={audioLevel} />
-              <span className="text-[13px] font-medium text-[#17191C]">
+              <span className="text-[13px] font-medium text-text-primary">
                 {t('ai.recordingLabel')}
               </span>
-              <span className="text-[13px] font-semibold text-[#17191C] tabular-nums">
+              <span className="text-[13px] font-semibold text-text-primary tabular-nums">
                 {formatDurationSeconds(recordingSeconds)}
               </span>
             </div>
@@ -1106,7 +1106,7 @@ export function AIInsightCard({
               <button
                 type="button"
                 onClick={handleCancelRecording}
-                className="min-h-[38px] rounded-[10px] px-2.5 text-[13px] font-medium text-[#667085] hover:bg-white hover:text-[#17191C] transition-colors cursor-pointer"
+                className="min-h-[38px] rounded-[10px] px-2.5 text-[13px] font-medium text-text-secondary hover:bg-surface hover:text-text-primary transition-colors cursor-pointer"
               >
                 {t('common.cancel')}
               </button>
@@ -1115,7 +1115,7 @@ export function AIInsightCard({
                 onClick={() => void handleStopToPreview()}
                 aria-label={t('ai.stopRecording')}
                 title={t('ai.stopRecording')}
-                className="flex min-h-[38px] items-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 text-[13px] font-medium text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
+                className="flex min-h-[38px] items-center gap-1.5 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] font-medium text-text-primary hover:bg-surface-muted transition-colors cursor-pointer"
               >
                 <Square className="h-3 w-3 fill-current" aria-hidden="true" />
               </button>
@@ -1123,14 +1123,14 @@ export function AIInsightCard({
                 type="button"
                 onClick={() => void handleSendVoiceDirectly()}
                 aria-label={t('ai.voice.sendRecording')}
-                className="flex min-h-[38px] items-center gap-1 rounded-[10px] bg-[#2F80ED] px-3 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer whitespace-nowrap"
+                className="flex min-h-[38px] items-center gap-1 rounded-[10px] bg-primary px-3 text-[13px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>{t('ai.sendBtn')}</span>
               </button>
             </div>
           </div>
         ) : voiceState === 'recorded' && recordedAudio ? (
-          <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] px-3 py-2">
+          <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border bg-surface-muted px-3 py-2">
             <AudioClipPlayer
               src={recordedAudio.localUrl}
               duration={recordedAudio.durationSeconds}
@@ -1140,7 +1140,7 @@ export function AIInsightCard({
                 type="button"
                 onClick={handleCancelRecording}
                 aria-label={t('ai.voice.discardRecording')}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium text-[#667085] whitespace-nowrap shrink-0 hover:bg-white hover:text-[#E5484D] transition-colors cursor-pointer"
+                className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium text-text-secondary whitespace-nowrap shrink-0 hover:bg-surface hover:text-danger transition-colors cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('common.delete')}</span>
@@ -1149,7 +1149,7 @@ export function AIInsightCard({
                 type="button"
                 disabled={isSending}
                 onClick={() => void sendRecordedAudioAttachment()}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[10px] bg-[#2F80ED] px-3.5 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[10px] bg-primary px-3.5 text-[13px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
               >
                 {voiceError && <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                 <span>{voiceError ? t('ai.voice.retrySend') : t('ai.sendBtn')}</span>
@@ -1157,14 +1157,14 @@ export function AIInsightCard({
             </div>
           </div>
         ) : voiceState === 'uploading' ? (
-          <div className="flex min-h-[48px] items-center gap-2 rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] px-3.5 py-2 text-[14px] text-[#667085]">
-            <Loader2 className="h-4 w-4 animate-spin text-[#2F80ED]" />
+          <div className="flex min-h-[48px] items-center gap-2 rounded-[12px] border border-border bg-surface-muted px-3.5 py-2 text-[14px] text-text-secondary">
+            <Loader2 className="h-4 w-4 animate-spin text-primary-text" />
             <span>{t('ai.voice.sendingVoice')}</span>
           </div>
         ) : (
           <form
             onSubmit={handleSubmitComposer}
-            className="relative flex items-center rounded-[12px] border border-[#E7E9ED] bg-[#F7F8FA] p-1 transition-all duration-150 focus-within:border-[#2F80ED] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2F80ED]/15"
+            className="relative flex items-center rounded-[12px] border border-border bg-surface-muted p-1 transition-all duration-150 focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary/15"
           >
             <div ref={menuContainerRef} className="relative shrink-0">
               <button
@@ -1172,7 +1172,7 @@ export function AIInsightCard({
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-expanded={menuOpen}
                 aria-label={t('ai.attachFile')}
-                className="flex h-10 w-10 items-center justify-center rounded-[10px] text-[#667085] hover:bg-white hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] text-text-secondary hover:bg-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors duration-150 cursor-pointer"
               >
                 <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -1181,33 +1181,33 @@ export function AIInsightCard({
                 <div
                   role="menu"
                   aria-label={t('ai.attachFile')}
-                  className="absolute bottom-12 left-0 z-30 w-[min(260px,70vw)] overflow-hidden rounded-[12px] border border-[#E7E9ED] bg-white p-1.5 shadow-xl"
+                  className="absolute bottom-12 left-0 z-30 w-[min(260px,70vw)] overflow-hidden rounded-[12px] border border-border bg-surface p-1.5 shadow-xl"
                 >
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => cameraInputRef.current?.click()}
-                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13.5px] font-medium text-[#17191C] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13.5px] font-medium text-text-primary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                   >
-                    <Camera className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+                    <Camera className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
                     <span>{t('ai.takePhoto', {defaultValue: 'Tomar foto'})}</span>
                   </button>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => galleryInputRef.current?.click()}
-                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13.5px] font-medium text-[#17191C] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13.5px] font-medium text-text-primary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                   >
-                    <ImageIcon className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+                    <ImageIcon className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
                     <span>{t('ai.chooseImage', {defaultValue: 'Elegir imagen'})}</span>
                   </button>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13.5px] font-medium text-[#17191C] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13.5px] font-medium text-text-primary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                   >
-                    <Paperclip className="h-4 w-4 shrink-0 text-[#667085]" aria-hidden="true" />
+                    <Paperclip className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden="true" />
                     <span>{t('ai.attachFile')}</span>
                   </button>
                 </div>
@@ -1221,7 +1221,7 @@ export function AIInsightCard({
               onFocus={handleComposerFocus}
               placeholder={t('ai.placeholder')}
               aria-label={t('ai.placeholder')}
-              className="min-w-0 flex-1 bg-transparent px-1.5 py-2 text-[14px] text-[#17191C] placeholder:text-[#7B8494] focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-1.5 py-2 text-[14px] text-text-primary placeholder:text-text-subtle focus:outline-none"
             />
 
             <div className="flex items-center gap-1 shrink-0">
@@ -1230,7 +1230,7 @@ export function AIInsightCard({
                 disabled={isSending}
                 onClick={() => void handleStartRecording()}
                 aria-label={t('ai.startVoice')}
-                className="flex h-10 w-10 items-center justify-center rounded-[10px] text-[#667085] hover:bg-white hover:text-[#2F80ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] text-text-secondary hover:bg-surface hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors duration-150 cursor-pointer disabled:opacity-50"
               >
                 <Mic className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
@@ -1239,10 +1239,10 @@ export function AIInsightCard({
                 type="submit"
                 disabled={!canSendTextOrFiles}
                 aria-label={t('ai.sendBtn')}
-                className={`flex h-10 w-10 items-center justify-center rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all duration-150 ${
+                className={`flex h-10 w-10 items-center justify-center rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-all duration-150 ${
                   canSendTextOrFiles
-                    ? 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] active:scale-[0.96] cursor-pointer'
-                    : 'bg-[#ECEEF2] text-[#7B8494] cursor-not-allowed'
+                    ? 'bg-primary text-white hover:bg-primary-hover active:scale-[0.96] cursor-pointer'
+                    : 'bg-surface-control text-text-subtle cursor-not-allowed'
                 }`}
               >
                 {isSending ? (
@@ -1258,7 +1258,7 @@ export function AIInsightCard({
         {(voiceError || composerError) && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-2 rounded-[10px] border border-[#E5484D]/25 bg-[#E5484D]/10 px-3 py-2 text-[12px] text-[#B42328]"
+            className="flex items-center justify-between gap-2 rounded-[10px] border border-danger/25 bg-danger/10 px-3 py-2 text-[12px] text-danger-text"
           >
             <span>{voiceError ?? composerError}</span>
             <button
@@ -1287,17 +1287,17 @@ export function AIInsightCard({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[85dvh] max-w-lg overflow-hidden rounded-[16px] bg-white p-2"
+            className="relative max-h-[85dvh] max-w-lg overflow-hidden rounded-[16px] bg-surface p-2"
           >
             <div className="flex items-center justify-between gap-3 px-2 py-1.5">
-              <span className="truncate text-[13px] font-medium text-[#17191C]">
+              <span className="truncate text-[13px] font-medium text-text-primary">
                 {previewImage.name}
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewImage(null)}
                 aria-label={t('common.close')}
-                className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-[8px] text-text-secondary hover:bg-surface-muted hover:text-text-primary cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

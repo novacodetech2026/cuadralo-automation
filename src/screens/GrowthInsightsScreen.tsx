@@ -53,11 +53,11 @@ function getCategoryIcon(category: GrowthInsightCategory) {
 function getPriorityTone(priority: GrowthInsightPriority): string {
   switch (priority) {
     case 'high':
-      return 'text-[#B42328]';
+      return 'text-danger-text';
     case 'medium':
-      return 'text-[#B45309]';
+      return 'text-warning-text';
     case 'low':
-      return 'text-[#526075]';
+      return 'text-text-muted';
   }
 }
 
@@ -334,14 +334,14 @@ export function GrowthInsightsScreen() {
   if (!canViewFinancials) {
     return (
       <div className="mx-auto w-full max-w-[1160px] px-4 py-6 sm:px-6 lg:px-8 md:py-8">
-        <div className="rounded-[16px] border border-[#E7E9ED] bg-white px-6 py-12 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+        <div className="rounded-[16px] border border-border bg-surface px-6 py-12 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] bg-primary-soft text-primary-text">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-[18px] font-semibold tracking-[-0.02em] text-[#17191C]">
+          <h1 className="mt-4 text-[18px] font-semibold tracking-[-0.02em] text-text-primary">
             {t('growthInsights.states.restrictedTitle')}
           </h1>
-          <p className="mx-auto mt-2 max-w-[460px] text-[14px] leading-relaxed text-[#667085]">
+          <p className="mx-auto mt-2 max-w-[460px] text-[14px] leading-relaxed text-text-secondary">
             {t('growthInsights.states.restrictedDesc')}
           </p>
         </div>
@@ -370,7 +370,7 @@ export function GrowthInsightsScreen() {
         <button
           type="button"
           onClick={() => openProfileSection('profile')}
-          className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#2F80ED] hover:text-[#1D64D8] cursor-pointer"
+          className="inline-flex items-center gap-1 text-[13.5px] font-medium text-primary-text hover:text-primary-text cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           <span>{t('growthInsights.backToAccount')}</span>
@@ -380,22 +380,22 @@ export function GrowthInsightsScreen() {
       {/* Header */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5 min-w-0">
-          <h1 className="text-[22px] sm:text-[26px] md:text-[28px] font-semibold leading-tight tracking-[-0.025em] text-[#17191C]">
+          <h1 className="text-[22px] sm:text-[26px] md:text-[28px] font-semibold leading-tight tracking-[-0.025em] text-text-primary">
             {t('growthInsights.title')}
           </h1>
-          <p className="text-[14px] leading-relaxed text-[#667085] max-w-[640px]">
+          <p className="text-[14px] leading-relaxed text-text-secondary max-w-[640px]">
             {t('growthInsights.subtitle')}
           </p>
           {lastGeneratedAt && !isLoading && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-[12px] text-[#667085]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-[12px] text-text-secondary">
               <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-[#98A2B3]" aria-hidden="true" />
+                <Clock className="h-3.5 w-3.5 text-text-icon" aria-hidden="true" />
                 {t('growthInsights.lastUpdated', {
                   time: formatRelativeDateTime(lastGeneratedAt, timezone),
                 })}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-medium text-[#526075]">
+              <span className="font-medium text-text-muted">
                 {aiEnriched
                   ? t('growthInsights.aiRefinedLabel')
                   : t('growthInsights.deterministicLabel')}
@@ -408,10 +408,10 @@ export function GrowthInsightsScreen() {
           type="button"
           disabled={isLoading || isRefreshing || isSubscriptionReadOnly}
           onClick={() => void loadOrSyncInsights(true)}
-          className="inline-flex min-h-[40px] items-center justify-center gap-2 self-start sm:self-auto whitespace-nowrap shrink-0 rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+          className="inline-flex min-h-[40px] items-center justify-center gap-2 self-start sm:self-auto whitespace-nowrap shrink-0 rounded-[10px] border border-border bg-surface px-4 py-2 text-[13.5px] font-semibold text-text-primary hover:bg-surface-muted transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <RefreshCw
-            className={`h-4 w-4 text-[#2F80ED] ${isRefreshing ? 'animate-spin' : ''}`}
+            className={`h-4 w-4 text-primary-text ${isRefreshing ? 'animate-spin' : ''}`}
             aria-hidden="true"
           />
           <span>
@@ -426,9 +426,9 @@ export function GrowthInsightsScreen() {
       {isSubscriptionReadOnly && (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-[12px] border border-[#F5D0A9] bg-[#FFFBF5] px-4 py-3 text-[13px] leading-relaxed text-[#92400E]"
+          className="flex items-start gap-2.5 rounded-[12px] border border-warning-border bg-warning-soft px-4 py-3 text-[13px] leading-relaxed text-warning-text"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <span>{t('growthInsights.states.readOnlyNotice')}</span>
         </div>
       )}
@@ -436,23 +436,23 @@ export function GrowthInsightsScreen() {
       {/* Executive Summary Strip (Single Unified Hairline-Divided Card) */}
       <section
         aria-label={t('growthInsights.title')}
-        className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white"
+        className="overflow-hidden rounded-[16px] border border-border bg-surface"
       >
-        <div className="grid grid-cols-1 divide-y divide-[#F0F2F5] sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
+        <div className="grid grid-cols-1 divide-y divide-border-subtle sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
           <div className="px-5 py-4 sm:px-6 sm:py-5">
-            <p className="text-[12.5px] font-medium text-[#667085]">
+            <p className="text-[12.5px] font-medium text-text-secondary">
               {t('growthInsights.summaryActive')}
             </p>
-            <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-[#17191C] tabular-nums">
+            <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-text-primary tabular-nums">
               {isLoading ? '—' : activeInsights.length}
             </p>
           </div>
 
           <div className="px-5 py-4 sm:px-6 sm:py-5">
-            <p className="text-[12.5px] font-medium text-[#667085]">
+            <p className="text-[12.5px] font-medium text-text-secondary">
               {t('growthInsights.summaryImpact')}
             </p>
-            <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-[#2F80ED] tabular-nums">
+            <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-primary-text tabular-nums">
               {isLoading
                 ? '—'
                 : totalEstimatedImpact > 0
@@ -462,10 +462,10 @@ export function GrowthInsightsScreen() {
           </div>
 
           <div className="px-5 py-4 sm:px-6 sm:py-5">
-            <p className="text-[12.5px] font-medium text-[#667085]">
+            <p className="text-[12.5px] font-medium text-text-secondary">
               {t('growthInsights.summaryCompleted')}
             </p>
-            <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-[#17191C] tabular-nums">
+            <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-text-primary tabular-nums">
               {isLoading ? '—' : completedCount}
             </p>
           </div>
@@ -479,7 +479,7 @@ export function GrowthInsightsScreen() {
           <div
             role="tablist"
             aria-label={t('growthInsights.title')}
-            className="inline-flex self-start rounded-[11px] border border-[#E7E9ED] bg-[#F8FAFC] p-1"
+            className="inline-flex self-start rounded-[11px] border border-border bg-app-bg p-1"
           >
             <button
               type="button"
@@ -488,12 +488,12 @@ export function GrowthInsightsScreen() {
               onClick={() => setActiveView('active')}
               className={`inline-flex items-center gap-1.5 rounded-[8px] px-3.5 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer ${
                 activeView === 'active'
-                  ? 'bg-white text-[#17191C] shadow-2xs'
-                  : 'text-[#667085] hover:text-[#17191C]'
+                  ? 'bg-surface text-text-primary shadow-2xs'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               <span>{t('growthInsights.tabs.active')}</span>
-              <span className="text-[12px] font-medium text-[#667085] tabular-nums">
+              <span className="text-[12px] font-medium text-text-secondary tabular-nums">
                 {activeInsights.length}
               </span>
             </button>
@@ -504,12 +504,12 @@ export function GrowthInsightsScreen() {
               onClick={() => setActiveView('history')}
               className={`inline-flex items-center gap-1.5 rounded-[8px] px-3.5 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer ${
                 activeView === 'history'
-                  ? 'bg-white text-[#17191C] shadow-2xs'
-                  : 'text-[#667085] hover:text-[#17191C]'
+                  ? 'bg-surface text-text-primary shadow-2xs'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               <span>{t('growthInsights.tabs.history')}</span>
-              <span className="text-[12px] font-medium text-[#667085] tabular-nums">
+              <span className="text-[12px] font-medium text-text-secondary tabular-nums">
                 {historyInsights.length}
               </span>
             </button>
@@ -530,16 +530,16 @@ export function GrowthInsightsScreen() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setCategoryFilter(option.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-[13px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+                  className={`inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-[13px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                     selected
-                      ? 'border-[#B8D4FE] bg-[#EAF3FF] font-semibold text-[#1D64D8]'
-                      : 'border-[#E7E9ED] bg-white font-medium text-[#526075] hover:bg-[#F7F8FA] hover:text-[#17191C]'
+                      ? 'border-primary-border bg-primary-soft font-semibold text-primary-text'
+                      : 'border-border bg-surface font-medium text-text-muted hover:bg-surface-muted hover:text-text-primary'
                   }`}
                 >
                   <span>{option.label}</span>
                   <span
                     className={`text-[11.5px] tabular-nums ${
-                      selected ? 'text-[#1D64D8]/80' : 'text-[#98A2B3]'
+                      selected ? 'text-primary-text/80' : 'text-text-icon'
                     }`}
                   >
                     {count}
@@ -554,25 +554,25 @@ export function GrowthInsightsScreen() {
       {/* Loading State */}
       {isLoading && (
         <div className="space-y-4" aria-busy="true" aria-live="polite">
-          <p className="text-[13px] font-medium text-[#667085]">
+          <p className="text-[13px] font-medium text-text-secondary">
             {t('growthInsights.states.loading')}
           </p>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6 space-y-3.5 animate-pulse motion-reduce:animate-none"
+                className="rounded-[16px] border border-border bg-surface p-5 sm:p-6 space-y-3.5 animate-pulse motion-reduce:animate-none"
               >
-                <div className="h-3.5 w-44 rounded bg-[#F0F2F5]" />
-                <div className="h-5 w-3/4 rounded bg-[#E7E9ED]" />
+                <div className="h-3.5 w-44 rounded bg-surface-muted" />
+                <div className="h-5 w-3/4 rounded bg-surface-control" />
                 <div className="space-y-2 pt-1">
-                  <div className="h-3.5 w-full rounded bg-[#F0F2F5]" />
-                  <div className="h-3.5 w-5/6 rounded bg-[#F0F2F5]" />
+                  <div className="h-3.5 w-full rounded bg-surface-muted" />
+                  <div className="h-3.5 w-5/6 rounded bg-surface-muted" />
                 </div>
-                <div className="h-16 w-full rounded-[12px] bg-[#F8FAFC]" />
+                <div className="h-16 w-full rounded-[12px] bg-app-bg" />
                 <div className="flex items-center justify-between pt-2">
-                  <div className="h-9 w-36 rounded-[10px] bg-[#EAF3FF]" />
-                  <div className="h-8 w-28 rounded-[8px] bg-[#F0F2F5]" />
+                  <div className="h-9 w-36 rounded-[10px] bg-primary-soft" />
+                  <div className="h-8 w-28 rounded-[8px] bg-surface-muted" />
                 </div>
               </div>
             ))}
@@ -584,21 +584,21 @@ export function GrowthInsightsScreen() {
       {!isLoading && errorMessage && (
         <div
           role="alert"
-          className="rounded-[16px] border border-[#E5484D]/25 bg-white px-6 py-10 text-center"
+          className="rounded-[16px] border border-danger/25 bg-surface px-6 py-10 text-center"
         >
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#FEF2F2] text-[#E5484D]">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-danger-soft text-danger">
             <AlertCircle className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h2 className="mt-3.5 text-[16px] font-semibold text-[#17191C]">
+          <h2 className="mt-3.5 text-[16px] font-semibold text-text-primary">
             {t('growthInsights.states.errorTitle')}
           </h2>
-          <p className="mx-auto mt-1.5 max-w-[420px] text-[13.5px] text-[#667085]">
+          <p className="mx-auto mt-1.5 max-w-[420px] text-[13.5px] text-text-secondary">
             {errorMessage}
           </p>
           <button
             type="button"
             onClick={() => void loadOrSyncInsights(false)}
-            className="mt-5 inline-flex min-h-[40px] items-center justify-center gap-2 rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer"
+            className="mt-5 inline-flex min-h-[40px] items-center justify-center gap-2 rounded-[10px] bg-primary px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>{t('growthInsights.states.retryBtn')}</span>
@@ -608,30 +608,30 @@ export function GrowthInsightsScreen() {
 
       {/* Insufficient Data State */}
       {showInsufficientState && (
-        <section className="rounded-[16px] border border-[#E7E9ED] bg-white px-5 py-8 sm:px-8 sm:py-10">
+        <section className="rounded-[16px] border border-border bg-surface px-5 py-8 sm:px-8 sm:py-10">
           <div className="mx-auto max-w-[580px] text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] bg-primary-soft text-primary-text">
               <TrendingUp className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h2 className="mt-4 text-[18px] font-semibold tracking-[-0.02em] text-[#17191C]">
+            <h2 className="mt-4 text-[18px] font-semibold tracking-[-0.02em] text-text-primary">
               {t('growthInsights.states.insufficientTitle')}
             </h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-[#667085]">
+            <p className="mt-2 text-[14px] leading-relaxed text-text-secondary">
               {t('growthInsights.states.insufficientDesc')}
             </p>
           </div>
 
-          <ul className="mx-auto mt-6 max-w-[540px] divide-y divide-[#F0F2F5] rounded-[12px] border border-[#E7E9ED] bg-[#F8FAFC]">
-            <li className="flex items-start gap-3 px-4 py-3 text-[13.5px] text-[#344054]">
-              <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+          <ul className="mx-auto mt-6 max-w-[540px] divide-y divide-border-subtle rounded-[12px] border border-border bg-app-bg">
+            <li className="flex items-start gap-3 px-4 py-3 text-[13.5px] text-text-primary">
+              <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
               <span>{t('growthInsights.states.insufficientHintSales')}</span>
             </li>
-            <li className="flex items-start gap-3 px-4 py-3 text-[13.5px] text-[#344054]">
-              <Package className="mt-0.5 h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+            <li className="flex items-start gap-3 px-4 py-3 text-[13.5px] text-text-primary">
+              <Package className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
               <span>{t('growthInsights.states.insufficientHintProducts')}</span>
             </li>
-            <li className="flex items-start gap-3 px-4 py-3 text-[13.5px] text-[#344054]">
-              <Receipt className="mt-0.5 h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
+            <li className="flex items-start gap-3 px-4 py-3 text-[13.5px] text-text-primary">
+              <Receipt className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
               <span>{t('growthInsights.states.insufficientHintExpenses')}</span>
             </li>
           </ul>
@@ -640,7 +640,7 @@ export function GrowthInsightsScreen() {
             <button
               type="button"
               onClick={() => navigateTo('ventas')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] bg-primary px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer"
             >
               <span>{t('growthInsights.states.actionRecordSale')}</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -648,14 +648,14 @@ export function GrowthInsightsScreen() {
             <button
               type="button"
               onClick={() => navigateTo('agregar-producto')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-border bg-surface px-4 py-2 text-[13.5px] font-semibold text-text-primary hover:bg-surface-muted transition-colors cursor-pointer"
             >
               <span>{t('growthInsights.states.actionAddProduct')}</span>
             </button>
             <button
               type="button"
               onClick={() => navigateTo('registrar-gasto')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-border bg-surface px-4 py-2 text-[13.5px] font-semibold text-text-primary hover:bg-surface-muted transition-colors cursor-pointer"
             >
               <span>{t('growthInsights.states.actionRecordExpense')}</span>
             </button>
@@ -665,22 +665,22 @@ export function GrowthInsightsScreen() {
 
       {/* Empty States (Active / Filtered / History) */}
       {!isLoading && !errorMessage && !showInsufficientState && visibleInsights.length === 0 && (
-        <section className="rounded-[16px] border border-[#E7E9ED] bg-white px-6 py-12 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#EAF3FF] text-[#2F80ED]">
+        <section className="rounded-[16px] border border-border bg-surface px-6 py-12 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] bg-primary-soft text-primary-text">
             {activeView === 'history' ? (
               <Clock className="h-5 w-5" aria-hidden="true" />
             ) : (
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             )}
           </div>
-          <h2 className="mt-3.5 text-[16px] font-semibold text-[#17191C]">
+          <h2 className="mt-3.5 text-[16px] font-semibold text-text-primary">
             {categoryFilter !== 'all'
               ? t('growthInsights.states.emptyFilteredTitle')
               : activeView === 'history'
                 ? t('growthInsights.states.emptyHistoryTitle')
                 : t('growthInsights.states.emptyActiveTitle')}
           </h2>
-          <p className="mx-auto mt-1.5 max-w-[440px] text-[13.5px] leading-relaxed text-[#667085]">
+          <p className="mx-auto mt-1.5 max-w-[440px] text-[13.5px] leading-relaxed text-text-secondary">
             {categoryFilter !== 'all'
               ? t('growthInsights.states.emptyFilteredDesc')
               : activeView === 'history'
@@ -691,7 +691,7 @@ export function GrowthInsightsScreen() {
             <button
               type="button"
               onClick={() => setCategoryFilter('all')}
-              className="mt-4 inline-flex min-h-[38px] items-center justify-center rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-1.5 text-[13px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
+              className="mt-4 inline-flex min-h-[38px] items-center justify-center rounded-[10px] border border-border bg-surface px-4 py-1.5 text-[13px] font-semibold text-text-primary hover:bg-surface-muted transition-colors cursor-pointer"
             >
               {t('growthInsights.states.clearFilterBtn')}
             </button>
@@ -720,62 +720,62 @@ export function GrowthInsightsScreen() {
             return (
               <article
                 key={insight.id}
-                className="flex flex-col justify-between rounded-[16px] border border-[#E7E9ED] bg-white p-5 sm:p-6 transition-colors hover:border-[#D0D5DD]"
+                className="flex flex-col justify-between rounded-[16px] border border-border bg-surface p-5 sm:p-6 transition-colors hover:border-border-strong"
               >
                 <div>
                   {/* Unboxed inline metadata line */}
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#2F80ED]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-primary-text">
                       <CategoryIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{t(`growthInsights.categories.${insight.category}`)}</span>
                     </span>
-                    <span className="text-[#D0D5DD]" aria-hidden="true">
+                    <span className="text-text-icon" aria-hidden="true">
                       ·
                     </span>
                     <span className={`font-semibold ${getPriorityTone(insight.priority)}`}>
                       {t(`growthInsights.priorities.${insight.priority}`)}
                     </span>
-                    <span className="text-[#D0D5DD]" aria-hidden="true">
+                    <span className="text-text-icon" aria-hidden="true">
                       ·
                     </span>
-                    <span className="text-[#667085]">{insight.periodLabel}</span>
+                    <span className="text-text-secondary">{insight.periodLabel}</span>
                   </div>
 
                   {/* Title */}
-                  <h2 className="mt-2.5 text-[16.5px] font-semibold leading-snug tracking-[-0.015em] text-[#17191C]">
+                  <h2 className="mt-2.5 text-[16.5px] font-semibold leading-snug tracking-[-0.015em] text-text-primary">
                     {insight.title}
                   </h2>
 
                   {/* Data-backed finding */}
                   <div className="mt-3 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#667085]">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-text-secondary">
                       {t('growthInsights.card.findingLabel')}
                     </p>
-                    <p className="text-[13.5px] leading-relaxed text-[#344054]">
+                    <p className="text-[13.5px] leading-relaxed text-text-primary">
                       {insight.finding}
                     </p>
                   </div>
 
                   {/* Recommended strategy */}
-                  <div className="mt-3.5 rounded-[12px] border border-[#F0F2F5] bg-[#F8FAFC] px-3.5 py-3 space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#526075]">
+                  <div className="mt-3.5 rounded-[12px] border border-border-subtle bg-app-bg px-3.5 py-3 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-text-muted">
                       {t('growthInsights.card.strategyLabel')}
                     </p>
-                    <p className="text-[13.5px] leading-relaxed text-[#17191C]">
+                    <p className="text-[13.5px] leading-relaxed text-text-primary">
                       {insight.strategy}
                     </p>
                   </div>
 
                   {/* Calculable potential impact */}
                   {hasImpact && (
-                    <div className="mt-3.5 flex items-center justify-between gap-3 rounded-[10px] border border-[#D4E6FF] bg-[#F4F9FF] px-3.5 py-2.5">
-                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#1D4ED8] min-w-0">
+                    <div className="mt-3.5 flex items-center justify-between gap-3 rounded-[10px] border border-primary-border bg-primary-soft px-3.5 py-2.5">
+                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary-text min-w-0">
                         <DollarSign className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">
                           {insight.impactLabel || t('growthInsights.card.impactLabel')}
                         </span>
                       </span>
-                      <span className="text-[15px] font-semibold text-[#1D64D8] tabular-nums shrink-0">
+                      <span className="text-[15px] font-semibold text-primary-text tabular-nums shrink-0">
                         {formatCurrencyCompact(
                           insight.impactAmount,
                           insight.currency || currency,
@@ -787,13 +787,13 @@ export function GrowthInsightsScreen() {
                 </div>
 
                 {/* Footer actions */}
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#F0F2F5] pt-4">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-border-subtle pt-4">
                   {insight.status === 'active' ? (
                     <>
                       <button
                         type="button"
                         onClick={() => exploreInsightWithAI(insight.aiContextPrompt)}
-                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] bg-[#2F80ED] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
+                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] bg-primary px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{t('growthInsights.card.exploreBtn')}</span>
@@ -804,10 +804,10 @@ export function GrowthInsightsScreen() {
                           type="button"
                           disabled={isBusy || isSubscriptionReadOnly}
                           onClick={() => void handleStatusChange(insight, 'completed')}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-[#E7E9ED] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-border bg-surface px-3 py-1.5 text-[12.5px] font-medium text-text-primary hover:bg-surface-muted transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <CheckCircle2
-                            className="h-3.5 w-3.5 text-[#16A36A]"
+                            className="h-3.5 w-3.5 text-success"
                             aria-hidden="true"
                           />
                           <span>{t('growthInsights.card.completeBtn')}</span>
@@ -818,7 +818,7 @@ export function GrowthInsightsScreen() {
                           onClick={() => void handleStatusChange(insight, 'dismissed')}
                           aria-label={t('growthInsights.card.dismissBtn')}
                           title={t('growthInsights.card.dismissBtn')}
-                          className="inline-flex min-h-[36px] items-center gap-1 rounded-[9px] border border-[#E7E9ED] bg-white px-2.5 py-1.5 text-[12.5px] font-medium text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-[9px] border border-border bg-surface px-2.5 py-1.5 text-[12.5px] font-medium text-text-secondary hover:bg-surface-muted hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                           <span className="hidden sm:inline">
@@ -832,8 +832,8 @@ export function GrowthInsightsScreen() {
                       <span
                         className={`text-[12.5px] font-medium ${
                           insight.status === 'completed'
-                            ? 'text-[#16A36A]'
-                            : 'text-[#667085]'
+                            ? 'text-success'
+                            : 'text-text-secondary'
                         }`}
                       >
                         {insight.status === 'completed'
@@ -849,7 +849,7 @@ export function GrowthInsightsScreen() {
                         <button
                           type="button"
                           onClick={() => exploreInsightWithAI(insight.aiContextPrompt)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-[#E7E9ED] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#2F80ED] hover:bg-[#EAF3FF]/60 transition-colors cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-border bg-surface px-3 py-1.5 text-[12.5px] font-medium text-primary-text hover:bg-primary-soft/60 transition-colors cursor-pointer"
                         >
                           <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{t('growthInsights.card.exploreBtn')}</span>
@@ -858,9 +858,9 @@ export function GrowthInsightsScreen() {
                           type="button"
                           disabled={isBusy || isSubscriptionReadOnly}
                           onClick={() => void handleStatusChange(insight, 'active')}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-[#E7E9ED] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-border bg-surface px-3 py-1.5 text-[12.5px] font-medium text-text-primary hover:bg-surface-muted transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <RotateCcw className="h-3.5 w-3.5 text-[#526075]" aria-hidden="true" />
+                          <RotateCcw className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
                           <span>{t('growthInsights.card.reopenBtn')}</span>
                         </button>
                       </div>

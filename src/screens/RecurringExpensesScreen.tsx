@@ -68,13 +68,13 @@ export function RecurringExpensesScreen() {
   if (!canViewFinancials) {
     return (
       <div className="mx-auto max-w-[760px] px-4 pt-6 sm:px-5 sm:pt-10 md:px-8">
-        <section className="rounded-2xl border border-[#E7E9ED] bg-white p-4 sm:p-6 text-center">
-          <h1 className="font-semibold text-[#17191C]">{t('expenses.restrictedTitle')}</h1>
-          <p className="mt-2 text-sm text-[#667085]">{t('expenses.restrictedDesc')}</p>
+        <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6 text-center">
+          <h1 className="font-semibold text-text-primary">{t('expenses.restrictedTitle')}</h1>
+          <p className="mt-2 text-sm text-text-secondary">{t('expenses.restrictedDesc')}</p>
           <button
             type="button"
             onClick={() => navigateTo('gastos')}
-            className="mt-4 text-sm font-semibold text-[#2F80ED] hover:underline cursor-pointer"
+            className="mt-4 text-sm font-semibold text-primary-text hover:underline cursor-pointer"
           >
             {t('common.back')}
           </button>
@@ -84,7 +84,7 @@ export function RecurringExpensesScreen() {
   }
 
   const inputCls =
-    'mt-1 min-h-11 w-full rounded-xl border border-[#E7E9ED] bg-white px-3 text-sm text-[#17191C] transition-colors focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15';
+    'mt-1 min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text-primary transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15';
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-5 md:px-8">
@@ -104,19 +104,19 @@ export function RecurringExpensesScreen() {
       />
 
       {error && (
-        <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div role="alert" className="mb-4 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-text">
           {error}
         </div>
       )}
 
       <div className="space-y-3">
         {!recurringExpenses.length && (
-          <section className="rounded-2xl border border-dashed border-[#D5D9E0] bg-white px-5 py-14 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAF3FF] text-[#2F80ED]">
+          <section className="rounded-2xl border border-dashed border-border bg-surface px-5 py-14 text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-soft text-primary-text">
               <Repeat2 className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h2 className="text-[16px] font-semibold text-[#17191C]">{t('recurringExpense.emptyTitle')}</h2>
-            <p className="mx-auto mt-1.5 max-w-md text-sm text-[#667085]">{t('recurringExpense.emptyDesc')}</p>
+            <h2 className="text-[16px] font-semibold text-text-primary">{t('recurringExpense.emptyTitle')}</h2>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-text-secondary">{t('recurringExpense.emptyDesc')}</p>
             {!isSubscriptionReadOnly && (
               <div className="mt-5 flex justify-center">
                 <PrimaryButton onClick={() => navigateTo('registrar-gasto')}>
@@ -133,18 +133,18 @@ export function RecurringExpensesScreen() {
           const isConfirmingCancel = confirmCancelId === item.id;
           const isSaving = savingId === item.id;
           return (
-            <article key={item.id} className="overflow-hidden rounded-2xl border border-[#E7E9ED] bg-white">
+            <article key={item.id} className="overflow-hidden rounded-2xl border border-border bg-surface">
               <div className="flex flex-wrap items-start justify-between gap-4 p-5">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FF] text-[#2F80ED]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-text">
                     <Repeat2 className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <h2 className="break-words font-semibold text-[#17191C]">{item.description}</h2>
-                    <p className="mt-1 text-sm text-[#667085] tabular-nums">
+                    <h2 className="break-words font-semibold text-text-primary">{item.description}</h2>
+                    <p className="mt-1 text-sm text-text-secondary tabular-nums">
                       {frequencyLabel(item.frequency)} · {formatCurrency(item.amount)}
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#667085] tabular-nums">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary tabular-nums">
                       <span className="inline-flex items-center gap-1">
                         <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
                         {t('recurringExpense.nextRun')}: {item.nextRunDate}
@@ -159,8 +159,8 @@ export function RecurringExpensesScreen() {
                   className={
                     'rounded-full px-2.5 py-1 text-xs font-semibold ' +
                     (item.status === 'active'
-                      ? 'bg-[#EAF7F0] text-[#117A50]'
-                      : 'bg-[#F2F4F7] text-[#526075]')
+                      ? 'bg-success-soft text-success-text'
+                      : 'bg-surface-hover text-text-muted')
                   }
                 >
                   {statusLabel(item.status)}
@@ -168,8 +168,8 @@ export function RecurringExpensesScreen() {
               </div>
 
               {isEditing && (
-                <div className="grid gap-3 border-t border-[#F0F2F5] bg-[#FAFBFD] p-5 sm:grid-cols-2">
-                  <label className="text-xs font-medium text-[#667085]">
+                <div className="grid gap-3 border-t border-border-subtle bg-surface-subtle p-5 sm:grid-cols-2">
+                  <label className="text-xs font-medium text-text-secondary">
                     {t('expenses.descriptionLabel')}
                     <input
                       value={draft.description ?? ''}
@@ -177,7 +177,7 @@ export function RecurringExpensesScreen() {
                       className={inputCls}
                     />
                   </label>
-                  <label className="text-xs font-medium text-[#667085]">
+                  <label className="text-xs font-medium text-text-secondary">
                     {t('expenses.amountLabel')}
                     <input
                       type="number"
@@ -188,7 +188,7 @@ export function RecurringExpensesScreen() {
                       className={`${inputCls} tabular-nums`}
                     />
                   </label>
-                  <label className="text-xs font-medium text-[#667085]">
+                  <label className="text-xs font-medium text-text-secondary">
                     {t('expenses.categoryLabel')}
                     <select
                       value={draft.category ?? item.category}
@@ -202,7 +202,7 @@ export function RecurringExpensesScreen() {
                       ))}
                     </select>
                   </label>
-                  <label className="text-xs font-medium text-[#667085]">
+                  <label className="text-xs font-medium text-text-secondary">
                     {t('recurringExpense.frequency')}
                     <select
                       value={draft.frequency ?? item.frequency}
@@ -216,7 +216,7 @@ export function RecurringExpensesScreen() {
                       ))}
                     </select>
                   </label>
-                  <label className="text-xs font-medium text-[#667085]">
+                  <label className="text-xs font-medium text-text-secondary">
                     {t('recurringExpense.startDate')}
                     <input
                       type="date"
@@ -225,7 +225,7 @@ export function RecurringExpensesScreen() {
                       className={`${inputCls} tabular-nums`}
                     />
                   </label>
-                  <label className="text-xs font-medium text-[#667085]">
+                  <label className="text-xs font-medium text-text-secondary">
                     {t('recurringExpense.endDate')}
                     <input
                       type="date"
@@ -235,7 +235,7 @@ export function RecurringExpensesScreen() {
                       className={`${inputCls} tabular-nums`}
                     />
                   </label>
-                  <label className="text-xs font-medium text-[#667085] sm:col-span-2">
+                  <label className="text-xs font-medium text-text-secondary sm:col-span-2">
                     {t('expenses.noteLabel')}
                     <input
                       value={draft.note ?? ''}
@@ -247,7 +247,7 @@ export function RecurringExpensesScreen() {
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="min-h-10 rounded-lg border border-[#E7E9ED] bg-white px-3.5 text-sm font-medium text-[#526075] hover:bg-[#F7F8FA] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer"
+                      className="min-h-10 rounded-lg border border-border bg-surface px-3.5 text-sm font-medium text-text-muted hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer"
                     >
                       {t('common.cancel')}
                     </button>
@@ -255,7 +255,7 @@ export function RecurringExpensesScreen() {
                       type="button"
                       disabled={isSaving}
                       onClick={() => void saveEdit(item.id)}
-                      className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#2F80ED] px-4 text-sm font-semibold text-white hover:bg-[#1D64D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 transition-colors cursor-pointer disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {isSaving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                       <span>{t('recurringExpense.saveChanges')}</span>
@@ -268,9 +268,9 @@ export function RecurringExpensesScreen() {
                 <div
                   role="alertdialog"
                   aria-label={t('recurringExpense.cancelRule')}
-                  className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5484D]/25 bg-[#FEF2F2]/70 px-5 py-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 border-t border-danger/25 bg-danger-soft/70 px-5 py-3.5"
                 >
-                  <p className="text-[13px] font-medium text-[#991B1B]">
+                  <p className="text-[13px] font-medium text-danger-text">
                     {t('recurringExpense.confirmCancel')}
                   </p>
                   <div className="flex items-center gap-2 shrink-0">
@@ -278,7 +278,7 @@ export function RecurringExpensesScreen() {
                       type="button"
                       disabled={isSaving}
                       onClick={() => setConfirmCancelId(null)}
-                      className="min-h-9 rounded-lg border border-[#E7E9ED] bg-white px-3 text-xs font-semibold text-[#344054] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                      className="min-h-9 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                     >
                       {t('common.cancel')}
                     </button>
@@ -286,7 +286,7 @@ export function RecurringExpensesScreen() {
                       type="button"
                       disabled={isSaving}
                       onClick={() => void changeStatus(item, 'cancelled')}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#C63237] px-3 text-xs font-semibold text-white hover:bg-[#A92429] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/40 cursor-pointer disabled:opacity-60"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-danger px-3 text-xs font-semibold text-white hover:bg-danger-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 cursor-pointer disabled:opacity-60"
                     >
                       {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                       <span>{t('recurringExpense.cancelRule')}</span>
@@ -296,12 +296,12 @@ export function RecurringExpensesScreen() {
               ) : (
                 item.status !== 'cancelled' &&
                 item.status !== 'completed' && (
-                  <div className="flex flex-wrap justify-end gap-2 border-t border-[#F0F2F5] px-5 py-3">
+                  <div className="flex flex-wrap justify-end gap-2 border-t border-border-subtle px-5 py-3">
                     <button
                       disabled={isSaving}
                       type="button"
                       onClick={() => beginEdit(item)}
-                      className="min-h-9 rounded-lg border border-[#E7E9ED] bg-white px-3 text-xs font-semibold text-[#344054] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer disabled:opacity-50"
+                      className="min-h-9 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {t('recurringExpense.edit')}
                     </button>
@@ -310,7 +310,7 @@ export function RecurringExpensesScreen() {
                         disabled={isSaving}
                         type="button"
                         onClick={() => void changeStatus(item, 'paused')}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E7E9ED] bg-white px-3 text-xs font-semibold text-[#344054] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t('recurringExpense.pause')}</span>
@@ -320,7 +320,7 @@ export function RecurringExpensesScreen() {
                         disabled={isSaving}
                         type="button"
                         onClick={() => void changeStatus(item, 'active')}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E7E9ED] bg-white px-3 text-xs font-semibold text-[#344054] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <Play className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t('recurringExpense.resume')}</span>
@@ -333,7 +333,7 @@ export function RecurringExpensesScreen() {
                         setEditingId(null);
                         setConfirmCancelId(item.id);
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-[#C63237] hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/40 transition-colors cursor-pointer disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-danger-text hover:bg-danger-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t('recurringExpense.cancelRule')}</span>

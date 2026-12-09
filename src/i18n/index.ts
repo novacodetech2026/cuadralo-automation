@@ -11,6 +11,7 @@ import { nl } from './locales/nl';
 import { pt } from './locales/pt';
 import { recurringExpenseTranslations } from './recurringExpense';
 import { growthInsightsTranslations } from './growthInsights';
+import { themeTranslations } from './theme';
 
 export const LANGUAGE_STORAGE_KEY = 'cuadralo.language';
 
@@ -92,6 +93,7 @@ for (const language of languages) {
   Object.assign(resources[language.code].translation, {
     recurringExpense: recurringExpenseTranslations[language.code],
     growthInsights: growthInsightsTranslations[language.code],
+    theme: themeTranslations[language.code],
   });
 }
 

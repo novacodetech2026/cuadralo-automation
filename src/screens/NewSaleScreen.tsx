@@ -122,7 +122,7 @@ export function NewSaleScreen() {
               }
             />
           ) : (
-            <div className="overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]">
+            <div className="overflow-hidden rounded-[16px] border border-border bg-surface divide-y divide-border-subtle">
               {filteredProducts.map((product) => (
                 <ProductRow
                   key={product.id}
@@ -139,16 +139,16 @@ export function NewSaleScreen() {
         </div>
 
         <aside className="hidden lg:block lg:sticky lg:top-6">
-          <div className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-5">
+          <div className="rounded-[16px] border border-border bg-surface p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[17px] font-semibold text-[#17191C]">
+              <h2 className="text-[17px] font-semibold text-text-primary">
                 {t('pos.orderSummary')}
               </h2>
               {hasCartItems && (
                 <button
                   type="button"
                   onClick={clearCart}
-                  className="text-[13px] font-medium text-[#667085] hover:text-[#E5484D] transition-colors cursor-pointer"
+                  className="text-[13px] font-medium text-text-secondary hover:text-danger transition-colors cursor-pointer"
                 >
                   {t('pos.clearCart')}
                 </button>
@@ -157,19 +157,19 @@ export function NewSaleScreen() {
 
             {!hasCartItems ? (
               <div className="py-8 text-center">
-                <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#F7F8FA] text-[#667085]">
+                <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-[10px] bg-surface-muted text-text-secondary">
                   <ShoppingBag className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <p className="text-[14px] font-medium text-[#17191C]">
+                <p className="text-[14px] font-medium text-text-primary">
                   {t('pos.cartEmptyTitle')}
                 </p>
-                <p className="mt-1 text-[13px] text-[#667085]">
+                <p className="mt-1 text-[13px] text-text-secondary">
                   {t('pos.cartEmptyDesc')}
                 </p>
               </div>
             ) : (
               <>
-                <div className="mt-4 max-h-[340px] overflow-y-auto divide-y divide-[#F0F2F5] border-t border-b border-[#E7E9ED]">
+                <div className="mt-4 max-h-[340px] overflow-y-auto divide-y divide-border-subtle border-t border-b border-border">
                   {cart.map((item) => {
                     const liveProduct = productById.get(item.productId);
                     const maxStock = liveProduct?.stock ?? item.availableStock;
@@ -184,24 +184,24 @@ export function NewSaleScreen() {
                           <ProductImage
                             src={liveProduct?.imageUrl ?? item.imageUrl}
                             alt={item.name}
-                            className="h-9 w-9 shrink-0 rounded-[8px] border border-[#E7E9ED]"
+                            className="h-9 w-9 shrink-0 rounded-[8px] border border-border"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[14px] font-medium text-[#17191C]">
+                            <p className="truncate text-[14px] font-medium text-text-primary">
                               {item.name}
                             </p>
-                            <p className="mt-0.5 text-[13px] text-[#667085] tabular-nums">
+                            <p className="mt-0.5 text-[13px] text-text-secondary tabular-nums">
                               {formatCurrency(roundMoney(item.unitPrice * item.quantity))}
                             </p>
                           </div>
                         </div>
 
-                        <div className="inline-flex items-center rounded-[10px] border border-[#E7E9ED] bg-[#F7F8FA] p-0.5">
+                        <div className="inline-flex items-center rounded-[10px] border border-border bg-surface-muted p-0.5">
                           <button
                             type="button"
                             onClick={() => decrementCartItem(item.productId)}
                             aria-label={`${item.name} -`}
-                            className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-white text-[#17191C] border border-[#E7E9ED] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
+                            className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-surface text-text-primary border border-border hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -215,10 +215,10 @@ export function NewSaleScreen() {
                             disabled={atLimit}
                             onClick={() => incrementCartItem(item.productId)}
                             aria-label={`${item.name} +`}
-                            className={`flex h-9 w-9 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
+                            className={`flex h-9 w-9 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                               atLimit
-                                ? 'bg-[#E7E9ED] text-[#667085] cursor-not-allowed'
-                                : 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] cursor-pointer'
+                                ? 'bg-surface-control text-text-secondary cursor-not-allowed'
+                                : 'bg-primary text-white hover:bg-primary-hover cursor-pointer'
                             }`}
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -230,14 +230,14 @@ export function NewSaleScreen() {
                 </div>
 
                 <div className="mt-4 flex items-baseline justify-between">
-                  <span className="text-[14px] text-[#667085]">
+                  <span className="text-[14px] text-text-secondary">
                     {formatCountLabel(
                       cartItemCount,
                       t('common.productSingular'),
                       t('common.productPlural')
                     )}
                   </span>
-                  <span className="text-[22px] font-bold text-[#17191C] tabular-nums">
+                  <span className="text-[22px] font-bold text-text-primary tabular-nums">
                     {formatCurrency(cartTotal)}
                   </span>
                 </div>
@@ -258,13 +258,13 @@ export function NewSaleScreen() {
       </div>
 
       {hasCartItems && (
-        <div className="fixed bottom-16 left-0 right-0 z-30 border-t border-[#E7E9ED] bg-white px-5 py-3 pb-safe md:bottom-0 md:left-[260px] lg:hidden">
+        <div className="fixed bottom-16 left-0 right-0 z-30 border-t border-border bg-surface px-5 py-3 pb-safe md:bottom-0 md:left-[260px] lg:hidden">
           <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[12px] font-medium text-[#667085] tabular-nums">
+              <p className="text-[12px] font-medium text-text-secondary tabular-nums">
                 {t('pos.cartBarItems', { count: cartItemCount })}
               </p>
-              <p className="text-[18px] font-bold leading-tight text-[#17191C] tabular-nums">
+              <p className="text-[18px] font-bold leading-tight text-text-primary tabular-nums">
                 {formatCurrency(cartTotal)}
               </p>
             </div>
