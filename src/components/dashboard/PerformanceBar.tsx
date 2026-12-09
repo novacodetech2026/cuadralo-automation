@@ -158,10 +158,10 @@ function ComparisonSparkline({
 }
 
 const METRIC_CONFIG = [
-  { icon: Wallet, accent: '#2F80ED', iconBg: 'bg-[#EAF3FF] text-[#2F80ED] dark:bg-[#2F80ED]/15 ', value: 'text-[#2F80ED] ' },
+  { icon: Wallet, accent: '#2F80ED', iconBg: 'bg-[#EAF3FF] text-[#2F80ED] ', value: 'text-[#2F80ED] ' },
   { icon: ShoppingCart, accent: '#16A36A', iconBg: 'bg-[#E9F7F0] text-[#16A36A] ', value: 'text-slate-950 ' },
   { icon: ReceiptText, accent: '#E5484D', iconBg: 'bg-[#FFF0F0] text-[#E5484D] ', value: 'text-slate-950 ' },
-  { icon: Scale, accent: '#2F80ED', iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 ', value: 'text-[#2F80ED] ' },
+  { icon: Scale, accent: '#2F80ED', iconBg: 'bg-blue-50 text-blue-600 ', value: 'text-[#2F80ED] ' },
 ] as const;
 
 function MetricCard({
@@ -181,7 +181,7 @@ function MetricCard({
   const config = METRIC_CONFIG[index];
   const Icon = config.icon;
   return (
-    <article className={`group relative flex min-h-[174px] min-w-0 flex-col overflow-visible rounded-2xl border bg-white p-4 text-slate-900 shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_12px_28px_-16px_rgba(47,128,237,0.20)] hover:border-blue-200 sm:min-h-[190px] sm:p-5 ${index === 0 ? 'border-blue-100 ' : 'border-slate-200'}`}>
+    <article className={`group relative flex min-h-[174px] min-w-0 flex-col overflow-visible rounded-2xl border bg-white p-4 text-slate-900 shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_12px_28px_-16px_rgba(47,128,237,0.20)] sm:min-h-[190px] sm:p-5 ${index === 0 ? 'border-blue-100 ' : 'border-slate-200'}`}>
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${config.iconBg}`}>
@@ -298,7 +298,7 @@ export function PerformanceBar({
           current={metrics.operatingBalance}
           previous={null}
           delta={margin !== null ? (
-            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums ${margin < 0 ? 'border-red-200 bg-red-50 text-red-700 ' : 'border-blue-200 bg-blue-50 text-blue-700  dark:bg-blue-500/10 '}`}>
+            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums ${margin < 0 ? 'border-red-200 bg-red-50 text-red-700 ' : 'border-blue-200 bg-blue-50 text-blue-700  '}`}>
               {t('dashboard.perf.margin', { value: formatPercent(margin, locale, 'raw') })}
             </span>
           ) : (
