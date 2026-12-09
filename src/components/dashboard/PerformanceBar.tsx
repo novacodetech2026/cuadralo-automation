@@ -158,10 +158,10 @@ function ComparisonSparkline({
 }
 
 const METRIC_CONFIG = [
-  { icon: Wallet, accent: '#2F80ED', iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300', value: 'text-blue-700 dark:text-blue-300' },
-  { icon: ShoppingCart, accent: '#16A36A', iconBg: 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300', value: 'text-slate-950 dark:text-white' },
-  { icon: ReceiptText, accent: '#E5484D', iconBg: 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300', value: 'text-slate-950 dark:text-white' },
-  { icon: Scale, accent: '#2F80ED', iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300', value: 'text-blue-700 dark:text-blue-300' },
+  { icon: Wallet, accent: '#2F80ED', iconBg: 'bg-[#EAF3FF] text-[#2F80ED] dark:bg-[#2F80ED]/15 dark:text-[#78B5FF]', value: 'text-[#2F80ED] dark:text-[#78B5FF]' },
+  { icon: ShoppingCart, accent: '#16A36A', iconBg: 'bg-[#E9F7F0] text-[#16A36A] dark:bg-[#16A36A]/15 dark:text-[#54D69A]', value: 'text-slate-950 dark:text-white' },
+  { icon: ReceiptText, accent: '#E5484D', iconBg: 'bg-[#FFF0F0] text-[#E5484D] dark:bg-[#E5484D]/15 dark:text-[#FF8588]', value: 'text-slate-950 dark:text-white' },
+  { icon: Scale, accent: '#2F80ED', iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300', value: 'text-[#2F80ED] dark:text-[#78B5FF]' },
 ] as const;
 
 function MetricCard({
@@ -246,7 +246,7 @@ export function PerformanceBar({
     <section aria-label={ariaLabel} data-perf-bar="" className="order-1 min-w-0 space-y-3.5">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0.5">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-gradient-to-r from-blue-500 to-blue-500 shadow-[0_0_0_4px_rgba(47,128,237,0.10)]" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-full bg-gradient-to-r from-[#2F80ED] to-[#16A36A] shadow-[0_0_0_4px_rgba(47,128,237,0.10)]" aria-hidden="true" />
           <h2 className="text-[15px] font-bold tracking-[-0.025em] text-slate-900 dark:text-white">{t('dashboard.perf.title')}</h2>
         </div>
         <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-slate-500 dark:text-slate-400">
