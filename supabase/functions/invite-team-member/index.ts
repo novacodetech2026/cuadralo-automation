@@ -138,5 +138,16 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  return reply(200, { invitation, delivery });
+  const normalizedInvitation = {
+    id: invitation.id,
+    business_id: invitation.businessId,
+    email: invitation.email,
+    role: invitation.role,
+    status: invitation.status,
+    invited_by: invitation.invitedBy ?? null,
+    created_at: invitation.createdAt,
+    expires_at: invitation.expiresAt,
+    accepted_at: invitation.acceptedAt ?? null,
+  };
+  return reply(200, { invitation: normalizedInvitation, delivery });
 });
