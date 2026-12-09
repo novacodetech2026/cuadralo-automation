@@ -1,7 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertCircle,
-  Camera,
   Image as ImageIcon,
   Loader2,
   Lock,
@@ -60,7 +59,6 @@ export function EditProductScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const submitLock = useRef(false);
 
-  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
   const currencyCode = currentBusiness?.currency || 'DOP';
@@ -235,18 +233,9 @@ export function EditProductScreen() {
           </div>
 
           <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={(e) => void handleImageSelected(e)}
-            className="hidden"
-            aria-hidden="true"
-          />
-          <input
             ref={galleryInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif,.ico"
             onChange={(e) => void handleImageSelected(e)}
             className="hidden"
             aria-hidden="true"
@@ -305,19 +294,11 @@ export function EditProductScreen() {
               <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
                 <SecondaryButton
                   disabled={isUploadingImage}
-                  onClick={() => cameraInputRef.current?.click()}
-                  className="min-h-[38px] px-3.5 text-[13px]"
-                >
-                  <Camera className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
-                  <span>{t('inventory.uploadPhotoBtn')}</span>
-                </SecondaryButton>
-                <SecondaryButton
-                  disabled={isUploadingImage}
                   onClick={() => galleryInputRef.current?.click()}
                   className="min-h-[38px] px-3.5 text-[13px]"
                 >
                   <ImageIcon className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
-                  <span>JPG / PNG / WEBP</span>
+                  <span>{t('inventory.uploadPhotoBtn')}</span>
                 </SecondaryButton>
               </div>
             </div>
