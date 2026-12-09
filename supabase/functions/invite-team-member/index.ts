@@ -11,7 +11,7 @@ const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers });
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error ?? "");
+  return error instanceof Error ? error.message : typeof error === "object" && error !== null && "message" in error ? String(error.message) : String(error ?? "");
 }
 
 function isExistingUserError(error: unknown): boolean {
@@ -67,6 +67,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let invitation: Record<string, unknown> | null = null;
+  let createdNew = false;
   if (payload.action === "create") {
     const email = payload.email?.trim().toLowerCase() ?? "";
     if (!payload.businessId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.businessId)) {
@@ -84,10 +85,33 @@ Deno.serve(async (req: Request) => {
       p_email: email,
       p_role: payload.role,
     });
-    if (error || !data) {
-      return reply(400, { error: errorMessage(error) || "INVITATION_CREATE_FAILED" });
+    if (error?.message === "INVITATION_ALREADY_PENDING") {
+      // Recover an existing pending invitation through the caller's RLS and
+      // the resend RPC, which independently enforces manager and role checks.
+      const { data: pending, error: lookupError } = await caller
+        .from("business_invitations")
+        .select("id, role")
+        .eq("business_id", payload.businessId)
+        .eq("email", email)
+        .eq("status", "pending")
+        .maybeSingle();
+      if (lookupError || !pending || pending.role !== payload.role) {
+        return reply(409, { error: "INVITATION_ALREADY_PENDING" });
+      }
+      const { data: renewed, error: renewError } = await caller.rpc("resend_business_invitation", {
+        p_invitation_id: pending.id,
+      });
+      if (renewError || !renewed) {
+        return reply(400, { error: renewError?.message || "INVITATION_RESEND_FAILED" });
+      }
+      invitation = renewed as Record<string, unknown>;
+    } else {
+      if (error || !data) {
+        return reply(400, { error: error?.message || "INVITATION_CREATE_FAILED" });
+      }
+      invitation = data as Record<string, unknown>;
+      createdNew = true;
     }
-    invitation = data as Record<string, unknown>;
   } else if (payload.action === "resend") {
     if (!payload.invitationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.invitationId)) {
       return reply(400, { error: "INVALID_INVITATION" });
@@ -117,7 +141,7 @@ Deno.serve(async (req: Request) => {
   if (inviteError) {
     if (!isExistingUserError(inviteError)) {
       console.error("Supabase Auth could not send the team invitation", inviteError);
-      if (payload.action === "create" && invitation.id) {
+      if (createdNew && invitation.id) {
         await caller.rpc("cancel_business_invitation", {
           p_invitation_id: invitation.id,
         }).catch(() => undefined);
