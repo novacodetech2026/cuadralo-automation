@@ -703,32 +703,51 @@ export const businessRepository = {
     role: 'admin' | 'employee';
   }): Promise<BusinessInvitationRecord> {
     const client = requireSupabase();
-    const { data, error } = await client.rpc('invite_business_member', {
-      p_business_id: input.businessId,
-      p_email: input.email.trim().toLowerCase(),
-      p_role: input.role,
+    const { data, error } = await client.functions.invoke<{
+      invitation?: InvitationRow;
+      error?: string;
+    }>('invite-team-member', {
+      body: {
+        action: 'create',
+        businessId: input.businessId,
+        email: input.email.trim().toLowerCase(),
+        role: input.role,
+      },
     });
 
-    if (error || !data) {
-      throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
+    if (error || data?.error || !data?.invitation) {
+      throw new Error(
+        translateSupabaseError(
+          error ?? data?.error,
+          i18n.t('common.errorGeneric')
+        )
+      );
     }
 
-    return mapInvitation(data as InvitationRow);
+    return mapInvitation(data.invitation);
   },
 
   async resendBusinessInvitation(
     invitationId: string
   ): Promise<BusinessInvitationRecord> {
     const client = requireSupabase();
-    const { data, error } = await client.rpc('resend_business_invitation', {
-      p_invitation_id: invitationId,
+    const { data, error } = await client.functions.invoke<{
+      invitation?: InvitationRow;
+      error?: string;
+    }>('invite-team-member', {
+      body: { action: 'resend', invitationId },
     });
 
-    if (error || !data) {
-      throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
+    if (error || data?.error || !data?.invitation) {
+      throw new Error(
+        translateSupabaseError(
+          error ?? data?.error,
+          i18n.t('common.errorGeneric')
+        )
+      );
     }
 
-    return mapInvitation(data as InvitationRow);
+    return mapInvitation(data.invitation);
   },
 
   async cancelBusinessInvitation(invitationId: string): Promise<void> {
