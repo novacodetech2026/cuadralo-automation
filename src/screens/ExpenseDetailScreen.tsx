@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lock, Pencil, Receipt, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -33,6 +33,15 @@ export function ExpenseDetailScreen() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [receiptFailed, setReceiptFailed] = useState(false);
+
+  useEffect(() => {
+    if (!receiptModalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setReceiptModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [receiptModalOpen]);
 
   if (!canViewFinancials) {
     return (
@@ -224,7 +233,7 @@ export function ExpenseDetailScreen() {
             <button
               type="button"
               onClick={() => setConfirmDeleteOpen(true)}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#E7E9ED] bg-white px-5 text-[15px] font-medium text-[#C63237] whitespace-nowrap shrink-0 hover:border-[#E5484D]/35 hover:bg-[#E5484D]/5 active:scale-[0.985] transition-all duration-150 cursor-pointer"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#E7E9ED] bg-white px-5 text-[15px] font-medium text-[#C63237] whitespace-nowrap shrink-0 hover:border-[#E5484D]/35 hover:bg-[#E5484D]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/40 active:scale-[0.985] transition-all duration-150 cursor-pointer"
             >
               <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t('expenses.deleteExpenseBtn')}</span>
@@ -298,7 +307,7 @@ export function ExpenseDetailScreen() {
                 type="button"
                 onClick={() => setReceiptModalOpen(false)}
                 aria-label={t('common.close')}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

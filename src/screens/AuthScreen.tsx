@@ -350,7 +350,40 @@ export function AuthScreen() {
             <div className="w-full max-w-[440px]">
               <section className="rounded-[22px] border border-[#E4E9F1] bg-white p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_24px_56px_-22px_rgba(15,23,42,0.12)] transition-all duration-200">
                 {(view === 'signin' || view === 'signup') && (
-                  <div className="space-y-6">
+                  <div className="space-y-5">
+                    <div
+                      role="tablist"
+                      aria-label={t('auth.signInTab')}
+                      className="grid grid-cols-2 rounded-[12px] border border-[#E4E9F1] bg-[#F8FAFC] p-1"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={view === 'signin'}
+                        onClick={() => switchView('signin')}
+                        className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer whitespace-nowrap ${
+                          view === 'signin'
+                            ? 'bg-white text-[#17191C] shadow-xs'
+                            : 'text-[#64748B] hover:text-[#17191C]'
+                        }`}
+                      >
+                        {t('auth.signInTab')}
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={view === 'signup'}
+                        onClick={() => switchView('signup')}
+                        className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer whitespace-nowrap ${
+                          view === 'signup'
+                            ? 'bg-white text-[#17191C] shadow-xs'
+                            : 'text-[#64748B] hover:text-[#17191C]'
+                        }`}
+                      >
+                        {t('auth.signUpTab')}
+                      </button>
+                    </div>
+
                     <header className="space-y-1.5">
                       <h2 className="text-[24px] font-semibold tracking-[-0.025em] text-[#17191C]">
                         {view === 'signin'
@@ -469,7 +502,7 @@ export function AuthScreen() {
                             <button
                               type="button"
                               onClick={() => switchView('forgot-password')}
-                              className="text-[12px] font-medium text-[#2F80ED] hover:text-[#1D64D8] transition-colors cursor-pointer"
+                              className="rounded-md px-1 py-0.5 text-[12px] font-medium text-[#2F80ED] hover:text-[#1D64D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer"
                             >
                               {t('auth.forgotPassword')}
                             </button>
@@ -500,7 +533,8 @@ export function AuthScreen() {
                             type="button"
                             onClick={() => setShowPassword((prev) => !prev)}
                             aria-label={t('auth.passwordLabel')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-[8px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#17191C] cursor-pointer"
+                            aria-pressed={showPassword}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-[8px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
                           >
                             {showPassword ? (
                               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -592,44 +626,19 @@ export function AuthScreen() {
                       </button>
                     </form>
 
-                    <div className="space-y-4 pt-1 text-center">
-                      <div className="inline-flex rounded-[10px] border border-[#E4E9F1] bg-[#F8FAFC] p-1">
-                        <button
-                          type="button"
-                          onClick={() => switchView('signin')}
-                          className={`rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                            view === 'signin'
-                              ? 'bg-white text-[#17191C] shadow-xs'
-                              : 'text-[#64748B] hover:text-[#17191C]'
-                          }`}
-                        >
-                          {t('auth.signInTab')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => switchView('signup')}
-                          className={`rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                            view === 'signup'
-                              ? 'bg-white text-[#17191C] shadow-xs'
-                              : 'text-[#64748B] hover:text-[#17191C]'
-                          }`}
-                        >
-                          {t('auth.signUpTab')}
-                        </button>
-                      </div>
-
+                    <div className="pt-1 text-center">
                       <p className="text-[11px] leading-relaxed text-[#64748B]">
                         {t('auth.termsPrefix')}{' '}
                         <a
                           href="#/terminos"
-                          className="text-[#475569] underline decoration-[#CBD5E1] underline-offset-2 hover:text-[#17191C] cursor-pointer"
+                          className="text-[#475569] underline decoration-[#CBD5E1] underline-offset-2 hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 rounded-xs cursor-pointer"
                         >
                           {t('auth.termsLink')}
                         </a>{' '}
                         {t('auth.termsAnd')}{' '}
                         <a
                           href="#/privacidad"
-                          className="text-[#475569] underline decoration-[#CBD5E1] underline-offset-2 hover:text-[#17191C] cursor-pointer"
+                          className="text-[#475569] underline decoration-[#CBD5E1] underline-offset-2 hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 rounded-xs cursor-pointer"
                         >
                           {t('auth.privacyLink')}
                         </a>
@@ -850,7 +859,8 @@ export function AuthScreen() {
                             type="button"
                             onClick={() => setShowPassword((prev) => !prev)}
                             aria-label={t('auth.passwordLabel')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-[8px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#17191C] cursor-pointer"
+                            aria-pressed={showPassword}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-[8px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
                           >
                             {showPassword ? (
                               <EyeOff className="h-4 w-4" aria-hidden="true" />

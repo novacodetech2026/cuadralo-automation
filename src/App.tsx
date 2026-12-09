@@ -88,7 +88,7 @@ function ScreenFallback() {
   );
 }
 
-function FloatingAI({ hidden }: { hidden: boolean }) {
+function FloatingAI({ hidden, lifted = false }: { hidden: boolean; lifted?: boolean }) {
   const { t } = useTranslation();
   const {
     aiMessages, isSendingAI, busyAIActionId, sendAIMessage,
@@ -111,7 +111,7 @@ function FloatingAI({ hidden }: { hidden: boolean }) {
   return createPortal(open ? (
     <aside aria-label={t('ai.title')} className="fixed inset-x-2 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[45] flex h-[min(650px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-[#E7E9ED] bg-white shadow-2xl md:inset-x-auto md:right-6 md:bottom-6 md:w-[420px] lg:h-[min(850px,calc(100dvh-3rem))]">
       <div className="flex shrink-0 justify-end border-b border-[#E7E9ED] px-2 py-1">
-        <button type="button" onClick={() => setOpen(false)} aria-label={t('common.close')} className="grid h-9 w-9 place-items-center rounded-full text-[#526075] hover:bg-[#F7F8FA] focus-visible:ring-2 focus-visible:ring-[#2F80ED]"><X className="h-5 w-5" /></button>
+        <button type="button" onClick={() => setOpen(false)} aria-label={t('common.close')} className="grid h-9 w-9 place-items-center rounded-full text-[#526075] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] cursor-pointer"><X className="h-5 w-5" /></button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <AIInsightCard messages={aiMessages} isSending={isSendingAI} busyActionId={busyAIActionId}
@@ -125,7 +125,11 @@ function FloatingAI({ hidden }: { hidden: boolean }) {
   ) : (
     <button type="button" aria-label={t('ai.title')} title={t('ai.title')} aria-expanded={false}
       onClick={() => setOpen(true)}
-      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-[45] grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 md:bottom-6 md:right-6 md:h-14 md:w-14">
+      className={`fixed ${
+        lifted
+          ? 'bottom-[calc(9.75rem+env(safe-area-inset-bottom))]'
+          : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))]'
+      } right-4 z-[45] grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#639BFF] via-[#3978ED] to-[#2155CD] text-white shadow-lg transition-all hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-2 cursor-pointer md:bottom-6 md:right-6 md:h-14 md:w-14`}>
       <Sparkles className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
     </button>
   ), document.body);
@@ -313,8 +317,11 @@ function CuadraloShell() {
 
       <FloatingAI
         key={currentBusiness.id}
+        lifted={activeRoute === 'ventas' && cartItemCount > 0}
         hidden={
           activeRoute === 'inicio' ||
+          activeRoute === 'checkout' ||
+          activeRoute === 'sale-success' ||
           (activeRoute === 'perfil' && profileSection === 'billing')
         }
       />

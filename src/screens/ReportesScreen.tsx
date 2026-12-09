@@ -213,7 +213,7 @@ export function ReportesScreen() {
                   setReportPeriod(period.id);
                   setShowAllProducts(false);
                 }}
-                className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] sm:text-[14px] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[38px] rounded-[9px] px-3 py-1.5 text-[13px] sm:text-[14px] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
                   isSelected
                     ? 'bg-white font-semibold text-[#17191C] shadow-xs'
                     : 'font-medium text-[#667085] hover:text-[#17191C]'
@@ -234,14 +234,27 @@ export function ReportesScreen() {
           <div className="px-5 py-5 md:px-6 md:py-6">
             <div>
               <p className="text-[12px] font-medium text-[#667085]">
-                Total cobrado
+                {t('financial.charged')}
               </p>
               <p className="mt-1.5 text-[34px] sm:text-[40px] font-bold leading-[1.05] tracking-[-0.03em] text-[#17191C] tabular-nums">
                 {formatCurrency(reportData.summary.salesTotal)}
               </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 border-t pt-4">{[[t('financial.collected'),reportData.taxTotal],[t('financial.discounts'),reportData.discountTotal],[t('financial.net'),reportData.summary.salesTotal-reportData.taxTotal]].map(([label,amount])=><div key={String(label)}><p className="text-xs text-[#667085]">{label}</p><p className="font-semibold tabular-nums">{formatCurrency(Number(amount))}</p></div>)}</div>
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#F0F2F5] pt-4 sm:grid-cols-3">
+              {[
+                [t('financial.collected'), reportData.taxTotal],
+                [t('financial.discounts'), reportData.discountTotal],
+                [t('financial.net'), reportData.summary.salesTotal - reportData.taxTotal],
+              ].map(([label, amount]) => (
+                <div key={String(label)}>
+                  <p className="text-[12px] font-medium text-[#667085]">{label}</p>
+                  <p className="mt-1 text-[16px] sm:text-[17px] font-semibold text-[#17191C] tabular-nums">
+                    {formatCurrency(Number(amount))}
+                  </p>
+                </div>
+              ))}
+            </div>
             <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#F0F2F5] pt-4 sm:grid-cols-4 sm:gap-6">
               <div>
                 <p className="text-[12px] font-medium text-[#667085]">
@@ -312,9 +325,9 @@ export function ReportesScreen() {
                 <button
                   type="button"
                   onClick={() => setShowAllProducts((prev) => !prev)}
-                  className="text-[13px] font-medium text-[#2F80ED] hover:text-[#1D64D8] cursor-pointer whitespace-nowrap shrink-0"
+                  className="rounded-[8px] px-2 py-1 text-[13px] font-medium text-[#2F80ED] hover:bg-[#EAF3FF]/60 hover:text-[#1D64D8] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
                 >
-                  {showAllProducts ? t('common.cancel') : t('common.viewAll')}
+                  {showAllProducts ? t('dashboard.showLess') : t('common.viewAll')}
                 </button>
               )}
             </div>

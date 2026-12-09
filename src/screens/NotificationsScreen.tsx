@@ -285,7 +285,7 @@ export function NotificationsScreen() {
               role="tab"
               aria-selected={!unreadOnly}
               onClick={() => setUnreadOnly(false)}
-              className={`rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+              className={`min-h-[36px] rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
                 !unreadOnly
                   ? 'bg-[#17191C] text-white'
                   : 'text-[#667085] hover:text-[#17191C]'
@@ -298,7 +298,7 @@ export function NotificationsScreen() {
               role="tab"
               aria-selected={unreadOnly}
               onClick={() => setUnreadOnly(true)}
-              className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
                 unreadOnly
                   ? 'bg-[#17191C] text-white'
                   : 'text-[#667085] hover:text-[#17191C]'
@@ -324,7 +324,7 @@ export function NotificationsScreen() {
                 setSelectedCategory(null);
                 setUnreadOnly(false);
               }}
-              className="text-[13px] font-medium text-[#2F80ED] hover:underline cursor-pointer"
+              className="rounded-[8px] px-2 py-1 text-[13px] font-medium text-[#2F80ED] hover:bg-[#EAF3FF]/60 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
             >
               {t('notifications.clearFilters')}
             </button>
@@ -340,7 +340,7 @@ export function NotificationsScreen() {
           <button
             type="button"
             onClick={() => setSelectedCategory(null)}
-            className={`shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+            className={`min-h-[38px] shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
               selectedCategory === null
                 ? 'border-[#17191C] bg-[#17191C] text-white'
                 : 'border-[#E7E9ED] bg-white text-[#475467] hover:border-[#D0D5DD] hover:text-[#17191C]'
@@ -356,7 +356,7 @@ export function NotificationsScreen() {
                 key={category}
                 type="button"
                 onClick={() => setSelectedCategory(category)}
-                className={`shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                className={`min-h-[38px] shrink-0 rounded-[9px] border px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
                   active
                     ? 'border-[#17191C] bg-[#17191C] text-white'
                     : 'border-[#E7E9ED] bg-white text-[#475467] hover:border-[#D0D5DD] hover:text-[#17191C]'
@@ -474,7 +474,7 @@ export function NotificationsScreen() {
                             openNotificationTarget(notification);
                           }
                         }}
-                        className={`group flex items-start gap-3.5 px-4 py-3.5 transition-colors cursor-pointer ${
+                        className={`group flex items-start gap-3.5 px-4 py-3.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40 ${
                           isUnread
                             ? 'bg-[#2F80ED]/[0.03] hover:bg-[#2F80ED]/[0.06]'
                             : 'bg-white hover:bg-[#F9FAFB]'
@@ -537,7 +537,7 @@ export function NotificationsScreen() {
                                     event.stopPropagation();
                                     void handleMarkSingleRead(notification.id);
                                   }}
-                                  className="inline-flex items-center gap-1 text-[12px] font-medium text-[#475467] hover:text-[#17191C] cursor-pointer"
+                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-[7px] px-2 py-1 text-[12px] font-medium text-[#475467] hover:bg-[#F2F4F7] hover:text-[#17191C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
                                 >
                                   {markingId === notification.id ? (
                                     <Loader2

@@ -144,7 +144,17 @@ export function AddProductScreen() {
 
     const validationErrors = validateForm();
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    if (Object.keys(validationErrors).length > 0) {
+      const firstId = validationErrors.name
+        ? 'product-name'
+        : validationErrors.price
+          ? 'product-price'
+          : validationErrors.stock
+            ? 'product-stock'
+            : 'product-min-stock';
+      document.getElementById(firstId)?.focus();
+      return;
+    }
 
     setSubmitError(null);
     submitLock.current = true;
@@ -289,6 +299,8 @@ export function AddProductScreen() {
               id="product-name"
               type="text"
               value={name}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'product-name-error' : undefined}
               onChange={(e) => {
                 setName(e.target.value);
                 if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
@@ -301,7 +313,7 @@ export function AddProductScreen() {
               }`}
             />
             {errors.name && (
-              <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.name}</p>
+              <p id="product-name-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.name}</p>
             )}
           </div>
 
@@ -320,6 +332,8 @@ export function AddProductScreen() {
                 min="0"
                 step="0.01"
                 value={price}
+                aria-invalid={Boolean(errors.price)}
+                aria-describedby={errors.price ? 'product-price-error' : undefined}
                 onChange={(e) => {
                   setPrice(e.target.value);
                   if (errors.price) setErrors((prev) => ({ ...prev, price: undefined }));
@@ -332,7 +346,7 @@ export function AddProductScreen() {
                 }`}
               />
               {errors.price && (
-                <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.price}</p>
+                <p id="product-price-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.price}</p>
               )}
             </div>
 
@@ -349,6 +363,8 @@ export function AddProductScreen() {
                 inputMode="decimal"
                 autoComplete="off"
                 value={stock}
+                aria-invalid={Boolean(errors.stock)}
+                aria-describedby={errors.stock ? 'product-stock-error' : undefined}
                 onChange={(e) => {
                   setStock(e.target.value);
                   if (errors.stock) setErrors((prev) => ({ ...prev, stock: undefined }));
@@ -361,7 +377,7 @@ export function AddProductScreen() {
                 }`}
               />
               {errors.stock && (
-                <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.stock}</p>
+                <p id="product-stock-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.stock}</p>
               )}
             </div>
 
@@ -378,6 +394,8 @@ export function AddProductScreen() {
                 inputMode="decimal"
                 autoComplete="off"
                 value={minStock}
+                aria-invalid={Boolean(errors.minStock)}
+                aria-describedby={errors.minStock ? 'product-min-stock-error' : undefined}
                 onChange={(e) => {
                   setMinStock(e.target.value);
                   if (errors.minStock)
@@ -391,7 +409,7 @@ export function AddProductScreen() {
                 }`}
               />
               {errors.minStock && (
-                <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.minStock}</p>
+                <p id="product-min-stock-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.minStock}</p>
               )}
             </div>
           </div>

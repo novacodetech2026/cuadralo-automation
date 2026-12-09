@@ -904,7 +904,7 @@ export function BusinessOnboardingScreen() {
                         type="button"
                         onClick={() => toggleFocusArea(areaId)}
                         aria-pressed={selected}
-                        className={`flex w-full items-center justify-between gap-4 rounded-[14px] border p-4 text-left transition-all cursor-pointer ${
+                        className={`flex w-full items-center justify-between gap-4 rounded-[14px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
                           selected
                             ? 'border-[#2F80ED] bg-[#EAF3FF]/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
                             : 'border-[#E4E9F1] bg-[#F8FAFC]/80 hover:border-[#CBD5E1] hover:bg-white'
@@ -961,7 +961,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="button"
                     onClick={() => goBackToStep(2)}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#17191C] cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('common.back')}</span>
@@ -970,7 +970,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
                     {isSaving && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -1005,7 +1005,7 @@ export function BusinessOnboardingScreen() {
                       setErrorMessage(null);
                     }}
                     aria-pressed={inventoryChoice === 'add_first_product'}
-                    className={`flex w-full items-start gap-4 rounded-[14px] border p-4 text-left transition-all cursor-pointer ${
+                    className={`flex w-full items-start gap-4 rounded-[14px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
                       inventoryChoice === 'add_first_product'
                         ? 'border-[#2F80ED] bg-[#EAF3FF]/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
                         : 'border-[#E4E9F1] bg-[#F8FAFC]/80 hover:border-[#CBD5E1] hover:bg-white'
@@ -1037,30 +1037,23 @@ export function BusinessOnboardingScreen() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setInventoryChoice('import_csv');
-                      setErrorMessage(null);
-                    }}
-                    aria-pressed={inventoryChoice === 'import_csv'}
-                    className={`flex w-full items-start gap-4 rounded-[14px] border p-4 text-left transition-all cursor-pointer ${
-                      inventoryChoice === 'import_csv'
-                        ? 'border-[#F59E0B]/40 bg-[#FFFBEB]'
-                        : 'border-[#E4E9F1] bg-[#F8FAFC]/60 hover:border-[#CBD5E1] hover:bg-white'
-                    }`}
+                    disabled
+                    aria-disabled="true"
+                    className="flex w-full items-start gap-4 rounded-[14px] border border-dashed border-[#E4E9F1] bg-[#F8FAFC]/50 p-4 text-left opacity-70 cursor-not-allowed"
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-[#E4E9F1] bg-white text-[#64748B]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-[#E4E9F1] bg-white text-[#94A3B8]">
                       <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[14px] font-semibold text-[#334155]">
+                        <p className="text-[14px] font-semibold text-[#475569]">
                           {t('onboarding.importCsvTitle')}
                         </p>
                         <span className="rounded-[6px] border border-[#DCE2EC] bg-white px-2 py-0.5 text-[11px] font-medium text-[#64748B] whitespace-nowrap shrink-0">
                           {t('common.soon')}
                         </span>
                       </div>
-                      <p className="mt-1 text-[12px] text-[#526075]">
+                      <p className="mt-1 text-[12px] text-[#64748B]">
                         {t('onboarding.importCsvDesc')}
                       </p>
                     </div>
@@ -1073,7 +1066,7 @@ export function BusinessOnboardingScreen() {
                       setErrorMessage(null);
                     }}
                     aria-pressed={inventoryChoice === 'configure_later'}
-                    className={`flex w-full items-start gap-4 rounded-[14px] border p-4 text-left transition-all cursor-pointer ${
+                    className={`flex w-full items-start gap-4 rounded-[14px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
                       inventoryChoice === 'configure_later'
                         ? 'border-[#2F80ED] bg-[#EAF3FF]/75 shadow-[0_0_0_1px_rgba(47,128,237,0.18)]'
                         : 'border-[#E4E9F1] bg-[#F8FAFC]/80 hover:border-[#CBD5E1] hover:bg-white'
@@ -1116,7 +1109,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="button"
                     onClick={() => goBackToStep(3)}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#17191C] cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-[12px] border border-[#DCE2EC] bg-white px-4 text-[14px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('common.back')}</span>
@@ -1125,7 +1118,7 @@ export function BusinessOnboardingScreen() {
                   <button
                     type="submit"
                     disabled={isSaving || inventoryChoice === 'import_csv'}
-                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-[12px] bg-[#2F80ED] px-5 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08),0_8px_20px_-8px_rgba(47,128,237,0.55)] hover:bg-[#1D64D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                   >
                     {isSaving && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />

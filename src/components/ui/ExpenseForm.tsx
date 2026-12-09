@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertCircle,
   Camera,
@@ -99,6 +99,15 @@ export function ExpenseForm({
 
   const isTodaySelected = date === getTodayDateInputValue(new Date(), timezone);
 
+  useEffect(() => {
+    if (!previewModalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewModalOpen]);
+
   async function handleReceiptSelected(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -172,7 +181,15 @@ export function ExpenseForm({
 
     const validationErrors = validateForm();
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    if (Object.keys(validationErrors).length > 0) {
+      const firstId = validationErrors.amount
+        ? 'expense-amount'
+        : validationErrors.description
+          ? 'expense-description'
+          : 'expense-date';
+      document.getElementById(firstId)?.focus();
+      return;
+    }
 
     submittingLockRef.current = true;
     setSubmitError(null);
@@ -246,6 +263,8 @@ export function ExpenseForm({
               min="0.01"
               step="0.01"
               value={amountInput}
+              aria-invalid={Boolean(errors.amount)}
+              aria-describedby={errors.amount ? 'expense-amount-error' : undefined}
               onChange={(e) => {
                 setAmountInput(e.target.value);
                 if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
@@ -255,7 +274,7 @@ export function ExpenseForm({
             />
           </div>
           {errors.amount && (
-            <p className="mt-2 text-[13px] text-[#C63237]">{errors.amount}</p>
+            <p id="expense-amount-error" className="mt-2 text-[13px] text-[#C63237]">{errors.amount}</p>
           )}
         </section>
 
@@ -272,6 +291,8 @@ export function ExpenseForm({
               id="expense-description"
               type="text"
               value={description}
+              aria-invalid={Boolean(errors.description)}
+              aria-describedby={errors.description ? 'expense-description-error' : undefined}
               onChange={(e) => {
                 setDescription(e.target.value);
                 if (errors.description)
@@ -285,7 +306,7 @@ export function ExpenseForm({
               }`}
             />
             {errors.description && (
-              <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.description}</p>
+              <p id="expense-description-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.description}</p>
             )}
           </div>
 
@@ -312,7 +333,7 @@ export function ExpenseForm({
                       if (errors.category)
                         setErrors((prev) => ({ ...prev, category: undefined }));
                     }}
-                    className={`flex min-h-[44px] items-center gap-2 rounded-[11px] border px-3 py-2 text-left text-[13px] transition-all duration-150 cursor-pointer ${
+                    className={`flex min-h-[44px] items-center gap-2 rounded-[11px] border px-3 py-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all duration-150 cursor-pointer ${
                       isSelected
                         ? 'border-[#2F80ED] bg-[#EAF3FF] font-semibold text-[#1D64D8]'
                         : 'border-[#E7E9ED] bg-white font-medium text-[#17191C] hover:bg-[#F7F8FA]'
@@ -529,7 +550,7 @@ export function ExpenseForm({
                   className="min-h-[38px] px-3.5 text-[13px]"
                 >
                   <Camera className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
-                  <span>{t('expenses.uploadReceiptBtn')}</span>
+                  <span>{t('ai.takePhoto', { defaultValue: 'Tomar foto' })}</span>
                 </SecondaryButton>
                 <SecondaryButton
                   disabled={isUploadingReceipt}
@@ -537,7 +558,7 @@ export function ExpenseForm({
                   className="min-h-[38px] px-3.5 text-[13px]"
                 >
                   <ImageIcon className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
-                  <span>JPG / PNG / WEBP</span>
+                  <span>{t('ai.chooseImage', { defaultValue: 'Elegir imagen' })}</span>
                 </SecondaryButton>
               </div>
             </div>
@@ -599,7 +620,7 @@ export function ExpenseForm({
                 type="button"
                 onClick={() => setPreviewModalOpen(false)}
                 aria-label={t('common.close')}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

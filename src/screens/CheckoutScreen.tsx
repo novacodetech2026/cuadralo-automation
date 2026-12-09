@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Banknote,
@@ -56,6 +56,14 @@ export function CheckoutScreen() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Efectivo');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { isKeyboardOpen } = useMobileViewport();
+
+  const productById = useMemo(() => {
+    const map = new Map<string, (typeof products)[number]>();
+    for (const product of products) {
+      map.set(product.id, product);
+    }
+    return map;
+  }, [products]);
 
   const [showDiscount, setShowDiscount] = useState(false);
   const [discountType, setDiscountType] = useState<'fixed' | 'percentage'>('percentage');
@@ -222,7 +230,7 @@ export function CheckoutScreen() {
 
                 <div className="divide-y divide-[#F0F2F5]">
                   {cart.map((item) => {
-                    const liveProduct = products.find((p) => p.id === item.productId);
+                    const liveProduct = productById.get(item.productId);
                     const maxStock = liveProduct?.stock ?? item.availableStock;
                     const atLimit = item.quantity >= maxStock;
                     const lineTotal = round(item.unitPrice * item.quantity);
@@ -261,7 +269,7 @@ export function CheckoutScreen() {
                               disabled={isSubmittingSale}
                               onClick={() => decrementCartItem(item.productId)}
                               aria-label={`${item.name} -`}
-                              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E7E9ED] bg-white text-[#17191C] transition-all hover:border-[#D0D5DD] hover:bg-[#F7F8FA] active:scale-[0.96] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 sm:h-8 sm:w-8"
+                              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E7E9ED] bg-white text-[#17191C] transition-all hover:border-[#D0D5DD] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 active:scale-[0.96] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 sm:h-8 sm:w-8"
                             >
                               <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -276,7 +284,7 @@ export function CheckoutScreen() {
                               disabled={isSubmittingSale || atLimit}
                               onClick={() => incrementCartItem(item.productId)}
                               aria-label={`${item.name} +`}
-                              className={`flex h-9 w-9 items-center justify-center rounded-[8px] transition-all sm:h-8 sm:w-8 ${
+                              className={`flex h-9 w-9 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all sm:h-8 sm:w-8 ${
                                 isSubmittingSale || atLimit
                                   ? 'bg-[#E7E9ED] text-[#98A2B3] cursor-not-allowed'
                                   : 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] active:scale-[0.96] cursor-pointer'
@@ -300,7 +308,7 @@ export function CheckoutScreen() {
 
               <section
                 aria-labelledby="payment-method-heading"
-                className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] sm:p-6"
+                className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.04)] sm:p-6"
               >
                 <h2
                   id="payment-method-heading"
@@ -385,7 +393,7 @@ export function CheckoutScreen() {
             <aside className="min-w-0 lg:col-span-5 lg:sticky lg:top-6">
               <section
                 aria-labelledby="financial-summary-heading"
-                className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-5 shadow-[0_4px_16px_rgba(16,24,40,0.05)] sm:p-6"
+                className="rounded-[16px] border border-[#E7E9ED] bg-white p-4 shadow-[0_4px_16px_rgba(16,24,40,0.05)] sm:p-6"
               >
                 <h2
                   id="financial-summary-heading"
@@ -429,7 +437,7 @@ export function CheckoutScreen() {
                               type="button"
                               disabled={isSubmittingSale}
                               onClick={handleRemoveDiscount}
-                              className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 text-[12px] font-medium text-[#667085] transition-colors hover:bg-[#ECEEF2] hover:text-[#B42328] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-[7px] px-2 py-1 text-[12px] font-medium text-[#667085] transition-colors hover:bg-[#ECEEF2] hover:text-[#B42328] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <X className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>{t('pos.removeDiscount')}</span>
@@ -448,7 +456,7 @@ export function CheckoutScreen() {
                                 aria-pressed={discountType === 'percentage'}
                                 title={t('financial.percentage')}
                                 onClick={() => handleSelectDiscountType('percentage')}
-                                className={`h-8 min-w-[40px] rounded-[7px] px-2.5 text-[13px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                                className={`h-8 min-w-[40px] rounded-[7px] px-2.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                                   discountType === 'percentage'
                                     ? 'bg-[#2F80ED] text-white'
                                     : 'text-[#475467] hover:text-[#17191C]'
@@ -462,7 +470,7 @@ export function CheckoutScreen() {
                                 aria-pressed={discountType === 'fixed'}
                                 title={t('financial.fixed')}
                                 onClick={() => handleSelectDiscountType('fixed')}
-                                className={`h-8 min-w-[44px] rounded-[7px] px-2.5 text-[13px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                                className={`h-8 min-w-[44px] rounded-[7px] px-2.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                                   discountType === 'fixed'
                                     ? 'bg-[#2F80ED] text-white'
                                     : 'text-[#475467] hover:text-[#17191C]'

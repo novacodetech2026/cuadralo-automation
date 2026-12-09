@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Package, Pencil, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { DeleteProductModal } from '../components/inventory/DeleteProductModal';
@@ -32,6 +32,15 @@ export function ProductDetailScreen() {
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const isOwner = businessMembership?.role === 'owner';
+
+  useEffect(() => {
+    if (!imageModalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setImageModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [imageModalOpen]);
 
   const product = selectedProductId ? getProduct(selectedProductId) : undefined;
 
@@ -151,7 +160,7 @@ export function ProductDetailScreen() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[12px] bg-[#2F80ED] px-4 py-3 text-[14px] font-semibold text-white hover:bg-[#1D64D8] cursor-pointer"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[12px] bg-[#2F80ED] px-4 py-3 text-[14px] font-semibold text-white hover:bg-[#1D64D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED] focus-visible:ring-offset-1 cursor-pointer"
               onClick={() => navigateTo('ajustar-inventario')}
             >
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -159,7 +168,7 @@ export function ProductDetailScreen() {
             </button>
             <button
               type="button"
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[12px] border border-[#E7E9ED] bg-white px-4 py-3 text-[14px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[12px] border border-[#E7E9ED] bg-white px-4 py-3 text-[14px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
               onClick={() => navigateTo('editar-producto')}
             >
               <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -172,7 +181,7 @@ export function ProductDetailScreen() {
           <button
             type="button"
             onClick={() => setDeleteModalOpen(true)}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-[12px] border border-[#F3D0D2] bg-white px-4 py-2.5 text-[14px] font-medium text-[#C62828] transition-colors hover:border-[#E5484D]/50 hover:bg-[#FEF2F2] cursor-pointer"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-[12px] border border-[#F3D0D2] bg-white px-4 py-2.5 text-[14px] font-medium text-[#C62828] transition-colors hover:border-[#E5484D]/50 hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/40 cursor-pointer"
           >
             <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t('inventory.deleteProduct.btn')}</span>
@@ -253,7 +262,7 @@ export function ProductDetailScreen() {
                 type="button"
                 onClick={() => setImageModalOpen(false)}
                 aria-label={t('common.close')}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

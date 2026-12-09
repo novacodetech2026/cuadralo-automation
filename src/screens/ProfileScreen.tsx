@@ -272,6 +272,22 @@ export function ProfileScreen() {
       .finally(() => setIsLoadingEligibility(false));
   }, [activeSection, getAccountDeletionEligibility]);
 
+  useEffect(() => {
+    if (!memberToRemove && !transferModalOpen && !deleteModalOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || busyAction) return;
+      if (deleteModalOpen) {
+        setDeleteModalOpen(false);
+      } else if (transferModalOpen) {
+        setTransferModalOpen(false);
+      } else if (memberToRemove) {
+        setMemberToRemove(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [memberToRemove, transferModalOpen, deleteModalOpen, busyAction]);
+
   const zonesList = useMemo(() => timezones(bizTimezone), [bizTimezone]);
   const filteredZones = useMemo(() => {
     const query = countrySearchKey(zoneSearch.trim());
@@ -386,9 +402,9 @@ export function ProfileScreen() {
   const inputCls =
     'mt-1.5 w-full min-h-[42px] rounded-[10px] border border-[#E7E9ED] bg-white px-3.5 py-2 text-[14px] text-[#17191C] placeholder:text-[#7B8494] focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15 disabled:bg-[#F7F8FA] disabled:text-[#667085] read-only:bg-[#F7F8FA]';
   const primaryBtnCls =
-    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#2F80ED] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1D64D8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 disabled:opacity-50 disabled:cursor-not-allowed';
   const secondaryBtnCls =
-    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2 text-[13px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] border border-[#E7E9ED] bg-white px-4 py-2 text-[13px] font-semibold text-[#17191C] hover:bg-[#F7F8FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 disabled:opacity-50 disabled:cursor-not-allowed';
 
   function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
@@ -792,7 +808,7 @@ export function ProfileScreen() {
                         setActiveSection(item.id);
                         setStatusBanner(null);
                       }}
-                      className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                      className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
                         active ? 'bg-[#EAF3FF] text-[#1D64D8] font-semibold' : 'text-[#526075] hover:bg-[#F7F8FA] hover:text-[#17191C]'
                       }`}
                     >
@@ -845,7 +861,7 @@ export function ProfileScreen() {
                 type="button"
                 onClick={() => setStatusBanner(null)}
                 aria-label={t('common.close')}
-                className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer"
+                className="shrink-0 rounded-[6px] p-1 opacity-70 hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1098,11 +1114,71 @@ export function ProfileScreen() {
                   </select>
                 </label>
 
-                <section className="md:col-span-2 rounded-xl border border-[#E7E9ED] p-4 space-y-4">
-                  <div><h3 className="font-semibold text-[#17191C]">{t('financial.title')}</h3><p className="text-sm text-[#667085]">{t('financial.manual')}</p></div>
-                  <label className="flex items-center justify-between gap-3"><span>{t('financial.enable')}</span><input type="checkbox" role="switch" checked={taxEnabled} onChange={e=>setTaxEnabled(e.target.checked)} className="h-5 w-5 accent-[#2F80ED]" /></label>
-                  {taxEnabled && <div className="grid gap-3 md:grid-cols-2"><label>{t('financial.name')}<input className={inputCls} value={taxName} maxLength={40} onChange={e=>setTaxName(e.target.value)} required /></label><label>{t('financial.rate')}<input className={inputCls} type="number" min="0" max="100" step="0.01" value={taxRate} onChange={e=>setTaxRate(e.target.value)} required /></label><label className="md:col-span-2 flex items-center gap-2"><input type="checkbox" checked={taxInclusive} onChange={e=>setTaxInclusive(e.target.checked)} /> Impuesto incluido en el precio</label></div>}
-                  <label className="flex items-center justify-between gap-3 border-t pt-4"><span>{t('financial.allow')}</span><input type="checkbox" role="switch" checked={discountsEnabled} onChange={e=>setDiscountsEnabled(e.target.checked)} className="h-5 w-5 accent-[#2F80ED]" /></label>
+                <section className="md:col-span-2 rounded-[14px] border border-[#E7E9ED] bg-[#FAFBFD]/50 p-4 space-y-4">
+                  <div>
+                    <h3 className="text-[14px] font-semibold text-[#17191C]">
+                      {t('financial.title')}
+                    </h3>
+                    <p className="mt-0.5 text-[13px] text-[#667085]">
+                      {t('financial.manual')}
+                    </p>
+                  </div>
+                  <label className="flex items-center justify-between gap-3 text-[13.5px] font-medium text-[#17191C] cursor-pointer">
+                    <span>{t('financial.enable')}</span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={taxEnabled}
+                      onChange={(e) => setTaxEnabled(e.target.checked)}
+                      className="h-5 w-5 cursor-pointer accent-[#2F80ED]"
+                    />
+                  </label>
+                  {taxEnabled && (
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <label className="block text-[13px] font-medium text-[#17191C]">
+                        {t('financial.name')}
+                        <input
+                          className={inputCls}
+                          value={taxName}
+                          maxLength={40}
+                          onChange={(e) => setTaxName(e.target.value)}
+                          required
+                        />
+                      </label>
+                      <label className="block text-[13px] font-medium text-[#17191C]">
+                        {t('financial.rate')}
+                        <input
+                          className={inputCls}
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          value={taxRate}
+                          onChange={(e) => setTaxRate(e.target.value)}
+                          required
+                        />
+                      </label>
+                      <label className="md:col-span-2 flex items-center gap-2.5 text-[13px] font-medium text-[#17191C] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={taxInclusive}
+                          onChange={(e) => setTaxInclusive(e.target.checked)}
+                          className="h-4 w-4 cursor-pointer accent-[#2F80ED]"
+                        />
+                        <span>{t('financial.inclusive')}</span>
+                      </label>
+                    </div>
+                  )}
+                  <label className="flex items-center justify-between gap-3 border-t border-[#F0F2F5] pt-4 text-[13.5px] font-medium text-[#17191C] cursor-pointer">
+                    <span>{t('financial.allow')}</span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={discountsEnabled}
+                      onChange={(e) => setDiscountsEnabled(e.target.checked)}
+                      className="h-5 w-5 cursor-pointer accent-[#2F80ED]"
+                    />
+                  </label>
                 </section>
                 {/* Country with live search */}
                 <div className="space-y-2">
@@ -2205,6 +2281,11 @@ export function ProfileScreen() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="remove-member-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !busyAction) {
+              setMemberToRemove(null);
+            }
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
         >
           <div className="w-full max-w-[440px] rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 shadow-xl">
@@ -2221,6 +2302,7 @@ export function ProfileScreen() {
             <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"
+                autoFocus
                 onClick={() => setMemberToRemove(null)}
                 className={secondaryBtnCls}
               >
@@ -2236,7 +2318,7 @@ export function ProfileScreen() {
                     removeTeamMember(targetId)
                   );
                 }}
-                className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] cursor-pointer"
+                className="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/40 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {t('account.teamSection.confirmRemoveAction')}
               </button>
@@ -2251,6 +2333,11 @@ export function ProfileScreen() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="transfer-owner-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !busyAction) {
+              setTransferModalOpen(false);
+            }
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
         >
           <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 shadow-xl">
@@ -2267,6 +2354,7 @@ export function ProfileScreen() {
             <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"
+                autoFocus
                 onClick={() => setTransferModalOpen(false)}
                 className={secondaryBtnCls}
               >
@@ -2298,6 +2386,11 @@ export function ProfileScreen() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-account-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !busyAction) {
+              setDeleteModalOpen(false);
+            }
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/55 px-5 backdrop-blur-xs"
         >
           <div className="w-full max-w-[460px] rounded-[16px] border border-[#E7E9ED] bg-white p-4 sm:p-6 space-y-4 shadow-xl">
@@ -2312,7 +2405,7 @@ export function ProfileScreen() {
                 type="button"
                 onClick={() => setDeleteModalOpen(false)}
                 aria-label={t('common.close')}
-                className="text-[#667085] hover:text-[#17191C] cursor-pointer"
+                className="rounded-[6px] p-1 text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -2354,7 +2447,7 @@ export function ProfileScreen() {
                   setDeleteModalOpen(false);
                   void runAction('delete-account', deleteOwnAccount);
                 }}
-                className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#C8373C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5484D]/40 disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 {busyAction === 'delete-account' && (
                   <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />

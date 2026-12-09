@@ -98,7 +98,9 @@ describe('Product Soft-Delete (Archive) & Owner Security PIN — Real PostgreSQL
       CREATE TABLE auth.users (
         id uuid PRIMARY KEY,
         email text UNIQUE,
-        raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb
+        raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb,
+        email_confirmed_at timestamptz DEFAULT pg_catalog.now(),
+        created_at timestamptz NOT NULL DEFAULT pg_catalog.now()
       );
 
       CREATE OR REPLACE FUNCTION auth.uid()
@@ -314,20 +316,25 @@ describe('Product Soft-Delete (Archive) & Owner Security PIN — Real PostgreSQL
       [OWNER_A_ID, ADMIN_A_ID, EMPLOYEE_A_ID, OWNER_B_ID]
     );
 
-    // Create Business A and Business B
+    // Create Business A and Business B using hardened onboarding RPC
     bizAId = await asAuthenticated(db, OWNER_A_ID, async (tx) => {
       const res = await tx.query<{ id: string }>(
-        `SELECT (public.create_business_with_owner('Ferretería A', 'DOP', 'America/Santo_Domingo', 'República Dominicana') -> 'business' ->> 'id')::uuid AS id;`
+        `SELECT (public.upsert_onboarding_business(NULL, 'Ferretería A', 'otro', 'República Dominicana', 'DOP', 'America/Santo_Domingo') -> 'business' ->> 'id')::uuid AS id;`
       );
       return res.rows[0].id;
     });
 
     bizBId = await asAuthenticated(db, OWNER_B_ID, async (tx) => {
       const res = await tx.query<{ id: string }>(
-        `SELECT (public.create_business_with_owner('Tienda B', 'DOP', 'America/Santo_Domingo', 'República Dominicana') -> 'business' ->> 'id')::uuid AS id;`
+        `SELECT (public.upsert_onboarding_business(NULL, 'Tienda B', 'otro', 'República Dominicana', 'DOP', 'America/Santo_Domingo') -> 'business' ->> 'id')::uuid AS id;`
       );
       return res.rows[0].id;
     });
+
+    // Upgrade Business A test fixture to Business trial plan so 3 team members (owner + admin + employee) are allowed
+    await asAuthenticated(db, OWNER_A_ID, (tx) =>
+      tx.query(`SELECT public.change_trial_plan($1, 'business', 'monthly');`, [bizAId])
+    );
 
     // Add Admin A and Employee A to Business A
     await db.query(
@@ -654,7 +661,7 @@ describe('Product Soft-Delete (Archive) & Owner Security PIN — Real PostgreSQL
     expect(saleCheck.sale.status).toBe('completed');
     expect(saleCheck.items.length).toBe(1);
     expect(saleCheck.items[0].product_name).toBe('Martillo Pro');
-    expect(saleCheck.items[0].quantity).toBe(3);
+    expect(Number(saleCheck.items[0].quantity)).toBe(3);
     expect(Number(saleCheck.items[0].line_total)).toBe(1050);
 
     // Historical inventory movements remain intact
@@ -784,7 +791,7 @@ describe('Product Soft-Delete (Archive) & Owner Security PIN — Real PostgreSQL
       [prodWithSalesId]
     );
     expect(dbProduct.rows[0].archived_at).not.toBeNull();
-    expect(dbProduct.rows[0].stock).toBe(20); // 17 + 3 restored cleanly
+    expect(Number(dbProduct.rows[0].stock)).toBe(20); // 17 + 3 restored cleanly
 
     const visibleAfterVoid = await asAuthenticated(db, OWNER_A_ID, async (tx) => {
       const r = await tx.query<{ id: string }>(

@@ -188,7 +188,7 @@ export function AdjustInventoryScreen() {
                 }
               }}
               aria-pressed={type === 'add'}
-              className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[12px] border px-3 text-[15px] font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
+              className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[12px] border px-3 text-[15px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all duration-150 cursor-pointer ${
                 type === 'add'
                   ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
                   : 'border-[#E7E9ED] bg-white text-[#17191C] hover:bg-[#F7F8FA]'
@@ -208,7 +208,7 @@ export function AdjustInventoryScreen() {
                 }
               }}
               aria-pressed={type === 'remove'}
-              className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[12px] border px-3 text-[15px] font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer ${
+              className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[12px] border px-3 text-[15px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all duration-150 cursor-pointer ${
                 type === 'remove'
                   ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
                   : 'border-[#E7E9ED] bg-white text-[#17191C] hover:bg-[#F7F8FA]'
@@ -232,13 +232,18 @@ export function AdjustInventoryScreen() {
               type="text"
               inputMode="decimal"
               autoComplete="off"
+              aria-invalid={wouldBeNegative || Boolean(errorMessage)}
               value={quantityInput}
               onChange={(e) => {
                 setQuantityInput(e.target.value);
                 setErrorMessage(null);
               }}
               placeholder="10"
-              className="mt-1.5 w-full min-h-[48px] rounded-[11px] border border-[#E7E9ED] bg-white px-4 text-[18px] font-semibold text-[#17191C] tabular-nums placeholder:text-[#7B8494] transition-colors focus:border-[#2F80ED] focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/15"
+              className={`mt-1.5 w-full min-h-[48px] rounded-[11px] border bg-white px-4 text-[18px] font-semibold text-[#17191C] tabular-nums placeholder:text-[#7B8494] transition-colors focus:outline-none focus:ring-2 ${
+                wouldBeNegative || errorMessage
+                  ? 'border-[#E5484D] focus:ring-[#E5484D]/20'
+                  : 'border-[#E7E9ED] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15'
+              }`}
             />
           </div>
 
@@ -256,7 +261,7 @@ export function AdjustInventoryScreen() {
                     type="button"
                     onClick={() => setReason(item)}
                     aria-pressed={isSelected}
-                    className={`min-h-[38px] rounded-[10px] border px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 cursor-pointer ${
+                    className={`min-h-[38px] rounded-[10px] border px-3 py-1.5 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer ${
                       isSelected
                         ? 'border-[#2F80ED] bg-[#EAF3FF] text-[#1D64D8]'
                         : 'border-[#E7E9ED] bg-[#F7F8FA] text-[#17191C] hover:bg-white'

@@ -105,9 +105,9 @@ export function InventoryScreen() {
               <PrimaryButton
                 disabled={!canAddProduct}
                 onClick={() => navigateTo('agregar-producto')}
-                className="hidden md:inline-flex shrink-0 whitespace-nowrap"
+                className="shrink-0 whitespace-nowrap"
               >
-                <span className="inline-flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
+                <span className="inline-flex flex-nowrap items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap">
                   <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('dashboard.quickAddProduct')}</span>
                 </span>
@@ -183,11 +183,23 @@ export function InventoryScreen() {
           {/* Compact summary strip */}
           <section
             aria-label={t('dashboard.inventorySummaryTitle')}
-            className={`grid overflow-hidden rounded-[14px] border border-[#E7E9ED] bg-white divide-x divide-[#F0F2F5] ${
-              canViewFinancials ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+            className={`grid overflow-hidden rounded-[14px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5] sm:divide-y-0 sm:divide-x ${
+              canViewFinancials ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 divide-y-0 divide-x'
             }`}
           >
-            <button type="button" onClick={() => { setSearchQuery(''); setInventoryFilter('all'); }} className="px-3.5 py-3.5 sm:px-5 text-left hover:bg-[#F7F8FA]">
+            <button
+              type="button"
+              aria-pressed={inventoryFilter === 'all'}
+              onClick={() => {
+                setSearchQuery('');
+                setInventoryFilter('all');
+              }}
+              className={`border-r border-[#F0F2F5] px-3.5 py-3.5 sm:border-r-0 sm:px-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+                inventoryFilter === 'all'
+                  ? 'bg-[#EAF3FF]/50'
+                  : 'hover:bg-[#F7F8FA]'
+              }`}
+            >
               <p className="text-[12px] font-medium text-[#667085]">
                 {t('dashboard.inventoryTotal')}
               </p>
@@ -195,7 +207,19 @@ export function InventoryScreen() {
                 {metrics.totalProducts}
               </p>
             </button>
-            <button type="button" onClick={() => { setSearchQuery(''); setInventoryFilter('low_stock'); }} className="px-3.5 py-3.5 sm:px-5 text-left hover:bg-[#F7F8FA]">
+            <button
+              type="button"
+              aria-pressed={inventoryFilter === 'low_stock'}
+              onClick={() => {
+                setSearchQuery('');
+                setInventoryFilter('low_stock');
+              }}
+              className={`px-3.5 py-3.5 sm:px-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+                inventoryFilter === 'low_stock'
+                  ? 'bg-[#EAF3FF]/50'
+                  : 'hover:bg-[#F7F8FA]'
+              }`}
+            >
               <p className="text-[12px] font-medium text-[#667085]">
                 {t('dashboard.inventoryLow')}
               </p>
@@ -207,9 +231,29 @@ export function InventoryScreen() {
                 {metrics.lowStockCount}
               </p>
             </button>
-            <button type="button" onClick={() => { setSearchQuery(''); setInventoryFilter('out_of_stock'); }} className="px-3.5 py-3.5 sm:px-5 text-left hover:bg-[#F7F8FA]">
-              <p className="text-[12px] font-medium text-[#667085]">{t('inventory.filterOut')}</p>
-              <p className={`mt-0.5 text-[18px] sm:text-[20px] font-bold tabular-nums ${metrics.outOfStockCount ? 'text-red-700' : 'text-[#17191C]'}`}>{metrics.outOfStockCount}</p>
+            <button
+              type="button"
+              aria-pressed={inventoryFilter === 'out_of_stock'}
+              onClick={() => {
+                setSearchQuery('');
+                setInventoryFilter('out_of_stock');
+              }}
+              className={`border-r border-[#F0F2F5] px-3.5 py-3.5 sm:border-r-0 sm:px-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
+                inventoryFilter === 'out_of_stock'
+                  ? 'bg-[#EAF3FF]/50'
+                  : 'hover:bg-[#F7F8FA]'
+              }`}
+            >
+              <p className="text-[12px] font-medium text-[#667085]">
+                {t('inventory.filterOut')}
+              </p>
+              <p
+                className={`mt-0.5 text-[18px] sm:text-[20px] font-bold tabular-nums ${
+                  metrics.outOfStockCount ? 'text-[#B42328]' : 'text-[#17191C]'
+                }`}
+              >
+                {metrics.outOfStockCount}
+              </p>
             </button>
             {canViewFinancials && (
               <div className="min-w-0 px-3.5 py-3.5 sm:px-5">
@@ -236,7 +280,7 @@ export function InventoryScreen() {
             <div
               role="group"
               aria-label={t('inventory.title')}
-              className="inline-flex items-center gap-1 self-start rounded-[12px] border border-[#E7E9ED] bg-white p-1"
+              className="inline-flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-[12px] border border-[#E7E9ED] bg-white p-1"
             >
               {filterOptions.map((option) => {
                 const isActive = inventoryFilter === option.id;
@@ -246,7 +290,7 @@ export function InventoryScreen() {
                     type="button"
                     onClick={() => setInventoryFilter(option.id)}
                     aria-pressed={isActive}
-                    className={`min-h-[36px] rounded-[9px] px-3 text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
+                    className={`min-h-[36px] rounded-[9px] px-3 text-[13px] font-medium whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer ${
                       isActive
                         ? 'bg-[#EAF3FF] text-[#1D64D8]'
                         : 'text-[#667085] hover:text-[#17191C]'
@@ -306,18 +350,6 @@ export function InventoryScreen() {
             </div>
           )}
         </div>
-      )}
-
-      {/* Mobile Floating Action Button (positioned above mobile bottom nav when catalog exists) */}
-      {canViewFinancials && products.length > 0 && (
-        <button
-          type="button"
-          onClick={() => navigateTo('agregar-producto')}
-          aria-label={t('dashboard.quickAddProduct')}
-          className="fixed bottom-20 right-5 z-30 flex h-13 w-13 items-center justify-center rounded-[16px] bg-[#2F80ED] text-white shadow-sm hover:bg-[#1D64D8] active:scale-[0.96] transition-all duration-150 md:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 pb-safe"
-        >
-          <Plus className="h-6 w-6" aria-hidden="true" />
-        </button>
       )}
     </div>
   );

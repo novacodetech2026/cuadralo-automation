@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   Bot,
@@ -54,6 +54,17 @@ export function FirstStepsGuide() {
     () => localizedCountryOptions(editCountry, userLanguage),
     [editCountry, userLanguage]
   );
+
+  useEffect(() => {
+    if (!isBusinessModalOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSavingProfile) {
+        setIsBusinessModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isBusinessModalOpen, isSavingProfile]);
 
   const hasExploredAI =
     aiMessages.length > 0 || Boolean(onboardingState?.firstStepsExploredAi);
@@ -214,7 +225,7 @@ export function FirstStepsGuide() {
             type="button"
             onClick={() => void dismissFirstSteps()}
             aria-label={t('dashboard.firstSteps.dismiss')}
-            className="inline-flex items-center justify-center gap-1 rounded-[8px] border border-[#E7E9ED] bg-[#F7F8FA] px-2.5 py-1.5 text-[12px] font-medium text-[#667085] hover:bg-[#ECEEF2] hover:text-[#17191C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-[8px] border border-[#E7E9ED] bg-[#F7F8FA] px-2.5 py-1.5 text-[12px] font-medium text-[#667085] hover:bg-[#ECEEF2] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('dashboard.firstSteps.dismiss')}</span>
@@ -240,7 +251,7 @@ export function FirstStepsGuide() {
                 key={item.id}
                 type="button"
                 onClick={item.action}
-                className={`group flex items-center justify-between gap-2.5 rounded-[12px] border px-3.5 py-3 text-left transition-colors cursor-pointer ${
+                className={`group flex items-center justify-between gap-2.5 rounded-[12px] border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer ${
                   item.done
                     ? 'border-[#16A36A]/25 bg-[#16A36A]/[0.05] text-[#17191C]'
                     : 'border-[#E7E9ED] bg-[#F7F8FA]/70 text-[#17191C] hover:border-[#2F80ED]/40 hover:bg-[#EAF3FF]/40'
@@ -286,9 +297,15 @@ export function FirstStepsGuide() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="business-profile-modal-title"
+          onClick={() => {
+            if (!isSavingProfile) setIsBusinessModalOpen(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/50 px-5 backdrop-blur-xs"
         >
-          <div className="w-full max-w-[440px] rounded-[18px] border border-[#E7E9ED] bg-white p-4 sm:p-6 shadow-xl space-y-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[440px] rounded-[18px] border border-[#E7E9ED] bg-white p-4 sm:p-6 shadow-xl space-y-4"
+          >
             <div className="flex items-center justify-between gap-3">
               <h3
                 id="business-profile-modal-title"
@@ -300,7 +317,7 @@ export function FirstStepsGuide() {
                 type="button"
                 onClick={() => setIsBusinessModalOpen(false)}
                 aria-label={t('common.close')}
-                className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

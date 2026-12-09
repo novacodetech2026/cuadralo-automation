@@ -176,7 +176,15 @@ export function EditProductScreen() {
 
     const validationErrors = validateForm();
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    if (Object.keys(validationErrors).length > 0) {
+      const firstId = validationErrors.name
+        ? 'edit-product-name'
+        : validationErrors.price
+          ? 'edit-product-price'
+          : 'edit-product-min-stock';
+      document.getElementById(firstId)?.focus();
+      return;
+    }
 
     const previousStoragePath = product.imageStoragePath;
 
@@ -322,6 +330,8 @@ export function EditProductScreen() {
               id="edit-product-name"
               type="text"
               value={name}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'edit-product-name-error' : undefined}
               onChange={(e) => {
                 setName(e.target.value);
                 if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
@@ -333,7 +343,7 @@ export function EditProductScreen() {
               }`}
             />
             {errors.name && (
-              <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.name}</p>
+              <p id="edit-product-name-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.name}</p>
             )}
           </div>
 
@@ -352,6 +362,8 @@ export function EditProductScreen() {
                 min="0"
                 step="0.01"
                 value={price}
+                aria-invalid={Boolean(errors.price)}
+                aria-describedby={errors.price ? 'edit-product-price-error' : undefined}
                 onChange={(e) => {
                   setPrice(e.target.value);
                   if (errors.price) setErrors((prev) => ({ ...prev, price: undefined }));
@@ -363,7 +375,7 @@ export function EditProductScreen() {
                 }`}
               />
               {errors.price && (
-                <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.price}</p>
+                <p id="edit-product-price-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.price}</p>
               )}
             </div>
 
@@ -380,6 +392,8 @@ export function EditProductScreen() {
                 inputMode="decimal"
                 autoComplete="off"
                 value={minStock}
+                aria-invalid={Boolean(errors.minStock)}
+                aria-describedby={errors.minStock ? 'edit-product-min-stock-error' : undefined}
                 onChange={(e) => {
                   setMinStock(e.target.value);
                   if (errors.minStock)
@@ -392,7 +406,7 @@ export function EditProductScreen() {
                 }`}
               />
               {errors.minStock && (
-                <p className="mt-1.5 text-[13px] text-[#C63237]">{errors.minStock}</p>
+                <p id="edit-product-min-stock-error" className="mt-1.5 text-[13px] text-[#C63237]">{errors.minStock}</p>
               )}
             </div>
           </div>

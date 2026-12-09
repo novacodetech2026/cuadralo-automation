@@ -319,18 +319,32 @@ export function AIInsightCard({
   }, [recordedAudio]);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !previewImage) return;
     function handleOutsideClick(e: MouseEvent) {
       if (
+        menuOpen &&
         menuContainerRef.current &&
         !menuContainerRef.current.contains(e.target as Node)
       ) {
         setMenuOpen(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        if (previewImage) {
+          setPreviewImage(null);
+        } else if (menuOpen) {
+          setMenuOpen(false);
+        }
+      }
+    }
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [menuOpen]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen, previewImage]);
 
   useEffect(() => {
     if (voiceState !== 'recording') return;
@@ -675,7 +689,7 @@ export function AIInsightCard({
             type="button"
             onClick={onClearConversation}
             aria-label={t('ai.clearChat')}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 text-[12px] font-medium text-[#526075] hover:border-[#D0D5DD] hover:text-[#17191C] transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E7E9ED] bg-white px-2.5 text-[12px] font-medium text-[#526075] hover:border-[#D0D5DD] hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
             <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('common.clear')}</span>
@@ -1158,7 +1172,7 @@ export function AIInsightCard({
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-expanded={menuOpen}
                 aria-label={t('ai.attachFile')}
-                className="flex h-10 w-10 sm:h-10 sm:w-10 items-center justify-center rounded-[10px] text-[#667085] hover:bg-white hover:text-[#17191C] transition-colors duration-150 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] text-[#667085] hover:bg-white hover:text-[#17191C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer"
               >
                 <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -1173,7 +1187,7 @@ export function AIInsightCard({
                     type="button"
                     role="menuitem"
                     onClick={() => cameraInputRef.current?.click()}
-                    className="flex w-full min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-medium text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer"
+                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13.5px] font-medium text-[#17191C] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
                   >
                     <Camera className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
                     <span>{t('ai.takePhoto', {defaultValue: 'Tomar foto'})}</span>
@@ -1182,7 +1196,7 @@ export function AIInsightCard({
                     type="button"
                     role="menuitem"
                     onClick={() => galleryInputRef.current?.click()}
-                    className="flex w-full min-h-[44px] items-center gap-2.5 px-3.5 text-left text-[14px] font-medium text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer"
+                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13.5px] font-medium text-[#17191C] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
                   >
                     <ImageIcon className="h-4 w-4 shrink-0 text-[#2F80ED]" aria-hidden="true" />
                     <span>{t('ai.chooseImage', {defaultValue: 'Elegir imagen'})}</span>
@@ -1191,7 +1205,7 @@ export function AIInsightCard({
                     type="button"
                     role="menuitem"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex w-full min-h-[44px] items-center gap-2.5 px-3.5 text-left text-[14px] font-medium text-[#17191C] hover:bg-[#F7F8FA] cursor-pointer"
+                    className="flex w-full min-h-[44px] items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13.5px] font-medium text-[#17191C] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
                   >
                     <Paperclip className="h-4 w-4 shrink-0 text-[#667085]" aria-hidden="true" />
                     <span>{t('ai.attachFile')}</span>
@@ -1216,7 +1230,7 @@ export function AIInsightCard({
                 disabled={isSending}
                 onClick={() => void handleStartRecording()}
                 aria-label={t('ai.startVoice')}
-                className="flex h-10 w-10 items-center justify-center rounded-[10px] text-[#667085] hover:bg-white hover:text-[#2F80ED] transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] text-[#667085] hover:bg-white hover:text-[#2F80ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-colors duration-150 cursor-pointer disabled:opacity-50"
               >
                 <Mic className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
@@ -1225,7 +1239,7 @@ export function AIInsightCard({
                 type="submit"
                 disabled={!canSendTextOrFiles}
                 aria-label={t('ai.sendBtn')}
-                className={`flex h-10 w-10 items-center justify-center rounded-[10px] transition-all duration-150 ${
+                className={`flex h-10 w-10 items-center justify-center rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 transition-all duration-150 ${
                   canSendTextOrFiles
                     ? 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] active:scale-[0.96] cursor-pointer'
                     : 'bg-[#ECEEF2] text-[#7B8494] cursor-not-allowed'

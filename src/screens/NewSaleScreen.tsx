@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import { Minus, Package, Plus, ShoppingBag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,6 +34,14 @@ export function NewSaleScreen() {
 
   const [searchQuery, setSearchQuery] = useState('');
 
+  const productById = useMemo(() => {
+    const map = new Map<string, (typeof products)[number]>();
+    for (const product of products) {
+      map.set(product.id, product);
+    }
+    return map;
+  }, [products]);
+
   const cartQuantityMap = useMemo(() => {
     const map = new Map<string, number>();
     for (const item of cart) {
@@ -54,6 +62,18 @@ export function NewSaleScreen() {
     });
   }, [products, searchQuery]);
 
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== 'Enter') return;
+    if (!searchQuery.trim() || filteredProducts.length !== 1) return;
+    const match = filteredProducts[0];
+    if (match.stock <= 0) return;
+    const currentQty = cartQuantityMap.get(match.id) ?? 0;
+    if (currentQty >= match.stock) return;
+    event.preventDefault();
+    addToCart(match);
+    setSearchQuery('');
+  }
+
   const hasCartItems = cartItemCount > 0;
 
   return (
@@ -72,6 +92,7 @@ export function NewSaleScreen() {
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
+            onKeyDown={handleSearchKeyDown}
             placeholder={t('pos.searchPlaceholder')}
             ariaLabel={t('pos.searchPlaceholder')}
           />
@@ -150,7 +171,7 @@ export function NewSaleScreen() {
               <>
                 <div className="mt-4 max-h-[340px] overflow-y-auto divide-y divide-[#F0F2F5] border-t border-b border-[#E7E9ED]">
                   {cart.map((item) => {
-                    const liveProduct = products.find((p) => p.id === item.productId);
+                    const liveProduct = productById.get(item.productId);
                     const maxStock = liveProduct?.stock ?? item.availableStock;
                     const atLimit = item.quantity >= maxStock;
 
@@ -180,7 +201,7 @@ export function NewSaleScreen() {
                             type="button"
                             onClick={() => decrementCartItem(item.productId)}
                             aria-label={`${item.name} -`}
-                            className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-white text-[#17191C] border border-[#E7E9ED] hover:bg-[#F7F8FA] cursor-pointer"
+                            className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-white text-[#17191C] border border-[#E7E9ED] hover:bg-[#F7F8FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 cursor-pointer"
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -194,7 +215,7 @@ export function NewSaleScreen() {
                             disabled={atLimit}
                             onClick={() => incrementCartItem(item.productId)}
                             aria-label={`${item.name} +`}
-                            className={`flex h-8 w-8 items-center justify-center rounded-[8px] ${
+                            className={`flex h-9 w-9 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F80ED]/40 ${
                               atLimit
                                 ? 'bg-[#E7E9ED] text-[#667085] cursor-not-allowed'
                                 : 'bg-[#2F80ED] text-white hover:bg-[#1D64D8] cursor-pointer'

@@ -32,7 +32,7 @@ export function SaleSuccessScreen() {
     <div className="mx-auto flex min-h-[75dvh] w-full max-w-md flex-col justify-center px-5 pt-8">
       <div className="flex flex-col items-center text-center">
         <div
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-[#16A36A]/12 text-[#16A36A] transition-transform duration-200"
+          className="flex h-16 w-16 items-center justify-center rounded-full bg-[#16A36A]/12 text-[#16A36A] ring-4 ring-[#16A36A]/[0.06] transition-transform duration-200"
           aria-hidden="true"
         >
           <Check className="h-8 w-8" strokeWidth={2.5} />
@@ -46,17 +46,41 @@ export function SaleSuccessScreen() {
         </p>
       </div>
 
-      <div className="mt-7 overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white divide-y divide-[#F0F2F5]">
-        <div className="space-y-2 px-5 py-4 text-sm">
-          <div className="flex justify-between"><span>{t('pos.subtotal')}</span><span>{formatCurrency(lastCompletedSale.subtotal)}</span></div>
-          {(lastCompletedSale.discount??0)>0 && <div className="flex justify-between"><span>{t('reports.salesHistory.discountLabel')}</span><span>−{formatCurrency(lastCompletedSale.discount??0)}</span></div>}
-          {(lastCompletedSale.taxAmount??0)>0 && <div className="flex justify-between"><span>{lastCompletedSale.taxName??t('financial.tax')} ({lastCompletedSale.taxRate??0}%){lastCompletedSale.taxInclusive?' · '+t('financial.included'):''}</span><span>{formatCurrency(lastCompletedSale.taxAmount??0)}</span></div>}
+      <div className="mt-7 overflow-hidden rounded-[16px] border border-[#E7E9ED] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.04)] divide-y divide-[#F0F2F5]">
+        <div className="space-y-2 px-5 py-4 text-[14px]">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-[#667085]">{t('pos.subtotal')}</span>
+            <span className="font-medium text-[#17191C] tabular-nums">
+              {formatCurrency(lastCompletedSale.subtotal)}
+            </span>
+          </div>
+          {(lastCompletedSale.discount ?? 0) > 0 && (
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-[#667085]">
+                {t('reports.salesHistory.discountLabel')}
+              </span>
+              <span className="font-medium text-[#16A36A] tabular-nums">
+                −{formatCurrency(lastCompletedSale.discount ?? 0)}
+              </span>
+            </div>
+          )}
+          {(lastCompletedSale.taxAmount ?? 0) > 0 && (
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-[#667085]">
+                {lastCompletedSale.taxName ?? t('financial.tax')} ({lastCompletedSale.taxRate ?? 0}%)
+                {lastCompletedSale.taxInclusive ? ` · ${t('financial.included')}` : ''}
+              </span>
+              <span className="font-medium text-[#17191C] tabular-nums">
+                {formatCurrency(lastCompletedSale.taxAmount ?? 0)}
+              </span>
+            </div>
+          )}
         </div>
-        <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <span className="text-[14px] text-[#667085]">
+        <div className="flex items-center justify-between gap-4 bg-[#FAFBFD] px-5 py-4">
+          <span className="text-[14px] font-semibold text-[#17191C]">
             {t('pos.totalToCharge')}
           </span>
-          <span className="text-[20px] font-bold text-[#17191C] tabular-nums">
+          <span className="text-[22px] font-bold text-[#17191C] tabular-nums">
             {formatCurrency(lastCompletedSale.total)}
           </span>
         </div>

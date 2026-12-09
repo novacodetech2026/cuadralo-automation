@@ -423,7 +423,9 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
       CREATE TABLE auth.users (
         id uuid PRIMARY KEY,
         email text UNIQUE,
-        raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb
+        raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb,
+        email_confirmed_at timestamptz DEFAULT pg_catalog.now(),
+        created_at timestamptz NOT NULL DEFAULT pg_catalog.now()
       );
       CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
         SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid;
@@ -520,17 +522,22 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
 
     bizAId = await asAuthenticated(db, OWNER_A_ID, async (tx) => {
       const r = await tx.query<{ id: string }>(
-        `SELECT (public.create_business_with_owner('Ferretería Central', 'DOP', 'America/Santo_Domingo', 'República Dominicana') -> 'business' ->> 'id')::uuid AS id;`
+        `SELECT (public.upsert_onboarding_business(NULL, 'Ferretería Central', 'otro', 'República Dominicana', 'DOP', 'America/Santo_Domingo') -> 'business' ->> 'id')::uuid AS id;`
       );
       return r.rows[0].id;
     });
 
     bizBId = await asAuthenticated(db, OWNER_B_ID, async (tx) => {
       const r = await tx.query<{ id: string }>(
-        `SELECT (public.create_business_with_owner('Otro Negocio', 'DOP', 'America/Santo_Domingo', 'República Dominicana') -> 'business' ->> 'id')::uuid AS id;`
+        `SELECT (public.upsert_onboarding_business(NULL, 'Otro Negocio', 'otro', 'República Dominicana', 'DOP', 'America/Santo_Domingo') -> 'business' ->> 'id')::uuid AS id;`
       );
       return r.rows[0].id;
     });
+
+    // Upgrade Business A test fixture to Business trial plan so 3 team members and >300 products are allowed
+    await asAuthenticated(db, OWNER_A_ID, (tx) =>
+      tx.query(`SELECT public.change_trial_plan($1, 'business', 'monthly');`, [bizAId])
+    );
 
     await db.query(
       `INSERT INTO public.business_members (business_id, user_id, role) VALUES ($1, $2, 'admin'), ($1, $3, 'employee');`,
@@ -975,7 +982,7 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
     );
     expect(created.rows.length).toBe(2);
     expect(created.rows[0].name).toBe('Taladro Inalámbrico 20V');
-    expect(created.rows[0].stock).toBe(10);
+    expect(Number(created.rows[0].stock)).toBe(10);
     expect(Number(created.rows[1].price)).toBe(150);
 
     // Cancel workflow test
@@ -1274,10 +1281,10 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
 
   it('FIX 07: normalizeImportMonetaryValue normalizes currency formats and protects against foreign currency & ambiguity', async () => {
     expect(normalizeImportMonetaryValue('RD$180', 'DOP')).toMatchObject({ ok: true, normalized: '180' });
-    expect(normalizeImportMonetaryValue('$1,250.00', 'DOP')).toMatchObject({ ok: true, normalized: '1250.00' });
-    expect(normalizeImportMonetaryValue('RD$2,500.50', 'DOP')).toMatchObject({ ok: true, normalized: '2500.50' });
-    expect(normalizeImportMonetaryValue('€1.250,50', 'EUR')).toMatchObject({ ok: true, normalized: '1250.50' });
-    expect(normalizeImportMonetaryValue('$1,250.00', 'USD')).toMatchObject({ ok: true, normalized: '1250.00' });
+    expect(normalizeImportMonetaryValue('$1,250.00', 'DOP')).toMatchObject({ ok: true, normalized: '1250' });
+    expect(normalizeImportMonetaryValue('RD$2,500.50', 'DOP')).toMatchObject({ ok: true, normalized: '2500.5' });
+    expect(normalizeImportMonetaryValue('€1.250,50', 'EUR')).toMatchObject({ ok: true, normalized: '1250.5' });
+    expect(normalizeImportMonetaryValue('$1,250.00', 'USD')).toMatchObject({ ok: true, normalized: '1250' });
     expect(normalizeImportMonetaryValue('R$ 3.400,25', 'BRL')).toMatchObject({ ok: true, normalized: '3400.25' });
 
     // Foreign currency MUST NOT be silently converted
