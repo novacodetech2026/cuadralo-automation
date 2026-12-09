@@ -1342,11 +1342,14 @@ export function ProfileScreen() {
                   ) : (
                     <div className="divide-y divide-[#F0F2F5]">
                       {businessInvitations.map((inv) => {
-                        const formattedExp = new Intl.DateTimeFormat(locale, {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        }).format(new Date(inv.expiresAt));
+                        const expiration = new Date(inv.expiresAt);
+                        const formattedExp = Number.isFinite(expiration.getTime())
+                          ? new Intl.DateTimeFormat(locale, {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            }).format(expiration)
+                          : '—';
                         const canManageInvite = owner || inv.role === 'employee';
                         return (
                           <div
