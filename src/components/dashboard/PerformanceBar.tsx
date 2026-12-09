@@ -101,23 +101,23 @@ function DeltaBadge({
 
   if (current === 0 && previous === 0) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500 ">
         <span className="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true" />
         {t('dashboard.perf.noActivity')}
       </span>
     );
   }
   if (ratio === null) {
-    return <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{t('dashboard.perf.noBaseline')}</span>;
+    return <span className="text-[11px] font-medium text-slate-500 ">{t('dashboard.perf.noBaseline')}</span>;
   }
 
   const direction: Direction = Math.abs(ratio) < FLAT_THRESHOLD ? 'flat' : ratio > 0 ? 'up' : 'down';
   const good = direction === 'flat' ? null : (direction === 'up') === upIsGood;
   const tone = good === null
-    ? 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+    ? 'border-slate-200 bg-slate-50 text-slate-600 '
     : good
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300'
-      : 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300';
+      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 '
+      : 'border-red-200 bg-red-50 text-red-700 ';
   const value = formatPercent(ratio, locale, 'abs');
   const spoken = direction === 'flat'
     ? t('dashboard.perf.srFlat', { compare: compareLabel })
@@ -150,7 +150,7 @@ function ComparisonSparkline({
     : 'M 2 24 L 42 24';
   return (
     <svg viewBox="0 0 44 32" className="h-8 w-11 shrink-0" fill="none" aria-hidden="true">
-      <path d="M 2 29 H 42" stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeWidth="1" strokeDasharray={hasActivity ? '0' : '2 3'} />
+      <path d="M 2 29 H 42" stroke="currentColor" className="text-slate-200 " strokeWidth="1" strokeDasharray={hasActivity ? '0' : '2 3'} />
       <path d={path} stroke={hasActivity ? color : '#94A3B8'} strokeWidth="2.2" strokeLinecap="round" />
       {hasActivity && <circle cx="42" cy={y2} r="2.4" fill={color} />}
     </svg>
@@ -158,10 +158,10 @@ function ComparisonSparkline({
 }
 
 const METRIC_CONFIG = [
-  { icon: Wallet, accent: '#2F80ED', iconBg: 'bg-[#EAF3FF] text-[#2F80ED] dark:bg-[#2F80ED]/15 dark:text-[#78B5FF]', value: 'text-[#2F80ED] dark:text-[#78B5FF]' },
-  { icon: ShoppingCart, accent: '#16A36A', iconBg: 'bg-[#E9F7F0] text-[#16A36A] dark:bg-[#16A36A]/15 dark:text-[#54D69A]', value: 'text-slate-950 dark:text-white' },
-  { icon: ReceiptText, accent: '#E5484D', iconBg: 'bg-[#FFF0F0] text-[#E5484D] dark:bg-[#E5484D]/15 dark:text-[#FF8588]', value: 'text-slate-950 dark:text-white' },
-  { icon: Scale, accent: '#2F80ED', iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300', value: 'text-[#2F80ED] dark:text-[#78B5FF]' },
+  { icon: Wallet, accent: '#2F80ED', iconBg: 'bg-[#EAF3FF] text-[#2F80ED] dark:bg-[#2F80ED]/15 ', value: 'text-[#2F80ED] ' },
+  { icon: ShoppingCart, accent: '#16A36A', iconBg: 'bg-[#E9F7F0] text-[#16A36A] ', value: 'text-slate-950 ' },
+  { icon: ReceiptText, accent: '#E5484D', iconBg: 'bg-[#FFF0F0] text-[#E5484D] ', value: 'text-slate-950 ' },
+  { icon: Scale, accent: '#2F80ED', iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 ', value: 'text-[#2F80ED] ' },
 ] as const;
 
 function MetricCard({
@@ -181,13 +181,13 @@ function MetricCard({
   const config = METRIC_CONFIG[index];
   const Icon = config.icon;
   return (
-    <article className={`group relative flex min-h-[174px] min-w-0 flex-col overflow-visible rounded-2xl border bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_12px_28px_-16px_rgba(47,128,237,0.20)] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none dark:hover:border-blue-500/30 sm:min-h-[190px] sm:p-5 ${index === 0 ? 'border-blue-100 dark:border-blue-500/20' : 'border-slate-200'}`}>
+    <article className={`group relative flex min-h-[174px] min-w-0 flex-col overflow-visible rounded-2xl border bg-white p-4 text-slate-900 shadow-[0_2px_8px_rgba(15,23,42,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_12px_28px_-16px_rgba(47,128,237,0.20)] hover:border-blue-200 sm:min-h-[190px] sm:p-5 ${index === 0 ? 'border-blue-100 ' : 'border-slate-200'}`}>
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${config.iconBg}`}>
             <Icon className="h-[17px] w-[17px]" strokeWidth={1.9} aria-hidden="true" />
           </span>
-          <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-slate-700 dark:text-slate-200">{label}</span>
+          <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-slate-700 ">{label}</span>
         </div>
         <InfoTip label={t('dashboard.perf.moreInfo', { metric: label })} text={info} alignClass={index % 2 === 0 ? 'left-0' : 'right-0'} />
       </div>
@@ -197,8 +197,8 @@ function MetricCard({
         <div className="mt-3 flex min-h-[25px] items-center">{delta}</div>
       </div>
 
-      <div className="mt-auto flex min-w-0 items-end justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-        <p title={footer} className="min-w-0 text-[11.5px] leading-[1.45] text-slate-500 dark:text-slate-400">{footer}</p>
+      <div className="mt-auto flex min-w-0 items-end justify-between gap-3 border-t border-slate-100 pt-3 ">
+        <p title={footer} className="min-w-0 text-[11.5px] leading-[1.45] text-slate-500 ">{footer}</p>
         <ComparisonSparkline current={current} previous={previous} color={config.accent} id={`perf-${index}`} />
       </div>
     </article>
@@ -208,13 +208,13 @@ function MetricCard({
 export function PerformanceBarSkeleton({ label }: { label: string }) {
   return (
     <section aria-label={label} aria-busy="true" className="order-1 space-y-3">
-      <div className="h-7 w-36 rounded-lg bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800" />
+      <div className="h-7 w-36 rounded-lg bg-slate-200 motion-safe:animate-pulse " />
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="min-h-[174px] rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111827]">
-            <div className="h-9 w-28 rounded-lg bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800" />
-            <div className="mt-6 h-8 w-32 max-w-full rounded-md bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800" />
-            <div className="mt-4 h-4 w-24 rounded-full bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800" />
+          <div key={i} className="min-h-[174px] rounded-2xl border border-slate-200 bg-white p-4 ">
+            <div className="h-9 w-28 rounded-lg bg-slate-100 motion-safe:animate-pulse " />
+            <div className="mt-6 h-8 w-32 max-w-full rounded-md bg-slate-100 motion-safe:animate-pulse " />
+            <div className="mt-4 h-4 w-24 rounded-full bg-slate-100 motion-safe:animate-pulse " />
           </div>
         ))}
       </div>
@@ -247,9 +247,9 @@ export function PerformanceBar({
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0.5">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-gradient-to-r from-[#2F80ED] to-[#16A36A] shadow-[0_0_0_4px_rgba(47,128,237,0.10)]" aria-hidden="true" />
-          <h2 className="text-[15px] font-bold tracking-[-0.025em] text-slate-900 dark:text-white">{t('dashboard.perf.title')}</h2>
+          <h2 className="text-[15px] font-bold tracking-[-0.025em] text-slate-900 ">{t('dashboard.perf.title')}</h2>
         </div>
-        <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-slate-500 dark:text-slate-400">
+        <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-slate-500 ">
           <span className="break-words">{compareLabel}</span>
           <InfoTip label={t('dashboard.perf.moreInfo', { metric: t('dashboard.perf.title') })} text={t('dashboard.perf.compareInfo')} alignClass="right-0" />
         </div>
@@ -294,15 +294,15 @@ export function PerformanceBar({
           label={t('dashboard.kpiOperatingBalance')}
           info={t('dashboard.perf.balanceInfo')}
           value={money(metrics.operatingBalance)}
-          valueClassName={metrics.operatingBalance < 0 ? 'text-red-600 dark:text-red-400' : METRIC_CONFIG[3].value}
+          valueClassName={metrics.operatingBalance < 0 ? 'text-red-600 ' : METRIC_CONFIG[3].value}
           current={metrics.operatingBalance}
           previous={null}
           delta={margin !== null ? (
-            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums ${margin < 0 ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300' : 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300'}`}>
+            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums ${margin < 0 ? 'border-red-200 bg-red-50 text-red-700 ' : 'border-blue-200 bg-blue-50 text-blue-700  dark:bg-blue-500/10 '}`}>
               {t('dashboard.perf.margin', { value: formatPercent(margin, locale, 'raw') })}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500 ">
               <span className="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true" />
               {t('dashboard.perf.noNetRevenue')}
             </span>
