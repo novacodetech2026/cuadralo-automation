@@ -840,9 +840,8 @@ export const businessRepository = {
     const client = requireSupabase();
     const { data, error } = await client.rpc('get_account_deletion_eligibility');
     if (error) {
-      if (isMissingSchemaObjectError(error)) {
-        return { canDelete: true, blockedBusinesses: [] };
-      }
+      // The deletion check is a security boundary. If its RPC/migration is missing,
+      // do not treat the account as eligible for deletion.
       throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
     }
     const payload = data as {
@@ -855,7 +854,7 @@ export const businessRepository = {
     } | null;
 
     return {
-      canDelete: payload?.canDelete ?? true,
+      canDelete: payload?.canDelete === true,
       blockedBusinesses: payload?.blockedBusinesses ?? [],
     };
   },
