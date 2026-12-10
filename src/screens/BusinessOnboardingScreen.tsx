@@ -634,31 +634,27 @@ export function BusinessOnboardingScreen() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 pt-1">
-                  <div className="rounded-[12px] border border-border bg-app-bg p-3.5">
-                    <p className="text-[12px] font-semibold text-text-primary">
-                      {t('onboarding.summary1Title')}
-                    </p>
-                    <p className="mt-1 text-[12px] text-text-muted">
-                      {t('onboarding.summary1Desc')}
-                    </p>
-                  </div>
-                  <div className="rounded-[12px] border border-border bg-app-bg p-3.5">
-                    <p className="text-[12px] font-semibold text-text-primary">
-                      {t('onboarding.summary2Title')}
-                    </p>
-                    <p className="mt-1 text-[12px] text-text-muted">
-                      {t('onboarding.summary2Desc')}
-                    </p>
-                  </div>
-                  <div className="rounded-[12px] border border-border bg-app-bg p-3.5">
-                    <p className="text-[12px] font-semibold text-text-primary">
-                      {t('onboarding.summary3Title')}
-                    </p>
-                    <p className="mt-1 text-[12px] text-text-muted">
-                      {t('onboarding.summary3Desc')}
-                    </p>
-                  </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 pt-2">
+                  {([
+                    { number: '01', title: 'onboarding.summary1Title', description: 'onboarding.summary1Desc', icon: Building2, detail: 'onboarding.summary1Detail' },
+                    { number: '02', title: 'onboarding.summary2Title', description: 'onboarding.summary2Desc', icon: BarChart3, detail: 'onboarding.summary2Detail' },
+                    { number: '03', title: 'onboarding.summary3Title', description: 'onboarding.summary3Desc', icon: PackagePlus, detail: 'onboarding.summary3Detail' },
+                  ] as const).map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div key={item.number} className="group relative overflow-hidden rounded-[16px] border border-primary/15 bg-gradient-to-br from-primary-soft/70 via-surface to-surface p-4 shadow-[0_4px_14px_rgba(47,128,237,0.06)] transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_8px_22px_rgba(47,128,237,0.10)]">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="grid h-10 w-10 place-items-center rounded-[12px] border border-primary/15 bg-surface text-primary shadow-sm">
+                            <Icon className="h-5 w-5" aria-hidden="true" />
+                          </span>
+                          <span className="text-[11px] font-bold tracking-[0.14em] text-primary/65">{item.number}</span>
+                        </div>
+                        <p className="mt-3 text-[13px] font-semibold text-text-primary">{t(item.title)}</p>
+                        <p className="mt-1.5 text-[12px] leading-relaxed text-text-secondary">{t(item.description)}</p>
+                        <p className="mt-2 text-[11px] leading-relaxed text-text-muted">{t(item.detail, { defaultValue: '' })}</p>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {errorMessage && (
