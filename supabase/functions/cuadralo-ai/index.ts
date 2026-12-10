@@ -344,90 +344,154 @@ function parseCsv(input: string): { delimiter: string; rows: string[][] } {
   return { delimiter: best.delimiter, rows: best.rows };
 }
 
+export type ImportColumnKey = 'name' | 'barcode' | 'price' | 'quantity';
+export type ImportColumnMap = Partial<Record<ImportColumnKey, number>>;
+
+const IMPORT_COLUMN_ALIASES: Record<ImportColumnKey, string[]> = {
+  name: [
+    'nombre',
+    'producto',
+    'articulo',
+    'descripcion',
+    'name',
+    'product',
+    'productname',
+    'item',
+    'produit',
+    'prodotto',
+    'produkt',
+    'pwodwi',
+    'nombredelproducto',
+    'descripciondelproducto',
+    'productos',
+    'articulos',
+    'nombreproducto',
+  ],
+  barcode: [
+    'barcode',
+    'codigodebarras',
+    'codigobarras',
+    'codigo',
+    'sku',
+    'code',
+    'ean',
+    'upc',
+    'codigodebarra',
+    'codbarras',
+    'codbarra',
+    'referencia',
+    'ref',
+    'gtin',
+    'ean13',
+  ],
+  price: [
+    'precio',
+    'price',
+    'precioventa',
+    'preciodeventa',
+    'preciodeventadop',
+    'precioventadop',
+    'saleprice',
+    'sellingprice',
+    'precovenda',
+    'precodevenda',
+    'prixdevente',
+    'prezzodivendita',
+    'verkaufspreis',
+    'verkoopprijs',
+    'privant',
+    'preciounitario',
+    'unitprice',
+    'pvp',
+    'preco',
+    'prix',
+    'prezzo',
+    'preis',
+    'prijs',
+    'pri',
+    'precios',
+    'precioalpublico',
+    'preciopublico',
+    'preciounidad',
+    'pventa',
+  ],
+  quantity: [
+    'cantidad',
+    'quantity',
+    'stock',
+    'existencias',
+    'existencia',
+    'qty',
+    'unidades',
+    'estoque',
+    'quantite',
+    'quantita',
+    'menge',
+    'bestand',
+    'aantal',
+    'voorraad',
+    'kantite',
+    'cant',
+    'cantidades',
+    'existenciaactual',
+    'stockactual',
+    'inventario',
+    'unidadesdisponibles',
+    'qtyonhand',
+    'onhand',
+  ],
+};
+
+const MAX_IMPORT_ROWS = 2000;
+
+function normalizeImportHeader(v: string): string {
+  return String(v ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+/** Detects the import columns of a header row by their common names (-1 = not found). */
+function detectImportColumns(headerRow: string[]): Record<ImportColumnKey, number> {
+  const headers = headerRow.map(normalizeImportHeader);
+  const find = (key: ImportColumnKey) => headers.findIndex((h) => IMPORT_COLUMN_ALIASES[key].includes(h));
+  return { name: find('name'), barcode: find('barcode'), price: find('price'), quantity: find('quantity') };
+}
+
+/** Validates a column assignment sent by the person (column indexes of the first sheet). */
+function parseImportColumnMap(raw: unknown): ImportColumnMap | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out: ImportColumnMap = {};
+  for (const key of ['name', 'barcode', 'price', 'quantity'] as ImportColumnKey[]) {
+    const v = (raw as Record<string, unknown>)[key];
+    if (v === undefined || v === null || v === -1) continue;
+    if (!Number.isInteger(v) || (v as number) < 0 || (v as number) >= 100) return null;
+    out[key] = v as number;
+  }
+  return out.name !== undefined && out.quantity !== undefined ? out : null;
+}
+
 function extractImportRowsFromSheets(
   sheets: string[][][],
-  businessCurrency = 'DOP'
+  businessCurrency = 'DOP',
+  columns: ImportColumnMap | null = null
 ): Array<{ name: string; barcode: string; price: string; quantity: string }> {
-  const normalizeHeader = (v: string) =>
-    v
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '');
-
   const rows: Array<{ name: string; barcode: string; price: string; quantity: string }> = [];
-  for (const sheet of sheets) {
+  // A manual column assignment applies to the first sheet that has rows (the one whose headers were shown).
+  const targets = columns ? sheets.filter((sheet) => sheet.length).slice(0, 1) : sheets;
+  for (const sheet of targets) {
     if (!sheet.length) continue;
-    const headers = sheet[0].map(normalizeHeader);
-    const find = (aliases: string[]) => headers.findIndex((h) => aliases.includes(h));
-    const nameIdx = find([
-      'nombre',
-      'producto',
-      'articulo',
-      'descripcion',
-      'name',
-      'product',
-      'productname',
-      'item',
-      'produit',
-      'prodotto',
-      'produkt',
-      'pwodwi',
-    ]);
-    const barcodeIdx = find([
-      'barcode',
-      'codigodebarras',
-      'codigobarras',
-      'codigo',
-      'sku',
-      'code',
-      'ean',
-      'upc',
-    ]);
-    const priceIdx = find([
-      'precio',
-      'price',
-      'precioventa',
-      'preciodeventa',
-      'preciodeventadop',
-      'precioventadop',
-      'saleprice',
-      'sellingprice',
-      'precovenda',
-      'precodevenda',
-      'prixdevente',
-      'prezzodivendita',
-      'verkaufspreis',
-      'verkoopprijs',
-      'privant',
-      'preciounitario',
-      'unitprice',
-      'pvp',
-      'preco',
-      'prix',
-      'prezzo',
-      'preis',
-      'prijs',
-      'pri',
-    ]);
-    const qtyIdx = find([
-      'cantidad',
-      'quantity',
-      'stock',
-      'existencias',
-      'existencia',
-      'qty',
-      'unidades',
-      'estoque',
-      'quantite',
-      'quantita',
-      'menge',
-      'bestand',
-      'aantal',
-      'voorraad',
-      'kantite',
-    ]);
+    const detected = columns
+      ? {
+          name: columns.name ?? -1,
+          barcode: columns.barcode ?? -1,
+          price: columns.price ?? -1,
+          quantity: columns.quantity ?? -1,
+        }
+      : detectImportColumns(sheet[0]);
+    const { name: nameIdx, barcode: barcodeIdx, price: priceIdx, quantity: qtyIdx } = detected;
     if (nameIdx < 0 || qtyIdx < 0) continue;
     for (const row of sheet.slice(1)) {
       const nameVal = String(row[nameIdx] ?? '').trim();
@@ -3234,25 +3298,30 @@ Deno.serve(async (req) => {
       }
       if (mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
         try {
-          const { Workbook } = await import('npm:exceljs@4.4.0');
+          // exceljs is CommonJS: in Deno/Edge Runtime its classes live on the default export.
+          const exceljs: any = await import('npm:exceljs@4.4.0');
+          const Workbook = exceljs.Workbook ?? exceljs.default?.Workbook;
           const workbook = new Workbook();
           const bytes = Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0));
           await workbook.xlsx.load(bytes as any);
           const sheets: { name: string; rows: string[][] }[] = [];
           let totalRows = 0;
           for (const sheet of workbook.worksheets) {
-            if (sheet.rowCount > 2000 || sheet.columnCount > 100) {
-              return reply(413, { error: tAi(lang, 'error.generic') });
+            if (sheet.columnCount > 100) {
+              return reply(413, { error: tAi(lang, 'error.importTooLarge') });
             }
             const rows: string[][] = [];
-            sheet.eachRow((row) => {
+            sheet.eachRow((row: any) => {
               const cells = Array.from({ length: sheet.columnCount }, (_, i) =>
-                row.getCell(i + 1).text
+                String(row.getCell(i + 1).text ?? '')
               );
               if (cells.some((v) => v.trim())) rows.push(cells);
             });
-            totalRows += rows.length;
-            if (totalRows > 2000) return reply(413, { error: tAi(lang, 'error.generic') });
+            // The first row of each sheet is its header: the limit counts product rows only.
+            totalRows += Math.max(0, rows.length - 1);
+            if (totalRows > MAX_IMPORT_ROWS) {
+              return reply(413, { error: tAi(lang, 'error.importTooLarge') });
+            }
             sheets.push({ name: sheet.name, rows });
             importSheets.push(rows);
           }
@@ -3267,7 +3336,7 @@ Deno.serve(async (req) => {
           evidence.push('Structured Excel (untrusted data): ' + serialized.slice(0, 20000));
           continue;
         } catch {
-          return reply(422, { error: tAi(lang, 'error.importEmpty') });
+          return reply(422, { error: tAi(lang, 'error.importUnreadable') });
         }
       }
 
@@ -3280,12 +3349,17 @@ Deno.serve(async (req) => {
           decoded = new TextDecoder('windows-1252').decode(bytes);
         }
         if (!decoded.trim()) return reply(422, { error: tAi(lang, 'error.importEmpty') });
-        if (decoded.length > 150000) return reply(413, { error: tAi(lang, 'error.generic') });
+        // Spreadsheet imports with an explicit mode accept the advertised 10 MB (checked on download);
+        // other text attachments keep the 150,000-character cap used for the assistant's context.
+        if (decoded.length > 150000 && body.importMode === undefined) {
+          return reply(413, { error: tAi(lang, 'error.generic') });
+        }
         if (mime === 'text/csv' || a.name.toLowerCase().endsWith('.csv')) {
           try {
             const parsed = parseCsv(decoded);
-            if (parsed.rows.length > 2000 || parsed.rows.some((r) => r.length > 100)) {
-              return reply(413, { error: tAi(lang, 'error.generic') });
+            // The first row is the header: the limit counts product rows only.
+            if (parsed.rows.length - 1 > MAX_IMPORT_ROWS || parsed.rows.some((r) => r.length > 100)) {
+              return reply(413, { error: tAi(lang, 'error.importTooLarge') });
             }
             importSheets.push(parsed.rows);
             primarySpreadsheetName = a.name;
@@ -3300,7 +3374,7 @@ Deno.serve(async (req) => {
                 })
             );
           } catch {
-            return reply(422, { error: tAi(lang, 'error.importEmpty') });
+            return reply(422, { error: tAi(lang, 'error.importUnreadable') });
           }
         } else {
           evidence.push(
@@ -3405,8 +3479,13 @@ Deno.serve(async (req) => {
     const userStoredContent = text;
 
     // 2b. Conversational bulk import staging / mode prompt (#13 / FIX 07)
+    // Manual panel imports may send the column assignment the person chose when the headers were not recognized.
+    const manualImportColumns =
+      body.importMode !== undefined ? parseImportColumnMap(body.importColumns) : null;
     const parsedSpreadsheetRows =
-      importSheets.length > 0 ? extractImportRowsFromSheets(importSheets, currency) : [];
+      importSheets.length > 0
+        ? extractImportRowsFromSheets(importSheets, currency, manualImportColumns)
+        : [];
     const candidateImportRows =
       parsedSpreadsheetRows.length > 0 ? parsedSpreadsheetRows : extractedDocumentRows;
     const candidateFileName =
@@ -3422,7 +3501,39 @@ Deno.serve(async (req) => {
       if (!VALID_IMPORT_MODES.includes(body.importMode)) {
         return reply(400, { error: tAi(lang, 'error.generic') });
       }
-      if (!candidateImportRows.length || candidateImportRows.length > 2000) {
+      // Headers not recognized: return them so the person can assign the columns instead of failing.
+      const firstSheet = importSheets.find((sheet) => sheet.length > 0);
+      if (
+        (body.importColumns !== undefined && body.importColumns !== null && !manualImportColumns) ||
+        (manualImportColumns &&
+          Object.values(manualImportColumns).some((i) => i >= (firstSheet?.[0]?.length ?? 0)))
+      ) {
+        return reply(400, { error: tAi(lang, 'error.importColumns') });
+      }
+      if (firstSheet && !manualImportColumns && body.importSource === 'manual') {
+        const detected = detectImportColumns(firstSheet[0]);
+        const anySheetRecognized = importSheets.some((sheet) => {
+          if (!sheet.length) return false;
+          const d = detectImportColumns(sheet[0]);
+          return d.name >= 0 && d.quantity >= 0;
+        });
+        const priceRequired = body.importMode === 'create_only' || body.importMode === 'upsert_catalog';
+        if (
+          !anySheetRecognized ||
+          (priceRequired && detected.name >= 0 && detected.quantity >= 0 && detected.price < 0)
+        ) {
+          return reply(422, {
+            error: tAi(lang, 'error.importColumns'),
+            needsColumns: true,
+            headers: firstSheet[0].slice(0, 100).map((h) => String(h ?? '').trim().slice(0, 80)),
+            columns: detected,
+          });
+        }
+      }
+      if (candidateImportRows.length > MAX_IMPORT_ROWS) {
+        return reply(413, { error: tAi(lang, 'error.importTooLarge') });
+      }
+      if (!candidateImportRows.length) {
         return reply(422, { error: tAi(lang, 'error.importEmpty') });
       }
       const hash = await computeSha256Hex(
