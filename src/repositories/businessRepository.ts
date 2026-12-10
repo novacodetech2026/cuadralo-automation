@@ -1,4 +1,5 @@
 import { i18n, normalizeAccountLanguage, type AccountLanguage } from '../i18n';
+import { normalizeAccountDeletionEligibility } from '../utils/accountDeletion';
 import { requireSupabase } from '../lib/supabaseClient';
 import { translateSupabaseError } from '../services/supabaseErrors';
 import { isValidThemeId } from '../theme/themes';
@@ -844,35 +845,6 @@ export const businessRepository = {
       // do not treat the account as eligible for deletion.
       throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
     }
-    // The SQL RPC currently returns "blockingBusinesses" with { id, name },
-    // while older frontend builds used "blockedBusinesses" with businessId/businessName.
-    // Normalize both shapes so a business with even one teammate is always listed.
-    const payload = data as {
-      canDelete?: boolean;
-      blockedBusinesses?: Array<{
-        businessId?: string;
-        businessName?: string;
-        id?: string;
-        name?: string;
-        otherMembersCount?: number;
-      }>;
-      blockingBusinesses?: Array<{
-        businessId?: string;
-        businessName?: string;
-        id?: string;
-        name?: string;
-        otherMembersCount?: number;
-      }>;
-    } | null;
-    const blockedRows = payload?.blockedBusinesses ?? payload?.blockingBusinesses ?? [];
-
-    return {
-      canDelete: payload?.canDelete === true,
-      blockedBusinesses: blockedRows.map((row) => ({
-        businessId: row.businessId ?? row.id ?? '',
-        businessName: row.businessName ?? row.name ?? '—',
-        otherMembersCount: Number(row.otherMembersCount ?? 0),
-      })),
-    };
+    return normalizeAccountDeletionEligibility(data);
   },
 };
