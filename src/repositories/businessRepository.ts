@@ -60,14 +60,24 @@ interface ProfileRow {
 }
 
 interface TeamDirectoryRow {
-  membership_id: string;
-  business_id: string;
-  user_id: string;
+  id?: string;
+  membership_id?: string;
+  businessId?: string;
+  business_id?: string;
+  userId?: string;
+  user_id?: string;
   role: BusinessRole;
-  display_name: string | null;
-  email: string | null;
-  avatar_url: string | null;
-  created_at: string;
+  displayName?: string | null;
+  display_name?: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
+  avatar_url?: string | null;
+  createdAt?: string;
+  created_at?: string;
+}
+
+interface TeamDirectoryPayload {
+  members?: TeamDirectoryRow[];
 }
 
 interface InvitationRow {
@@ -683,16 +693,36 @@ export const businessRepository = {
       throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
     }
 
-    return ((data ?? []) as TeamDirectoryRow[]).map((row) => ({
-      id: row.membership_id,
-      businessId: row.business_id,
-      userId: row.user_id,
-      role: row.role,
-      displayName: row.display_name ?? '',
-      email: row.email ?? '',
-      avatarUrl: row.avatar_url ?? undefined,
-      createdAt: row.created_at,
-    }));
+    // list_business_team returns { members, invitations }; older deployments
+    // may return a flat array. Normalize both contracts before rendering.
+    const payload = data as TeamDirectoryPayload | TeamDirectoryRow[] | null;
+    const rows = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.members)
+        ? payload.members
+        : [];
+
+    const uniqueMembers = new Map<string, TeamMemberRecord>();
+    for (const row of rows) {
+      const id = row.id ?? row.membership_id;
+      const memberBusinessId = row.businessId ?? row.business_id;
+      const userId = row.userId ?? row.user_id;
+      if (!id || !memberBusinessId || memberBusinessId !== businessId || !userId) continue;
+      const member: TeamMemberRecord = {
+        id,
+        businessId: memberBusinessId,
+        userId,
+        role: row.role,
+        displayName: row.displayName ?? row.display_name ?? '',
+        email: row.email ?? '',
+        avatarUrl: row.avatarUrl ?? row.avatar_url ?? undefined,
+        createdAt: row.createdAt ?? row.created_at ?? '',
+      };
+      // Membership UUID is the stable identity; duplicate RPC rows never
+      // produce duplicate cards and cannot leak another business into view.
+      uniqueMembers.set(id, member);
+    }
+    return [...uniqueMembers.values()];
   },
 
   async listBusinessInvitations(
