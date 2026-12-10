@@ -870,7 +870,7 @@ export const businessRepository = {
       canDelete: payload?.canDelete === true,
       blockedBusinesses: blockedRows.map((row) => ({
         businessId: row.businessId ?? row.id ?? '',
-        businessName: row.businessName ?? row.name ?? i18n.t('common.unknown'),
+        businessName: row.businessName ?? row.name ?? '—',
         otherMembersCount: Number(row.otherMembersCount ?? 0),
       })),
     };
