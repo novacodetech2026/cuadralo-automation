@@ -493,8 +493,14 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
     ];
     const preArchive = allPostMigrations.filter((f) => !postAiBase.includes(f) && f < '20261207000000');
     const decimalQuantityMigration = '20261220000000_decimal_quantities.sql';
+    // Migrations that redefine a function the decimal migration patches must run after it.
+    const postDecimalRedefinitions = ['20261224000000_inventory_import_reupload_fix.sql'];
     const postArchive = allPostMigrations.filter(
-      (f) => !postAiBase.includes(f) && f > '20261207000000' && f !== decimalQuantityMigration
+      (f) =>
+        !postAiBase.includes(f) &&
+        f > '20261207000000' &&
+        f !== decimalQuantityMigration &&
+        !postDecimalRedefinitions.includes(f)
     );
 
     for (const f of [
@@ -510,6 +516,7 @@ describe('Cuadralo AI — Real PostgreSQL (PGlite) Integration Tests (H1–H12 +
     // This migration changes adjust_inventory's signature from integer to numeric, so apply it
     // after the legacy stabilization migration has had its idempotency pass.
     await runMigrationFile(decimalQuantityMigration);
+    for (const f of postDecimalRedefinitions) await runMigrationFile(f);
 
     await db.query(
       `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
