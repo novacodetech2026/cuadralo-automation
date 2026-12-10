@@ -1,4 +1,5 @@
 import { i18n, normalizeAccountLanguage, type AccountLanguage } from '../i18n';
+import { normalizeAccountDeletionEligibility } from '../utils/accountDeletion';
 import { requireSupabase } from '../lib/supabaseClient';
 import { translateSupabaseError } from '../services/supabaseErrors';
 import { isValidThemeId } from '../theme/themes';
@@ -840,23 +841,10 @@ export const businessRepository = {
     const client = requireSupabase();
     const { data, error } = await client.rpc('get_account_deletion_eligibility');
     if (error) {
-      if (isMissingSchemaObjectError(error)) {
-        return { canDelete: true, blockedBusinesses: [] };
-      }
+      // The deletion check is a security boundary. If its RPC/migration is missing,
+      // do not treat the account as eligible for deletion.
       throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
     }
-    const payload = data as {
-      canDelete?: boolean;
-      blockedBusinesses?: Array<{
-        businessId: string;
-        businessName: string;
-        otherMembersCount: number;
-      }>;
-    } | null;
-
-    return {
-      canDelete: payload?.canDelete ?? true,
-      blockedBusinesses: payload?.blockedBusinesses ?? [],
-    };
+    return normalizeAccountDeletionEligibility(data);
   },
 };
