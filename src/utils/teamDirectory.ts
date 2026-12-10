@@ -1,0 +1,61 @@
+import type { BusinessRole, TeamMemberRecord } from '../types/cuadralo';
+
+type RawMember = {
+  id?: string;
+  membership_id?: string;
+  businessId?: string;
+  business_id?: string;
+  userId?: string;
+  user_id?: string;
+  role?: BusinessRole;
+  displayName?: string | null;
+  display_name?: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
+  avatar_url?: string | null;
+  createdAt?: string;
+  created_at?: string;
+};
+
+type RawTeamResponse = {
+  members?: RawMember[] | null;
+};
+
+/**
+ * list_business_team returns a JSON object: { members: [...], invitations: [...] }.
+ * Older deployments/tests may return a flat array, so accept both contracts.
+ */
+export function normalizeTeamDirectoryResponse(value: unknown): TeamMemberRecord[] {
+  if (Array.isArray(value)) {
+    return value.map(normalizeMember).filter(isCompleteMember);
+  }
+
+  if (!value || typeof value !== 'object') return [];
+  const members = (value as RawTeamResponse).members;
+  if (!Array.isArray(members)) return [];
+
+  return members.map(normalizeMember).filter(isCompleteMember);
+}
+
+function normalizeMember(row: RawMember): TeamMemberRecord {
+  const email = row.email ?? '';
+  const displayName =
+    row.displayName ??
+    row.display_name ??
+    (email.includes('@') ? email.split('@')[0] : '');
+
+  return {
+    id: row.id ?? row.membership_id ?? '',
+    businessId: row.businessId ?? row.business_id ?? '',
+    userId: row.userId ?? row.user_id ?? '',
+    role: row.role ?? 'employee',
+    displayName,
+    email,
+    avatarUrl: row.avatarUrl ?? row.avatar_url ?? undefined,
+    createdAt: row.createdAt ?? row.created_at ?? '',
+  };
+}
+
+function isCompleteMember(member: TeamMemberRecord): boolean {
+  return Boolean(member.id && member.businessId && member.userId);
+}
