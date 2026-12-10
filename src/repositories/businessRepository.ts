@@ -844,18 +844,35 @@ export const businessRepository = {
       // do not treat the account as eligible for deletion.
       throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
     }
+    // The SQL RPC currently returns "blockingBusinesses" with { id, name },
+    // while older frontend builds used "blockedBusinesses" with businessId/businessName.
+    // Normalize both shapes so a business with even one teammate is always listed.
     const payload = data as {
       canDelete?: boolean;
       blockedBusinesses?: Array<{
-        businessId: string;
-        businessName: string;
-        otherMembersCount: number;
+        businessId?: string;
+        businessName?: string;
+        id?: string;
+        name?: string;
+        otherMembersCount?: number;
+      }>;
+      blockingBusinesses?: Array<{
+        businessId?: string;
+        businessName?: string;
+        id?: string;
+        name?: string;
+        otherMembersCount?: number;
       }>;
     } | null;
+    const blockedRows = payload?.blockedBusinesses ?? payload?.blockingBusinesses ?? [];
 
     return {
       canDelete: payload?.canDelete === true,
-      blockedBusinesses: payload?.blockedBusinesses ?? [],
+      blockedBusinesses: blockedRows.map((row) => ({
+        businessId: row.businessId ?? row.id ?? '',
+        businessName: row.businessName ?? row.name ?? i18n.t('common.unknown'),
+        otherMembersCount: Number(row.otherMembersCount ?? 0),
+      })),
     };
   },
 };
