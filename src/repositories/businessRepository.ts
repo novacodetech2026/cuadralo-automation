@@ -698,9 +698,10 @@ export const businessRepository = {
     // the business boundary.
     const payload = data as TeamDirectoryPayload | TeamDirectoryRow[] | null;
     const first = Array.isArray(payload) ? payload[0] : undefined;
+    const wrappedMembers = first as unknown as TeamDirectoryPayload | undefined;
     const rows = Array.isArray(payload)
-      ? (Array.isArray((first as TeamDirectoryPayload | undefined)?.members)
-          ? (first as TeamDirectoryPayload).members!
+      ? (Array.isArray(wrappedMembers?.members)
+          ? wrappedMembers.members
           : payload as TeamDirectoryRow[])
       : Array.isArray(payload?.members)
         ? payload.members
