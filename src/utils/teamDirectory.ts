@@ -37,7 +37,11 @@ export function normalizeTeamDirectoryResponse(value: unknown): TeamMemberRecord
   return members.filter(isRawMember).map(normalizeMember).filter(isCompleteMember);
 }
 
-function isRawMember(value: unknown): value is RawMember {\n  return Boolean(value && typeof value === 'object' && !Array.isArray(value));\n}\n\nfunction normalizeMember(row: RawMember): TeamMemberRecord {
+function isRawMember(value: unknown): value is RawMember {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function normalizeMember(row: RawMember): TeamMemberRecord {
   const email = row.email ?? '';
   const displayName =
     row.displayName ??
