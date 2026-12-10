@@ -273,7 +273,7 @@ export interface UpdateProductInput {
   imageUrl?: string;
   imageStoragePath?: string;
   barcode?: string;
-  costPrice?: number;
+  costPrice?: number | null;
 }
 
 export type InventoryMovementType = 'add' | 'remove';

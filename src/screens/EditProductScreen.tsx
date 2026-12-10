@@ -23,6 +23,7 @@ import { formatQuantity, parseQuantityInput, quantityOrZero } from '../utils/qua
 interface EditErrors {
   name?: string;
   price?: string;
+  costPrice?: string;
   minStock?: string;
 }
 
@@ -40,6 +41,9 @@ export function EditProductScreen() {
 
   const [name, setName] = useState(product?.name ?? '');
   const [price, setPrice] = useState(product ? String(product.price) : '');
+  const [costPrice, setCostPrice] = useState(
+    product?.costPrice != null ? String(product.costPrice) : ''
+  );
   const [minStock, setMinStock] = useState(product ? String(product.minStock) : '0');
   const [unit, setUnit] = useState(product?.unit ?? '');
   const [category, setCategory] = useState(product?.category ?? '');
@@ -157,6 +161,13 @@ export function EditProductScreen() {
       nextErrors.price = t('inventory.errors.invalidPrice');
     }
 
+    if (canViewFinancials && costPrice.trim() !== '') {
+      const parsedCostPrice = Number(costPrice);
+      if (!Number.isFinite(parsedCostPrice) || parsedCostPrice < 0) {
+        nextErrors.costPrice = t('inventory.errors.invalidPrice');
+      }
+    }
+
     const parsedMinStock = parseQuantityInput(minStock);
     if (!parsedMinStock.ok) {
       nextErrors.minStock =
@@ -181,12 +192,22 @@ export function EditProductScreen() {
         ? 'edit-product-name'
         : validationErrors.price
           ? 'edit-product-price'
-          : 'edit-product-min-stock';
+          : validationErrors.costPrice
+            ? 'edit-product-cost-price'
+            : 'edit-product-min-stock';
       document.getElementById(firstId)?.focus();
       return;
     }
 
     const previousStoragePath = product.imageStoragePath;
+    const trimmedCost = costPrice.trim();
+    const nextCostPrice = canViewFinancials
+      ? trimmedCost !== ''
+        ? Number(trimmedCost)
+        : product.costPrice != null
+          ? null
+          : undefined
+      : undefined;
 
     setSubmitError(null);
     submitLock.current = true;
@@ -195,6 +216,7 @@ export function EditProductScreen() {
       await updateProduct(product.id, {
         name: name.trim(),
         price: Number(price),
+        costPrice: nextCostPrice,
         minStock: quantityOrZero(minStock),
         unit: unit.trim() || undefined,
         category: category.trim() || undefined,
@@ -347,7 +369,7 @@ export function EditProductScreen() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label
                 htmlFor="edit-product-price"
@@ -378,6 +400,45 @@ export function EditProductScreen() {
                 <p id="edit-product-price-error" className="mt-1.5 text-[13px] text-danger-text">{errors.price}</p>
               )}
             </div>
+
+            {canViewFinancials && (
+              <div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <label
+                    htmlFor="edit-product-cost-price"
+                    className="block text-[14px] font-medium text-text-primary"
+                  >
+                    {t('inventory.costLabel')} ({currencyCode})
+                  </label>
+                  <span className="text-[12px] text-text-secondary">{t('common.optional')}</span>
+                </div>
+                <input
+                  id="edit-product-cost-price"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={costPrice}
+                  aria-invalid={Boolean(errors.costPrice)}
+                  aria-describedby={errors.costPrice ? 'edit-product-cost-price-error' : undefined}
+                  onChange={(e) => {
+                    setCostPrice(e.target.value);
+                    if (errors.costPrice) setErrors((prev) => ({ ...prev, costPrice: undefined }));
+                  }}
+                  placeholder="0.00"
+                  className={`mt-1.5 w-full min-h-[46px] rounded-[11px] border bg-surface px-3.5 text-[15px] text-text-primary tabular-nums placeholder:text-text-subtle transition-colors focus:outline-none focus:ring-2 ${
+                    errors.costPrice
+                      ? 'border-danger focus:ring-danger/20'
+                      : 'border-border focus:border-primary focus:ring-primary/15'
+                  }`}
+                />
+                {errors.costPrice && (
+                  <p id="edit-product-cost-price-error" className="mt-1.5 text-[13px] text-danger-text">
+                    {errors.costPrice}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div>
               <label

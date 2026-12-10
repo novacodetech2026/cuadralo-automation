@@ -8,7 +8,6 @@ import {
   Building2,
   Check,
   CheckCircle2,
-  FileSpreadsheet,
   Laptop,
   Loader2,
   LogOut,
@@ -248,8 +247,10 @@ export function BusinessOnboardingScreen() {
 
   // Step 4
   const [inventoryChoice, setInventoryChoice] =
-    useState<OnboardingInventoryChoice>(
-      () => draft.inventoryChoice || 'add_first_product'
+    useState<OnboardingInventoryChoice>(() =>
+      draft.inventoryChoice === 'configure_later'
+        ? 'configure_later'
+        : 'add_first_product'
     );
 
   // Step 5 — Plan selection & 7-day trial
@@ -1031,30 +1032,6 @@ export function BusinessOnboardingScreen() {
                       </div>
                       <p className="mt-1 text-[12px] text-text-muted">
                         {t('onboarding.addFirstProductDesc')}
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    className="flex w-full items-start gap-4 rounded-[14px] border border-dashed border-border bg-app-bg/50 p-4 text-left opacity-70 cursor-not-allowed"
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-border bg-surface text-text-subtle">
-                      <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-[14px] font-semibold text-text-secondary">
-                          {t('onboarding.importCsvTitle')}
-                        </p>
-                        <span className="rounded-[6px] border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-text-secondary whitespace-nowrap shrink-0">
-                          {t('common.soon')}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[12px] text-text-secondary">
-                        {t('onboarding.importCsvDesc')}
                       </p>
                     </div>
                   </button>

@@ -659,17 +659,18 @@ export function computePeriodFinancialSummary(
   const periodSales = filterSalesByPeriod(sales, period, reference, timezone);
   const periodExpenses = filterExpensesByPeriod(expenses, period, reference, timezone);
 
-  const salesTotal = periodSales.reduce((acc, s) => acc + s.total, 0);
-  const expensesTotal = periodExpenses.reduce((acc, e) => acc + e.amount, 0);
+  const salesTotal = sumMoney(periodSales.map((s) => s.total));
+  const expensesTotal = sumMoney(periodExpenses.map((e) => e.amount));
+  const taxTotal = sumMoney(periodSales.map((s) => s.taxAmount ?? 0));
   const salesCount = periodSales.length;
   const expensesCount = periodExpenses.length;
-  const averageTicket = salesCount > 0 ? salesTotal / salesCount : 0;
+  const averageTicket = salesCount > 0 ? roundMoney(salesTotal / salesCount) : 0;
 
   return {
     period,
     salesTotal,
     expensesTotal,
-    estimatedResult: salesTotal - periodSales.reduce((acc,s)=>acc+(s.taxAmount??0),0) - expensesTotal,
+    estimatedResult: roundMoney(salesTotal - taxTotal - expensesTotal),
     salesCount,
     expensesCount,
     averageTicket,
