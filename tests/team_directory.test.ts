@@ -43,7 +43,7 @@ describe('normalizeTeamDirectoryResponse', () => {
         businessId: 'business-1',
         userId: 'user-employee',
         role: 'employee',
-        displayName: 'employee',
+        displayName: 'employee@example.com',
         email: 'employee@example.com',
         avatarUrl: undefined,
         createdAt: '2026-12-02T00:00:00Z',
