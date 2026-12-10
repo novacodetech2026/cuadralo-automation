@@ -636,9 +636,9 @@ export function BusinessOnboardingScreen() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 pt-2">
                   {([
-                    { number: '01', title: 'onboarding.summary1Title', description: 'onboarding.summary1Desc', icon: Building2, detail: 'onboarding.summary1Detail' },
-                    { number: '02', title: 'onboarding.summary2Title', description: 'onboarding.summary2Desc', icon: BarChart3, detail: 'onboarding.summary2Detail' },
-                    { number: '03', title: 'onboarding.summary3Title', description: 'onboarding.summary3Desc', icon: PackagePlus, detail: 'onboarding.summary3Detail' },
+                    { number: '01', title: 'onboarding.summary1Title', description: 'onboarding.summary1Desc', icon: Building2 },
+                    { number: '02', title: 'onboarding.summary2Title', description: 'onboarding.summary2Desc', icon: BarChart3 },
+                    { number: '03', title: 'onboarding.summary3Title', description: 'onboarding.summary3Desc', icon: PackagePlus },
                   ] as const).map((item) => {
                     const Icon = item.icon;
                     return (
@@ -651,7 +651,6 @@ export function BusinessOnboardingScreen() {
                         </div>
                         <p className="mt-3 text-[13px] font-semibold text-text-primary">{t(item.title)}</p>
                         <p className="mt-1.5 text-[12px] leading-relaxed text-text-secondary">{t(item.description)}</p>
-                        <p className="mt-2 text-[11px] leading-relaxed text-text-muted">{t(item.detail, { defaultValue: '' })}</p>
                       </div>
                     );
                   })}
