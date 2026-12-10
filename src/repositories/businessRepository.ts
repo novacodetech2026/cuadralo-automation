@@ -1,4 +1,5 @@
 import { i18n, normalizeAccountLanguage, type AccountLanguage } from '../i18n';
+import { normalizeTeamDirectoryResponse } from '../utils/teamDirectory';
 import { normalizeAccountDeletionEligibility } from '../utils/accountDeletion';
 import { requireSupabase } from '../lib/supabaseClient';
 import { translateSupabaseError } from '../services/supabaseErrors';
@@ -57,17 +58,6 @@ interface ProfileRow {
   first_steps_explored_ai?: boolean | null;
   created_at: string;
   updated_at: string;
-}
-
-interface TeamDirectoryRow {
-  membership_id: string;
-  business_id: string;
-  user_id: string;
-  role: BusinessRole;
-  display_name: string | null;
-  email: string | null;
-  avatar_url: string | null;
-  created_at: string;
 }
 
 interface InvitationRow {
@@ -683,16 +673,7 @@ export const businessRepository = {
       throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
     }
 
-    return ((data ?? []) as TeamDirectoryRow[]).map((row) => ({
-      id: row.membership_id,
-      businessId: row.business_id,
-      userId: row.user_id,
-      role: row.role,
-      displayName: row.display_name ?? '',
-      email: row.email ?? '',
-      avatarUrl: row.avatar_url ?? undefined,
-      createdAt: row.created_at,
-    }));
+    return normalizeTeamDirectoryResponse(data);
   },
 
   async listBusinessInvitations(
