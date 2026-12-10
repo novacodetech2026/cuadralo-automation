@@ -43,10 +43,12 @@ function isRawMember(value: unknown): value is RawMember {
 
 function normalizeMember(row: RawMember): TeamMemberRecord {
   const email = row.email ?? '';
+  const providedName = row.displayName ?? row.display_name;
+  // When the profile has no employee name, show the complete email address.
   const displayName =
-    row.displayName ??
-    row.display_name ??
-    (email.includes('@') ? email.split('@')[0] : '');
+    typeof providedName === 'string' && providedName.trim()
+      ? providedName.trim()
+      : email;
 
   return {
     id: row.id ?? row.membership_id ?? '',
