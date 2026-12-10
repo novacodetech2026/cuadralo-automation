@@ -403,17 +403,32 @@ export function ProfileScreen() {
   const [deletionEligibility, setDeletionEligibility] =
     useState<AccountDeletionEligibility | null>(null);
   const [isLoadingEligibility, setIsLoadingEligibility] = useState(false);
+  const [eligibilityCheckFailed, setEligibilityCheckFailed] = useState(false);
+  const [eligibilityReload, setEligibilityReload] = useState(0);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteKeywordInput, setDeleteKeywordInput] = useState('');
 
   useEffect(() => {
     if (activeSection !== 'danger') return;
+    let active = true;
     setIsLoadingEligibility(true);
+    setEligibilityCheckFailed(false);
+    setDeletionEligibility(null);
     void getAccountDeletionEligibility()
-      .then((res) => setDeletionEligibility(res))
-      .catch(() => setDeletionEligibility({ canDelete: true, blockedBusinesses: [] }))
-      .finally(() => setIsLoadingEligibility(false));
-  }, [activeSection, getAccountDeletionEligibility]);
+      .then((res) => {
+        if (active) setDeletionEligibility(res);
+      })
+      .catch(() => {
+        // Fail closed: never assume deletion is safe when the ownership check fails.
+        if (active) setEligibilityCheckFailed(true);
+      })
+      .finally(() => {
+        if (active) setIsLoadingEligibility(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeSection, getAccountDeletionEligibility, eligibilityReload]);
 
   useEffect(() => {
     if (!memberToRemove && !transferModalOpen && !deleteModalOpen && !pendingLeaveAction) return;
@@ -2497,12 +2512,30 @@ export function ProfileScreen() {
                 </div>
               </div>
 
-              {isLoadingEligibility ? (
+              {isLoadingEligibility && (
                 <div className="flex items-center gap-2 text-[13px] text-text-secondary">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   <span>{t('common.loading')}</span>
                 </div>
-              ) : deletionEligibility && !deletionEligibility.canDelete ? (
+              )}
+
+              {eligibilityCheckFailed && !isLoadingEligibility && (
+                <div className="rounded-[12px] border border-warning/30 bg-warning-soft p-4 space-y-3">
+                  <p className="text-[13px] text-warning-text">
+                    {t('common.errorGeneric')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setEligibilityReload((value) => value + 1)}
+                    className={secondaryBtnCls}
+                  >
+                    <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('common.retry')}</span>
+                  </button>
+                </div>
+              )}
+
+              {deletionEligibility && !deletionEligibility.canDelete && (
                 <div className="rounded-[12px] border border-warning/30 bg-warning-soft p-4 space-y-3">
                   <p className="text-[14px] font-semibold text-warning-text">
                     {t('account.dangerSection.blockedTitle')}
@@ -2527,28 +2560,28 @@ export function ProfileScreen() {
                     <span>{t('account.sections.team')}</span>
                   </button>
                 </div>
-              ) : (
-                <div className="rounded-[12px] border border-danger/20 bg-danger-soft/50 p-4 space-y-3">
-                  <p className="text-[14px] font-semibold text-text-primary">
-                    {t('account.dangerSection.deleteTitle')}
-                  </p>
-                  <p className="text-[13px] leading-relaxed text-text-muted">
-                    {t('account.dangerSection.deleteDesc')}
-                  </p>
-                  <button
-                    type="button"
-                    disabled={Boolean(busyAction)}
-                    onClick={() => {
-                      setDeleteKeywordInput('');
-                      setDeleteModalOpen(true);
-                    }}
-                    className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-danger px-4 py-2 text-[13px] font-semibold text-white hover:bg-danger-hover transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{t('account.dangerSection.openDeleteModalBtn')}</span>
-                  </button>
-                </div>
               )}
+
+              <div className="rounded-[12px] border border-danger/20 bg-danger-soft/50 p-4 space-y-3">
+                <p className="text-[14px] font-semibold text-text-primary">
+                  {t('account.dangerSection.deleteTitle')}
+                </p>
+                <p className="text-[13px] leading-relaxed text-text-muted">
+                  {t('account.dangerSection.deleteDesc')}
+                </p>
+                <button
+                  type="button"
+                  disabled={Boolean(busyAction) || isLoadingEligibility}
+                  onClick={() => {
+                    setDeleteKeywordInput('');
+                    setDeleteModalOpen(true);
+                  }}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[10px] bg-danger px-4 py-2 text-[13px] font-semibold text-white hover:bg-danger-hover transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('account.dangerSection.openDeleteModalBtn')}</span>
+                </button>
+              </div>
             </section>
           )}
         </div>
@@ -2694,6 +2727,32 @@ export function ProfileScreen() {
               {t('account.dangerSection.modalWarning')}
             </p>
 
+            {deletionEligibility && !deletionEligibility.canDelete && (
+              <div className="rounded-[12px] border border-warning/30 bg-warning-soft p-3 space-y-2">
+                <p className="text-[13px] font-semibold text-warning-text">
+                  {t('account.dangerSection.blockedTitle')}
+                </p>
+                <p className="text-[12px] leading-relaxed text-warning-text">
+                  {t('account.dangerSection.blockedDesc')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteModalOpen(false);
+                    setActiveSection('team');
+                  }}
+                  className={secondaryBtnCls}
+                >
+                  <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('account.sections.team')}</span>
+                </button>
+              </div>
+            )}
+
+            {eligibilityCheckFailed && (
+              <p className="text-[12px] text-danger-text">{t('common.errorGeneric')}</p>
+            )}
+
             <label className="block text-[13px] font-medium text-text-primary">
               {t('account.dangerSection.modalConfirmInstruction', {
                 keyword: requiredKeyword,
@@ -2720,6 +2779,9 @@ export function ProfileScreen() {
                 type="button"
                 disabled={
                   Boolean(busyAction) ||
+                  isLoadingEligibility ||
+                  eligibilityCheckFailed ||
+                  !deletionEligibility?.canDelete ||
                   deleteKeywordInput.trim() !== requiredKeyword
                 }
                 onClick={() => {
