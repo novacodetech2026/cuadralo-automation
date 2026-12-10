@@ -60,17 +60,6 @@ interface ProfileRow {
   updated_at: string;
 }
 
-interface TeamDirectoryRow {
-  membership_id: string;
-  business_id: string;
-  user_id: string;
-  role: BusinessRole;
-  display_name: string | null;
-  email: string | null;
-  avatar_url: string | null;
-  created_at: string;
-}
-
 interface InvitationRow {
   id: string;
   business_id: string;
