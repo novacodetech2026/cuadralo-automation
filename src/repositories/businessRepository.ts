@@ -60,14 +60,24 @@ interface ProfileRow {
 }
 
 interface TeamDirectoryRow {
-  membership_id: string;
-  business_id: string;
-  user_id: string;
+  id?: string;
+  membership_id?: string;
+  businessId?: string;
+  business_id?: string;
+  userId?: string;
+  user_id?: string;
   role: BusinessRole;
-  display_name: string | null;
-  email: string | null;
-  avatar_url: string | null;
-  created_at: string;
+  displayName?: string | null;
+  display_name?: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
+  avatar_url?: string | null;
+  createdAt?: string;
+  created_at?: string;
+}
+
+interface TeamDirectoryPayload {
+  members?: TeamDirectoryRow[];
 }
 
 interface InvitationRow {
@@ -683,16 +693,62 @@ export const businessRepository = {
       throw new Error(translateSupabaseError(error, i18n.t('common.errorGeneric')));
     }
 
-    return ((data ?? []) as TeamDirectoryRow[]).map((row) => ({
-      id: row.membership_id,
-      businessId: row.business_id,
-      userId: row.user_id,
+    // PostgREST normally returns { members, invitations }. Some client/proxy
+    // versions wrap JSONB in a one-item array; accept both without weakening
+    // the business boundary.
+    const payload = data as TeamDirectoryPayload | TeamDirectoryRow[] | null;
+    const first = Array.isArray(payload) ? payload[0] : undefined;
+    const wrappedMembers = first as unknown as TeamDirectoryPayload | undefined;
+    const rows = Array.isArray(payload)
+      ? (Array.isArray(wrappedMembers?.members)
+          ? wrappedMembers.members
+          : payload as TeamDirectoryRow[])
+      : Array.isArray(payload?.members)
+        ? payload.members
+        : [];
+
+    const mapRows = (source: TeamDirectoryRow[]): TeamMemberRecord[] => {
+      const uniqueMembers = new Map<string, TeamMemberRecord>();
+      for (const row of source) {
+        const id = row.id ?? row.membership_id;
+        const memberBusinessId = row.businessId ?? row.business_id;
+        const userId = row.userId ?? row.user_id;
+        if (!id || !memberBusinessId || memberBusinessId !== businessId || !userId) continue;
+        uniqueMembers.set(id, {
+          id,
+          businessId: memberBusinessId,
+          userId,
+          role: row.role,
+          displayName: row.displayName ?? row.display_name ?? '',
+          email: row.email ?? '',
+          avatarUrl: row.avatarUrl ?? row.avatar_url ?? undefined,
+          createdAt: row.createdAt ?? row.created_at ?? '',
+        });
+      }
+      return [...uniqueMembers.values()];
+    };
+
+    const rpcMembers = mapRows(rows);
+    if (rpcMembers.length > 0) return rpcMembers;
+
+    // A valid RPC response can still be empty on older/inconsistent deployments.
+    // Read the business-scoped membership rows as a safe fallback so the owner
+    // is never hidden merely because the JSONB response shape differs.
+    const legacy = await client
+      .from('business_members')
+      .select('id, business_id, user_id, role, created_at')
+      .eq('business_id', businessId)
+      .order('created_at', { ascending: true });
+    if (legacy.error) {
+      throw new Error(translateSupabaseError(legacy.error, i18n.t('common.errorGeneric')));
+    }
+    return mapRows((legacy.data ?? []).map((row) => ({
+      id: row.id,
+      business_id: row.business_id,
+      user_id: row.user_id,
       role: row.role,
-      displayName: row.display_name ?? '',
-      email: row.email ?? '',
-      avatarUrl: row.avatar_url ?? undefined,
-      createdAt: row.created_at,
-    }));
+      created_at: row.created_at,
+    })));
   },
 
   async listBusinessInvitations(
