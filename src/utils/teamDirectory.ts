@@ -18,7 +18,7 @@ type RawMember = {
 };
 
 type RawTeamResponse = {
-  members?: RawMember[] | null;
+  members?: unknown[] | null;
 };
 
 /**
@@ -27,17 +27,17 @@ type RawTeamResponse = {
  */
 export function normalizeTeamDirectoryResponse(value: unknown): TeamMemberRecord[] {
   if (Array.isArray(value)) {
-    return value.map(normalizeMember).filter(isCompleteMember);
+    return value.filter(isRawMember).map(normalizeMember).filter(isCompleteMember);
   }
 
   if (!value || typeof value !== 'object') return [];
   const members = (value as RawTeamResponse).members;
   if (!Array.isArray(members)) return [];
 
-  return members.map(normalizeMember).filter(isCompleteMember);
+  return members.filter(isRawMember).map(normalizeMember).filter(isCompleteMember);
 }
 
-function normalizeMember(row: RawMember): TeamMemberRecord {
+function isRawMember(value: unknown): value is RawMember {\n  return Boolean(value && typeof value === 'object' && !Array.isArray(value));\n}\n\nfunction normalizeMember(row: RawMember): TeamMemberRecord {
   const email = row.email ?? '';
   const displayName =
     row.displayName ??
