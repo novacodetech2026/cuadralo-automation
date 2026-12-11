@@ -12,6 +12,7 @@ import type {
   AIPendingActionCard,
   AIQueryContext,
   AIQuickChoice,
+  GrowthInsightAIContext,
   Product,
 } from '../types/cuadralo';
 
@@ -54,6 +55,7 @@ export interface AISendMessagePayload {
   text?: string;
   attachments: AIAttachment[];
   context?: AIQueryContext;
+  insightContext?: GrowthInsightAIContext;
   conversationId?: string;
   clientRequestId?: string;
 }
@@ -377,6 +379,7 @@ class SupabaseAIService extends UnconnectedAIService implements AIService {
           clientRequestId,
           attachments,
           language: getActiveLanguage(),
+          ...(payload.insightContext ? { insightContext: payload.insightContext } : {}),
         },
       }
     );

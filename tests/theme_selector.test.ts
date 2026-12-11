@@ -211,4 +211,30 @@ describe('Theme Anti-FOUC, Persistence & 8-Language i18n Parity', () => {
       expect(res.theme).toBeDefined();
     }
   });
+
+  it('keeps public AuthScreen and AuthShowcaseCarousel isolated on a single fixed light design', () => {
+    const authScreenSource = readFileSync(resolve('src/screens/AuthScreen.tsx'), 'utf8');
+    const carouselSource = readFileSync(resolve('src/components/auth/AuthShowcaseCarousel.tsx'), 'utf8');
+    const combined = `${authScreenSource}\n${carouselSource}`;
+
+    expect(authScreenSource).toContain('data-auth-surface="fixed-light"');
+    expect(authScreenSource).toContain('[color-scheme:light]');
+    expect(carouselSource).toContain('data-auth-showcase-card="fixed-light"');
+
+    const forbiddenThemeLeakPattern =
+      /dark:|var\(--theme|\b(?:bg-app-bg|bg-surface|text-text-|text-primary|bg-primary|border-border|border-primary|bg-danger|text-danger|bg-success|text-success|bg-warning|text-warning)\b|prefers-color-scheme/;
+    expect(forbiddenThemeLeakPattern.test(combined)).toBe(false);
+
+    // WCAG AA contrast verification for explicit public auth + light showcase palette
+    expect(contrastRatio('#0F172A', '#F8FAFC')).toBeGreaterThanOrEqual(15);
+    expect(contrastRatio('#1D64D8', '#F8FAFC')).toBeGreaterThanOrEqual(5);
+    expect(contrastRatio('#334155', '#F8FAFC')).toBeGreaterThanOrEqual(9);
+    expect(contrastRatio('#475569', '#F8FAFC')).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio('#0F172A', '#FFFFFF')).toBeGreaterThanOrEqual(15);
+    expect(contrastRatio('#B45309', '#F8FAFC')).toBeGreaterThanOrEqual(4.5); // Stock bajo
+    expect(contrastRatio('#B91C1C', '#F8FAFC')).toBeGreaterThanOrEqual(5.5); // Agotado
+    expect(contrastRatio('#15803D', '#F8FAFC')).toBeGreaterThanOrEqual(4.5); // +24 uds / positive delta
+    expect(contrastRatio('#92400E', '#FFFBEB')).toBeGreaterThanOrEqual(6.5); // Inventory attention banner
+  });
 });
+

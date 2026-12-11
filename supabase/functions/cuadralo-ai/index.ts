@@ -1896,6 +1896,7 @@ Deno.serve(async (req) => {
       updatedFields,
       jobId,
       updates,
+      insightContext,
     } = body;
     let text = typeof body.text === 'string' ? body.text : '';
     const attachments = body.attachments ?? [];
@@ -3822,6 +3823,52 @@ Deno.serve(async (req) => {
 
     const allowedTools = buildAllowedTools(callerRole);
 
+    const selectedGrowthInsight = (() => {
+      if (!isFinancialManager || !insightContext || typeof insightContext !== 'object' || Array.isArray(insightContext)) {
+        return null;
+      }
+      const raw = insightContext as Record<string, unknown>;
+      const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 220) : '';
+      const finding = typeof raw.finding === 'string' ? raw.finding.trim().slice(0, 1000) : '';
+      const strategy = typeof raw.strategy === 'string' ? raw.strategy.trim().slice(0, 1200) : '';
+      if (!title && !finding && !strategy) return null;
+
+      let safeMetrics: Record<string, unknown> = {};
+      if (raw.metrics && typeof raw.metrics === 'object' && !Array.isArray(raw.metrics)) {
+        const entries = Object.entries(raw.metrics as Record<string, unknown>).slice(0, 20);
+        for (const [k, v] of entries) {
+          if (
+            typeof v === 'string' ||
+            typeof v === 'number' ||
+            typeof v === 'boolean' ||
+            v === null
+          ) {
+            safeMetrics[k.slice(0, 64)] = typeof v === 'string' ? v.slice(0, 200) : v;
+          }
+        }
+      }
+
+      return {
+        fingerprint: typeof raw.fingerprint === 'string' ? raw.fingerprint.trim().slice(0, 160) : undefined,
+        category: typeof raw.category === 'string' ? raw.category.trim().slice(0, 40) : undefined,
+        insightType: typeof raw.insightType === 'string' ? raw.insightType.trim().slice(0, 60) : undefined,
+        priority: typeof raw.priority === 'string' ? raw.priority.trim().slice(0, 20) : undefined,
+        title,
+        finding,
+        strategy,
+        periodLabel: typeof raw.periodLabel === 'string' ? raw.periodLabel.trim().slice(0, 120) : undefined,
+        periodStart: typeof raw.periodStart === 'string' ? raw.periodStart.trim().slice(0, 32) : undefined,
+        periodEnd: typeof raw.periodEnd === 'string' ? raw.periodEnd.trim().slice(0, 32) : undefined,
+        impactAmount:
+          typeof raw.impactAmount === 'number' && Number.isFinite(raw.impactAmount)
+            ? raw.impactAmount
+            : null,
+        impactLabel: typeof raw.impactLabel === 'string' ? raw.impactLabel.trim().slice(0, 160) : null,
+        currency: typeof raw.currency === 'string' ? raw.currency.trim().slice(0, 10) : currency,
+        metrics: safeMetrics,
+      };
+    })();
+
     const systemPrompt = `${buildCuadraloSystemPrompt({
       lang,
       callerRole,
@@ -3832,7 +3879,11 @@ Deno.serve(async (req) => {
     })}
 - NEVER ask the user to upload a file, CSV, or spreadsheet for data that lives in Supabase.
 - NEVER ask for confirmation on read-only queries.
-- NEVER say "He leído la transcripción" or treat a voice note as an attached file.`;
+- NEVER say "He leído la transcripción" or treat a voice note as an attached file.${
+      selectedGrowthInsight
+        ? '\n- The user clicked "Explore strategy" on a Growth Opportunity provided in contextSnapshot.selectedGrowthInsight. Ground your actionable plan directly in its exact finding, metrics, period, impact, and recommended strategy (you may also query live business tools for complementary details), without inventing numbers or executing automatic changes.'
+        : ''
+    }`;
 
     const inputMode =
       audioAttachments.length > 0 && rawTypedText
@@ -3865,6 +3916,7 @@ Deno.serve(async (req) => {
       resolvedAnaphoricProduct: resolvedAnaphoricLiveProduct
         ? toProductSnapshot(resolvedAnaphoricLiveProduct)
         : null,
+      ...(selectedGrowthInsight ? { selectedGrowthInsight } : {}),
       ...(contextualFollowUp ? { resolvedFollowUp: contextualFollowUp } : {}),
       ...(nonAudioAttachments.length > 0
         ? {

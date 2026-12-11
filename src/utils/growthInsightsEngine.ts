@@ -140,10 +140,27 @@ function priorityRank(priority: GrowthInsightPriority): number {
 }
 
 /**
+ * Deterministic 64-bit hex hash (dual FNV-1a 32-bit lanes) so signatures
+ * never truncate regardless of how many candidates a business produces.
+ */
+function deterministicSignatureHash(value: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= code + ((i & 0xff) << 1);
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+}
+
+/**
  * Computes a deterministic signature of significant business findings.
  * Minor 1-5% fluctuations keep the same bucket (preserving the 12h cache),
  * while new/resolved opportunities, priority shifts, or >=15% impact swings
- * produce a new signature so recommendations refresh automatically.
+ * always produce a new signature without truncation so recommendations refresh automatically.
  */
 export function computeSignificantDataSignature(
   dataSufficiency: GrowthInsightsAnalysisResult['dataSufficiency'],
@@ -161,7 +178,8 @@ export function computeSignificantDataSignature(
           : String(Math.round(Math.log(item.impactAmount + 1) / Math.log(1.15)));
       return `${item.fingerprint}|${item.priority}|${impactBucket}`;
     });
-  return `${dataSufficiency}:${parts.join(';')}`.slice(0, 200);
+  const canonical = `${dataSufficiency}:${parts.join(';')}`;
+  return `${dataSufficiency}:${parts.length}:${deterministicSignatureHash(canonical)}`;
 }
 
 function getWeekdayLabel(weekdayIndex: number, locale: string): string {
@@ -231,11 +249,13 @@ export function analyzeBusinessGrowthOpportunities(
     expensesLast30d: expenses30.length,
   };
 
-  // Strict guardrail: never invent recommendations when the business lacks real operational data
+  // Strict guardrail: never generate recommendations without real operational history
+  const hasComparativeSalesHistory = salesPrev30.length >= 3 && sales30.length >= 1;
+  const hasComparativeExpenseHistory = expenses30.length >= 2 && expensesPrev30.length >= 1;
   if (
     stats.completedSalesLast30d < 3 &&
-    stats.activeProductsCount < 3 &&
-    stats.expensesLast30d < 2
+    !hasComparativeSalesHistory &&
+    !hasComparativeExpenseHistory
   ) {
     return {
       dataSufficiency: 'insufficient',
@@ -254,21 +274,29 @@ export function analyzeBusinessGrowthOpportunities(
     string,
     { productId: string; productName: string; units: number; revenue: number; orders: number }
   >();
+  const soldProductNames30 = new Set<string>();
   for (const sale of sales30) {
     const seenInSale = new Set<string>();
     for (const item of sale.items) {
+      if (item.quantity <= 0) continue;
+      const lineTotal = Number.isFinite(item.lineTotal)
+        ? item.lineTotal
+        : roundMoney(item.quantity * item.unitPrice);
       const key = item.productId || item.productName;
+      if (item.productName) {
+        soldProductNames30.add(item.productName.trim().toLowerCase());
+      }
       const existing = productSales30.get(key);
       if (existing) {
         existing.units = roundQuantity(existing.units + item.quantity);
-        existing.revenue = roundMoney(existing.revenue + item.lineTotal);
+        existing.revenue = roundMoney(existing.revenue + lineTotal);
         if (!seenInSale.has(key)) existing.orders += 1;
       } else {
         productSales30.set(key, {
           productId: item.productId,
           productName: item.productName,
           units: roundQuantity(item.quantity),
-          revenue: roundMoney(item.lineTotal),
+          revenue: roundMoney(lineTotal),
           orders: 1,
         });
       }
@@ -319,8 +347,10 @@ export function analyzeBusinessGrowthOpportunities(
         aiContextPrompt: interpolate(dict.engine.salesDropPrompt, vars),
       });
     } else if (changeRatio >= 0.15 && sales30.length >= 3 && rankedProducts30.length > 0) {
+      const activeLeader = rankedProducts30.find((entry) => productById.has(entry.productId));
+      if (activeLeader) {
       const growthPct = Math.round(changeRatio * 100);
-      const leader = rankedProducts30[0];
+      const leader = activeLeader;
       const avgTicket = roundMoney(rev30 / sales30.length);
       const incrementalImpact = roundMoney(rev30 * 0.1);
       const vars = {
@@ -355,6 +385,7 @@ export function analyzeBusinessGrowthOpportunities(
         },
         aiContextPrompt: interpolate(dict.engine.salesMomentumPrompt, vars),
       });
+      }
     }
   }
 
@@ -478,6 +509,7 @@ export function analyzeBusinessGrowthOpportunities(
     .filter((product) => {
       if (product.stock < 5 || product.price <= 0) return false;
       if (productSales30.has(product.id)) return false;
+      if (soldProductNames30.has(product.name.trim().toLowerCase())) return false;
       if (product.createdAt) {
         const created = new Date(product.createdAt);
         if (!Number.isNaN(created.getTime())) {
@@ -498,7 +530,8 @@ export function analyzeBusinessGrowthOpportunities(
     .filter((entry) => entry.tiedCapital > 0)
     .sort((a, b) => b.tiedCapital - a.tiedCapital);
 
-  if (slowMovers.length > 0 && (sales30.length >= 3 || slowMovers.length >= 2)) {
+  // Require real recent sales activity so inactive or freshly loaded catalogs never trigger slow-mover alerts
+  if (slowMovers.length > 0 && sales30.length >= 3) {
     const totalTiedCapital = roundMoney(
       slowMovers.reduce((sum, entry) => sum + entry.tiedCapital, 0)
     );
@@ -620,13 +653,26 @@ export function analyzeBusinessGrowthOpportunities(
   const taxCollected30 = roundMoney(sales30.reduce((sum, s) => sum + (s.taxAmount ?? 0), 0));
   const netRevenue30 = roundMoney(Math.max(0, rev30 - taxCollected30));
 
-  if (expenses30.length >= 2 && netRevenue30 > 0 && totalExpenses30 / netRevenue30 >= 0.55) {
+  if (
+    sales30.length >= 3 &&
+    expenses30.length >= 2 &&
+    netRevenue30 > 0 &&
+    totalExpenses30 / netRevenue30 >= 0.55
+  ) {
     const ratioPct = Math.round((totalExpenses30 / netRevenue30) * 100);
     const rankedCategories = Array.from(expensesByCategory30.entries()).sort(
       (a, b) => b[1].total - a[1].total
     );
     const leadCategory = rankedCategories[0];
-    if (leadCategory) {
+    // Avoid semantically duplicate expense suggestions when a single spiking category already explains >=70% of expenses
+    const isDuplicateOfSpike = Boolean(
+      topExpenseSpike &&
+        leadCategory &&
+        leadCategory[0] === topExpenseSpike.category &&
+        totalExpenses30 > 0 &&
+        leadCategory[1].total / totalExpenses30 >= 0.7
+    );
+    if (leadCategory && !isDuplicateOfSpike) {
       const categoryLabel =
         EXPENSE_CATEGORY_LABELS[lang][leadCategory[0]] ?? leadCategory[0];
       const savings15Pct = roundMoney(totalExpenses30 * 0.15);
@@ -732,7 +778,12 @@ export function analyzeBusinessGrowthOpportunities(
   }
 
   const topPair = Array.from(pairCounts.values())
-    .filter((pair) => pair.count >= 3)
+    .filter((pair) => {
+      if (pair.count < 3) return false;
+      const prodA = productById.get(pair.idA);
+      const prodB = productById.get(pair.idB);
+      return Boolean(prodA && prodB && prodA.price > 0 && prodB.price > 0);
+    })
     .sort((a, b) => b.count - a.count || b.avgCombined - a.avgCombined)[0];
 
   if (topPair) {
@@ -768,7 +819,12 @@ export function analyzeBusinessGrowthOpportunities(
     });
   } else if (activeProducts.length >= 2) {
     const soloAnchor = Array.from(productOrderStats60.values())
-      .filter((entry) => entry.totalOrders >= 5 && entry.soloOrders / entry.totalOrders >= 0.65)
+      .filter(
+        (entry) =>
+          productById.has(entry.id) &&
+          entry.totalOrders >= 5 &&
+          entry.soloOrders / entry.totalOrders >= 0.65
+      )
       .sort((a, b) => b.soloOrders - a.soloOrders)[0];
 
     if (soloAnchor) {
@@ -985,7 +1041,7 @@ export function analyzeBusinessGrowthOpportunities(
   });
 
   const totalAllSales30 = sales30.length + voidedSales30.length;
-  if (voidedSales30.length >= 2 && totalAllSales30 > 0) {
+  if (voidedSales30.length >= 2 && sales30.length >= 3 && totalAllSales30 >= 5) {
     const voidRate = voidedSales30.length / totalAllSales30;
     if (voidRate >= 0.05) {
       const voidTotal = roundMoney(voidedSales30.reduce((sum, s) => sum + s.total, 0));
@@ -1091,10 +1147,11 @@ export function analyzeBusinessGrowthOpportunities(
   const totalGross30 = roundMoney(
     sales30.reduce((sum, s) => sum + (s.subtotal > 0 ? s.subtotal : s.total), 0)
   );
+  const discountedSalesCount30 = sales30.filter((s) => (s.discount ?? 0) > 0).length;
   const totalDiscounts30 = roundMoney(
     sales30.reduce((sum, s) => sum + Math.max(0, s.discount ?? 0), 0)
   );
-  if (totalGross30 > 0 && totalDiscounts30 > 0) {
+  if (sales30.length >= 3 && discountedSalesCount30 >= 2 && totalGross30 > 0 && totalDiscounts30 > 0) {
     const discountRate = totalDiscounts30 / totalGross30;
     if (discountRate >= 0.08) {
       const discountPct = Math.round(discountRate * 100);

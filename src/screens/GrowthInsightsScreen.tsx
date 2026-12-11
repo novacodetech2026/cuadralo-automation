@@ -146,10 +146,19 @@ export function GrowthInsightsScreen() {
 
         const storedTs = stored.lastGeneratedAt ? Date.parse(stored.lastGeneratedAt) : 0;
         const storedLang = stored.insights[0]?.language;
-        const dataChangedSignificantly = Boolean(
-          stored.lastDataSignature &&
-            stored.lastDataSignature !== currentAnalysis.dataSignature
+        const currentFingerprints = new Set(currentAnalysis.candidates.map((c) => c.fingerprint));
+        const storedAllFingerprints = new Set(stored.insights.map((item) => item.fingerprint));
+        const hasResolvedActiveInsights = stored.insights.some(
+          (item) => item.status === 'active' && !currentFingerprints.has(item.fingerprint)
         );
+        const hasNewCandidate = currentAnalysis.candidates.some(
+          (candidate) => !storedAllFingerprints.has(candidate.fingerprint)
+        );
+        const dataChangedSignificantly =
+          !stored.lastDataSignature ||
+          stored.lastDataSignature !== currentAnalysis.dataSignature ||
+          hasResolvedActiveInsights ||
+          hasNewCandidate;
         const isFreshCache =
           stored.schemaAvailable &&
           storedTs > 0 &&
@@ -157,15 +166,14 @@ export function GrowthInsightsScreen() {
           (!storedLang || storedLang === userLanguage) &&
           !dataChangedSignificantly;
 
-        // Read-only subscriptions or fresh cache (with no significant data change) return stored Supabase rows directly
+        // Read-only subscriptions or fresh cache (with no significant data change or resolved active items) return stored Supabase rows directly
         if (
           !forceRefresh &&
-          ((isSubscriptionReadOnly && stored.schemaAvailable) ||
-            (isFreshCache && (stored.insights.length > 0 || currentAnalysis.candidates.length === 0)))
+          ((isSubscriptionReadOnly && stored.schemaAvailable) || isFreshCache)
         ) {
           setInsights(stored.insights);
           setLastGeneratedAt(stored.lastGeneratedAt);
-          setAiEnriched(stored.aiEnriched);
+          setAiEnriched(false);
           lastCompletedKeyRef.current = syncKey;
           return;
         }
@@ -361,7 +369,9 @@ export function GrowthInsightsScreen() {
     !isLoading &&
     !errorMessage &&
     analysis.dataSufficiency === 'insufficient' &&
-    insights.length === 0;
+    activeInsights.length === 0 &&
+    activeView === 'active';
+  const hideNavigationControls = showInsufficientState && historyInsights.length === 0;
 
   return (
     <div className="mx-auto w-full max-w-[1160px] px-4 pt-4 pb-8 sm:px-6 lg:px-8 md:py-8 space-y-5 md:space-y-6">
@@ -473,7 +483,7 @@ export function GrowthInsightsScreen() {
       </section>
 
       {/* Tabs + Category Filters */}
-      {!showInsufficientState && (
+      {!hideNavigationControls && (
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           {/* Active / History segmented control */}
           <div
@@ -792,7 +802,7 @@ export function GrowthInsightsScreen() {
                     <>
                       <button
                         type="button"
-                        onClick={() => exploreInsightWithAI(insight.aiContextPrompt)}
+                        onClick={() => exploreInsightWithAI(insight)}
                         className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] bg-primary px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -848,7 +858,7 @@ export function GrowthInsightsScreen() {
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => exploreInsightWithAI(insight.aiContextPrompt)}
+                          onClick={() => exploreInsightWithAI(insight)}
                           className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-border bg-surface px-3 py-1.5 text-[12.5px] font-medium text-primary-text hover:bg-primary-soft/60 transition-colors cursor-pointer"
                         >
                           <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

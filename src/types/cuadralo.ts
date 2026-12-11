@@ -852,7 +852,11 @@ export interface AIMessage {
   quickChoices?: AIQuickChoice[];
   importJob?: AIImportJobPreview;
   importModePrompt?: AIImportModePrompt;
-  retryPayload?: { text?: string; attachments: AIAttachment[] };
+  retryPayload?: {
+    text?: string;
+    attachments: AIAttachment[];
+    insightContext?: GrowthInsightAIContext;
+  };
   createdAt: string;
   status: AIMessageStatus;
 }
@@ -1073,4 +1077,24 @@ export interface GrowthInsightsAnalysisResult {
     expensesLast30d: number;
   };
 }
+
+export interface GrowthInsightAIContext {
+  id: string;
+  fingerprint: string;
+  category: GrowthInsightCategory;
+  insightType: GrowthInsightType;
+  priority: GrowthInsightPriority;
+  status: GrowthInsightStatus;
+  title: string;
+  finding: string;
+  strategy: string;
+  periodLabel: string;
+  periodStart: string;
+  periodEnd: string;
+  impactAmount: number | null;
+  impactLabel: string | null;
+  currency: string;
+  metrics: Record<string, unknown>;
+}
+
 

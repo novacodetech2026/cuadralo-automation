@@ -63,6 +63,8 @@ import type {
   CreateProductInput,
   DisplayPreferences,
   Expense,
+  GrowthInsight,
+  GrowthInsightAIContext,
   RecurringExpense,
   HomeMobileTab,
   InventoryFilter,
@@ -325,6 +327,7 @@ interface CuadraloContextValue {
     text?: string;
     attachments: AIAttachment[];
     preserveOnError?: boolean;
+    insightContext?: GrowthInsightAIContext;
   }) => Promise<void>;
   confirmAIAction: (actionId: string) => Promise<void>;
   cancelAIAction: (actionId: string) => Promise<void>;
@@ -355,7 +358,7 @@ interface CuadraloContextValue {
   clearAIConversation: () => void;
   isFloatingAIOpen: boolean;
   setFloatingAIOpen: (open: boolean) => void;
-  exploreInsightWithAI: (prompt: string) => void;
+  exploreInsightWithAI: (insightOrPrompt: GrowthInsight | string) => void;
   feedbackMessage: string | null;
   showFeedback: (message: string) => void;
   dismissFeedback: () => void;
@@ -3136,10 +3139,12 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       text,
       attachments,
       preserveOnError = false,
+      insightContext,
     }: {
       text?: string;
       attachments: AIAttachment[];
       preserveOnError?: boolean;
+      insightContext?: GrowthInsightAIContext;
     }) => {
       const trimmedText = text?.trim() || undefined;
       if ((!trimmedText && attachments.length === 0) || aiBusyRef.current) {
@@ -3169,6 +3174,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
           text: trimmedText,
           attachments,
           context: aiQueryContext,
+          insightContext,
           conversationId: aiConversationRef.current,
         });
 
@@ -3228,7 +3234,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
               role: 'assistant',
               text: errMessage,
               attachments: [],
-              retryPayload: { text: trimmedText, attachments },
+              retryPayload: { text: trimmedText, attachments, insightContext },
               createdAt: new Date().toISOString(),
               status: 'error',
             },
@@ -3699,11 +3705,37 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
   }, [currentBusiness?.id, showFeedback]);
 
   const exploreInsightWithAI = useCallback(
-    (prompt: string) => {
-      const cleanPrompt = prompt.trim();
+    (insightOrPrompt: GrowthInsight | string) => {
+      const isStructured = typeof insightOrPrompt !== 'string';
+      const cleanPrompt = (
+        isStructured
+          ? insightOrPrompt.aiContextPrompt || insightOrPrompt.title
+          : insightOrPrompt
+      ).trim();
+      const insightContext: GrowthInsightAIContext | undefined = isStructured
+        ? {
+            id: insightOrPrompt.id,
+            fingerprint: insightOrPrompt.fingerprint,
+            category: insightOrPrompt.category,
+            insightType: insightOrPrompt.insightType,
+            priority: insightOrPrompt.priority,
+            status: insightOrPrompt.status,
+            title: insightOrPrompt.title,
+            finding: insightOrPrompt.finding,
+            strategy: insightOrPrompt.strategy,
+            periodLabel: insightOrPrompt.periodLabel,
+            periodStart: insightOrPrompt.periodStart,
+            periodEnd: insightOrPrompt.periodEnd,
+            impactAmount: insightOrPrompt.impactAmount,
+            impactLabel: insightOrPrompt.impactLabel,
+            currency: insightOrPrompt.currency,
+            metrics: insightOrPrompt.metrics,
+          }
+        : undefined;
+
       setFloatingAIOpen(true);
       if (cleanPrompt && !aiBusyRef.current) {
-        void sendAIMessage({ text: cleanPrompt, attachments: [] });
+        void sendAIMessage({ text: cleanPrompt, attachments: [], insightContext });
       }
     },
     [sendAIMessage]

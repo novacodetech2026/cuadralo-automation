@@ -101,6 +101,73 @@ describe('Cuadralo Insights — deterministic BI engine', () => {
     expect(result.dataSignature).toBe('insufficient:empty');
   });
 
+  it('returns insufficient data and zero recommendations when catalog has products but no sales history', () => {
+    const result = analyzeBusinessGrowthOpportunities({
+      products: [
+        makeProduct({ id: 'p1', name: 'Camisa Lino', price: 900, stock: 12 }),
+        makeProduct({ id: 'p2', name: 'Pantalón Azul', price: 1200, stock: 10 }),
+        makeProduct({ id: 'p3', name: 'Cinturón Cuero', price: 650, stock: 8 }),
+      ],
+      sales: [],
+      expenses: [makeExpense('e1', 3, 5000, 'alquiler'), makeExpense('e2', 5, 1500, 'servicios')],
+      inventoryMovements: [],
+      currency: 'DOP',
+      timezone: TZ,
+      language: 'es',
+      now: REF_NOW,
+    });
+
+    expect(result.dataSufficiency).toBe('insufficient');
+    expect(result.candidates).toHaveLength(0);
+  });
+
+  it('suppresses irrelevant one-off discount alerts, archived cross-sell targets, and duplicate expense category cards', () => {
+    const products: Product[] = [
+      makeProduct({ id: 'p1', name: 'Café Molido', price: 300, costPrice: 120, stock: 25 }),
+      makeProduct({ id: 'p2', name: 'Azúcar Morena', price: 150, costPrice: 80, stock: 25, archivedAt: daysAgoIso(1) }),
+      makeProduct({ id: 'p3', name: 'Taza Cerámica', price: 250, costPrice: 100, stock: 25 }),
+    ];
+    const sales: Sale[] = [
+      makeSale('s1', 2, [
+        { productId: 'p1', productName: 'Café Molido', quantity: 2, unitPrice: 300 },
+        { productId: 'p2', productName: 'Azúcar Morena', quantity: 1, unitPrice: 150 },
+      ], { discount: 250 }),
+      makeSale('s2', 5, [
+        { productId: 'p1', productName: 'Café Molido', quantity: 2, unitPrice: 300 },
+        { productId: 'p2', productName: 'Azúcar Morena', quantity: 1, unitPrice: 150 },
+      ]),
+      makeSale('s3', 9, [
+        { productId: 'p1', productName: 'Café Molido', quantity: 2, unitPrice: 300 },
+        { productId: 'p2', productName: 'Azúcar Morena', quantity: 1, unitPrice: 150 },
+      ]),
+    ];
+    // Single category dominates >=70% of expenses and spiked vs prior period
+    const expenses: Expense[] = [
+      makeExpense('ep1', 40, 1000, 'alquiler'),
+      makeExpense('ec1', 4, 1500, 'alquiler'),
+      makeExpense('ec2', 12, 1500, 'alquiler'),
+    ];
+
+    const result = analyzeBusinessGrowthOpportunities({
+      products,
+      sales,
+      expenses,
+      inventoryMovements: [],
+      currency: 'DOP',
+      timezone: TZ,
+      language: 'es',
+      now: REF_NOW,
+    });
+
+    // Only 1 discounted sale -> should NOT fire discount erosion alert
+    expect(result.candidates.some((c) => c.fingerprint === 'loss_prevention:discount_erosion_30d')).toBe(false);
+    // Archived product p2 -> should NOT suggest creating a combo with an archived product
+    expect(result.candidates.some((c) => c.fingerprint.startsWith('cross_sell:pair:'))).toBe(false);
+    // Spiking category already dominates 100% of expenses -> should NOT emit duplicate high_operating_ratio card
+    expect(result.candidates.some((c) => c.fingerprint === 'expense_reduction:spike:alquiler')).toBe(true);
+    expect(result.candidates.some((c) => c.fingerprint === 'expense_reduction:high_operating_ratio')).toBe(false);
+  });
+
   it('detects all 8 commercial intelligence domains on real operational data without duplicates', () => {
     const products: Product[] = [
       makeProduct({ id: 'p-cemento', name: 'Cemento Gris', price: 500, costPrice: 450, stock: 2, minStock: 10 }),
@@ -265,6 +332,25 @@ describe('Cuadralo Insights — deterministic BI engine', () => {
     expect(afterRestock.dataSignature).not.toBe(baseline.dataSignature);
     expect(baseline.candidates.some((c) => c.insightType === 'strategic_restock')).toBe(true);
     expect(afterRestock.candidates.some((c) => c.insightType === 'strategic_restock')).toBe(false);
+
+    // Resolving low margin too (raising price from 100 -> 150) removes pricing_margin and changes signature again
+    const afterMarginFix = analyzeBusinessGrowthOpportunities({
+      products: [
+        makeProduct({ id: 'p1', name: 'Taladro 18V', price: 150, costPrice: 88, stock: 50 }),
+        baseProducts[1],
+        baseProducts[2],
+      ],
+      sales: baseSales,
+      expenses: [],
+      inventoryMovements: [],
+      currency: 'DOP',
+      timezone: TZ,
+      language: 'es',
+      now: REF_NOW,
+    });
+
+    expect(afterMarginFix.dataSignature).not.toBe(afterRestock.dataSignature);
+    expect(afterMarginFix.candidates.some((c) => c.insightType === 'pricing_margin')).toBe(false);
   });
 
   it('keeps impactAmount null when product unit costs are missing instead of fabricating a figure', () => {
@@ -389,32 +475,44 @@ describe('Cuadralo Insights — navigation, AI handoff, and Edge Function safegu
     expect(bottomNav).not.toContain('GrowthInsights');
   });
 
-  it('transmits recommendation context cleanly to Cuadralo AI via exploreInsightWithAI', () => {
-    expect(insightsScreen).toContain('exploreInsightWithAI(insight.aiContextPrompt)');
+  it('transmits full selected recommendation data and context cleanly to Cuadralo AI via exploreInsightWithAI', () => {
+    const aiServiceSource = readFileSync(
+      new URL('../src/services/aiService.ts', import.meta.url),
+      'utf8'
+    );
+    const aiEdgeFn = readFileSync(
+      new URL('../supabase/functions/cuadralo-ai/index.ts', import.meta.url),
+      'utf8'
+    );
+    expect(insightsScreen).toContain('exploreInsightWithAI(insight)');
     expect(context).toContain('const exploreInsightWithAI = useCallback');
     expect(context).toContain('setFloatingAIOpen(true)');
-    expect(context).toContain('void sendAIMessage({ text: cleanPrompt, attachments: [] })');
+    expect(context).toContain('insightContext');
+    expect(context).toContain('void sendAIMessage({ text: cleanPrompt, attachments: [], insightContext })');
+    expect(aiServiceSource).toContain('insightContext: payload.insightContext');
+    expect(aiEdgeFn).toContain('selectedGrowthInsight');
+    expect(aiEdgeFn).toContain('contextSnapshot.selectedGrowthInsight');
   });
 
-  it('enforces AI token caps, 12h cache, daily AI cap, concurrency locks, and never depletes monthly chat quota', () => {
+  it('keeps recommendation generation strictly deterministic with zero LLM/token consumption, RBAC, 12h cache, and stale-active invalidation', () => {
     const migrationSql = readFileSync(
       new URL('../supabase/migrations/20261221000000_cuadralo_insights.sql', import.meta.url),
       'utf8'
     );
     expect(migrationSql).toContain('pg_advisory_xact_lock');
     expect(insightsScreen).toContain('inFlightKeyRef');
+    expect(insightsScreen).toContain('hasResolvedActiveInsights');
     expect(edgeFn).toContain('get_business_entitlements');
     expect(edgeFn).toContain("membership.role !== 'owner' && membership.role !== 'admin'");
     expect(edgeFn).toContain('CACHE_TTL_MS');
-    expect(edgeFn).toContain('MANUAL_COOLDOWN_MS');
-    expect(edgeFn).toContain('MAX_DAILY_AI_RUNS');
-    expect(edgeFn).toContain('withinDailyAiCap');
-    expect(edgeFn).toContain('max_tokens: 1400');
-    expect(edgeFn).toContain('aiQuotaAllowed');
     expect(edgeFn).toContain('dataChangedSignificantly');
-    expect(edgeFn).toContain('p_tokens_used');
+    expect(edgeFn).toContain('hasStaleActiveRows');
+    expect(edgeFn).toContain('p_ai_enriched: false');
+    expect(edgeFn).toContain('p_tokens_used: 0');
     expect(edgeFn).toContain('p_data_signature');
-    // Automatic insights must NEVER consume the user's monthly ai_queries chat quota
+    // Deterministic engine must NEVER invoke OpenAI/LLMs or consume user monthly ai_queries chat quota
+    expect(edgeFn).not.toContain('api.openai.com');
+    expect(edgeFn).not.toContain('OPENAI_API_KEY');
     expect(edgeFn).not.toContain('consume_subscription_quota');
   });
 });

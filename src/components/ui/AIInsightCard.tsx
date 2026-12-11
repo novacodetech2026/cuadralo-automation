@@ -39,6 +39,7 @@ import type {
   AIImportMode,
   AIMessage,
   ArchiveProductResult,
+  GrowthInsightAIContext,
   RestoreProductResult,
   VoiceRecordingState,
 } from '../../types/cuadralo';
@@ -61,6 +62,7 @@ interface AIInsightCardProps {
     text?: string;
     attachments: AIAttachment[];
     preserveOnError?: boolean;
+    insightContext?: GrowthInsightAIContext;
   }) => Promise<void>;
   onConfirmAction?: (actionId: string) => Promise<void>;
   onCancelAction?: (actionId: string) => Promise<void>;
