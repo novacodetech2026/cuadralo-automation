@@ -348,7 +348,13 @@ export default function App() {
   return (
     <I18nextProvider i18n={i18n}>
       {hash === '#/terminos' || hash === '#/privacidad' ? (
-        <Suspense fallback={<ScreenFallback />}>
+        <Suspense
+          fallback={
+            <div className="min-h-dvh bg-[#F8FAFC] px-5 flex flex-col items-center justify-center gap-3 text-[#0F172A] [color-scheme:light]">
+              <CuadraloLogoMark className="h-10 w-10 animate-pulse motion-reduce:animate-none" />
+            </div>
+          }
+        >
           <LegalScreen kind={hash === '#/terminos' ? 'terms' : 'privacy'} />
         </Suspense>
       ) : (

@@ -2,13 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  ACTIVE_THEME_USER_STORAGE_KEY,
   DEFAULT_THEME_ID,
   THEME_DEFINITIONS,
   THEME_STORAGE_KEY,
   VALID_THEME_IDS,
+  clearActiveThemeSession,
   getThemeDefinition,
+  getUserThemeStorageKey,
   isValidThemeId,
   normalizeThemeId,
+  persistStoredTheme,
+  readInitialSessionTheme,
+  readStoredTheme,
   resolveThemeMode,
 } from '../src/theme/themes';
 import { themeTranslations } from '../src/i18n/theme';
@@ -235,6 +241,93 @@ describe('Theme Anti-FOUC, Persistence & 8-Language i18n Parity', () => {
     expect(contrastRatio('#B91C1C', '#F8FAFC')).toBeGreaterThanOrEqual(5.5); // Agotado
     expect(contrastRatio('#15803D', '#F8FAFC')).toBeGreaterThanOrEqual(4.5); // +24 uds / positive delta
     expect(contrastRatio('#92400E', '#FFFBEB')).toBeGreaterThanOrEqual(6.5); // Inventory attention banner
+  });
+
+  it('keeps public LegalScreen (Terms & Privacy) isolated on the same fixed light design', () => {
+    const legalSource = readFileSync(resolve('src/screens/LegalScreen.tsx'), 'utf8');
+
+    expect(legalSource).toContain('data-legal-surface="fixed-light"');
+    expect(legalSource).toContain('[color-scheme:light]');
+
+    const forbiddenThemeLeakPattern =
+      /dark:|var\(--theme|\b(?:bg-app-bg|bg-surface|text-text-|text-primary|bg-primary|border-border|border-primary|bg-danger|text-danger|bg-success|text-success|bg-warning|text-warning)\b|prefers-color-scheme/;
+    expect(forbiddenThemeLeakPattern.test(legalSource)).toBe(false);
+
+    // Legal text remains intact
+    expect(legalSource).toContain('Alcance del servicio');
+    expect(legalSource).toContain('Responsabilidad de los registros');
+    expect(legalSource).toContain('Uso aceptable y seguridad');
+    expect(legalSource).toContain('Disponibilidad y soporte');
+    expect(legalSource).toContain('Datos que recopilamos');
+    expect(legalSource).toContain('Aislamiento y protección');
+    expect(legalSource).toContain('Inteligencia artificial y archivos');
+    expect(legalSource).toContain('Eliminación y derechos');
+  });
+
+  it('scopes localStorage theme strictly per user and resets active session to default on logout', () => {
+    const store = new Map<string, string>();
+    const fakeLocalStorage = {
+      get length() {
+        return store.size;
+      },
+      key: (idx: number) => Array.from(store.keys())[idx] ?? null,
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+      clear: () => store.clear(),
+    };
+
+    const prevWindow = globalThis.window;
+    (globalThis as unknown as { window: unknown }).window = {
+      localStorage: fakeLocalStorage,
+      location: { hash: '#/' },
+    };
+
+    try {
+      // Seed a legacy global key to verify it is ignored and removed
+      fakeLocalStorage.setItem(THEME_STORAGE_KEY, 'dark');
+
+      // Logged out: always resolves to default, never inherits legacy global key
+      expect(readStoredTheme(null)).toBe('default');
+      expect(readInitialSessionTheme()).toEqual({ userId: null, theme: 'default' });
+
+      // Account A sets dark theme
+      persistStoredTheme('dark', 'user-a');
+      expect(fakeLocalStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+      expect(fakeLocalStorage.getItem(getUserThemeStorageKey('user-a'))).toBe('dark');
+      expect(fakeLocalStorage.getItem(ACTIVE_THEME_USER_STORAGE_KEY)).toBe('user-a');
+
+      // Account B has never customized theme -> reads 'default', unaffected by A
+      expect(readStoredTheme('user-b')).toBe('default');
+
+      // Account A signs out -> active session cleared, logged-out initial theme is 'default'
+      clearActiveThemeSession();
+      expect(fakeLocalStorage.getItem(ACTIVE_THEME_USER_STORAGE_KEY)).toBeNull();
+      expect(readInitialSessionTheme()).toEqual({ userId: null, theme: 'default' });
+
+      // Account B signs in (Supabase session token for user-b) -> sees 'default', NOT A's 'dark'
+      fakeLocalStorage.setItem(
+        'sb-xtumewhjfajrwgadzysi-auth-token',
+        JSON.stringify({ access_token: 'tok-b', user: { id: 'user-b' } })
+      );
+      expect(readInitialSessionTheme()).toEqual({ userId: 'user-b', theme: 'default' });
+
+      // Account B saves 'forest' -> does not touch Account A's saved 'dark'
+      persistStoredTheme('forest', 'user-b');
+      expect(readStoredTheme('user-b')).toBe('forest');
+      expect(readStoredTheme('user-a')).toBe('dark');
+
+      // Public legal route always resolves to default even while signed in
+      ((globalThis as unknown as { window: { location: { hash: string } } }).window).location.hash =
+        '#/terminos';
+      expect(readInitialSessionTheme()).toEqual({ userId: null, theme: 'default' });
+    } finally {
+      (globalThis as unknown as { window: unknown }).window = prevWindow;
+    }
   });
 });
 

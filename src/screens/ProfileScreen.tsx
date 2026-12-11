@@ -224,7 +224,7 @@ export function ProfileScreen() {
   }, [activeSection, owner, currentBusiness?.id, getOwnerPinStatus]);
 
   // 6. Preferencias state (draft separated from saved values; nothing applies until saved)
-  const savedTheme: ThemeId = displayPreferences.theme ?? theme;
+  const savedTheme: ThemeId = displayPreferences.theme ?? 'default';
   const savedPreferencesDraft = useMemo<PreferencesDraft>(
     () => ({
       language: userLanguage,

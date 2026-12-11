@@ -43,7 +43,61 @@ export interface ThemeDefinition {
 }
 
 export const THEME_STORAGE_KEY = 'cuadralo.theme';
+export const THEME_USER_STORAGE_PREFIX = 'cuadralo.theme.user.';
+export const ACTIVE_THEME_USER_STORAGE_KEY = 'cuadralo.theme.activeUser';
 export const DEFAULT_THEME_ID: ThemeId = 'default';
+
+export function getUserThemeStorageKey(userId: string): string {
+  return `${THEME_USER_STORAGE_PREFIX}${userId.trim()}`;
+}
+
+export function isPublicLegalRoute(): boolean {
+  try {
+    if (typeof window !== 'undefined' && window.location) {
+      return (
+        window.location.hash === '#/terminos' ||
+        window.location.hash === '#/privacidad'
+      );
+    }
+  } catch {
+    // Ignore restricted environment location errors
+  }
+  return false;
+}
+
+/**
+ * Reads the currently signed-in Supabase user ID directly from browser storage
+ * so anti-FOUC / initial mount only restores a theme when that exact user session is active.
+ */
+export function readActiveSupabaseSessionUserId(): string | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key || !/^sb-[^-]+-auth-token$/.test(key)) continue;
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as {
+        access_token?: unknown;
+        user?: { id?: unknown };
+      } | null;
+      const uid =
+        parsed &&
+        typeof parsed === 'object' &&
+        typeof parsed.access_token === 'string' &&
+        parsed.access_token.length > 0 &&
+        parsed.user &&
+        typeof parsed.user.id === 'string' &&
+        parsed.user.id.trim().length > 0
+          ? parsed.user.id.trim()
+          : null;
+      if (uid) return uid;
+    }
+  } catch {
+    // Ignore malformed storage entries
+  }
+  return null;
+}
 
 /**
  * Single source of truth for every selectable theme in Cuadralo.
@@ -246,10 +300,14 @@ export function resolveThemeMode(
   return def.mode;
 }
 
-export function readStoredTheme(): ThemeId {
+export function readStoredTheme(userId?: string | null): ThemeId {
+  const normalizedUserId = typeof userId === 'string' ? userId.trim() : '';
+  if (!normalizedUserId) return DEFAULT_THEME_ID;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      const saved = window.localStorage.getItem(
+        getUserThemeStorageKey(normalizedUserId)
+      );
       if (saved) return normalizeThemeId(saved);
     }
   } catch {
@@ -258,11 +316,50 @@ export function readStoredTheme(): ThemeId {
   return DEFAULT_THEME_ID;
 }
 
-export function persistStoredTheme(themeId: ThemeId): void {
+export function readInitialSessionTheme(): {
+  userId: string | null;
+  theme: ThemeId;
+} {
+  if (isPublicLegalRoute()) {
+    return { userId: null, theme: DEFAULT_THEME_ID };
+  }
+  const sessionUserId = readActiveSupabaseSessionUserId();
+  if (!sessionUserId) {
+    return { userId: null, theme: DEFAULT_THEME_ID };
+  }
+  return {
+    userId: sessionUserId,
+    theme: readStoredTheme(sessionUserId),
+  };
+}
+
+export function persistStoredTheme(
+  themeId: ThemeId,
+  userId?: string | null
+): void {
   const normalized = normalizeThemeId(themeId);
+  const normalizedUserId = typeof userId === 'string' ? userId.trim() : '';
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(THEME_STORAGE_KEY, normalized);
+      // Never write to legacy un-scoped global key so accounts cannot bleed into each other
+      window.localStorage.removeItem(THEME_STORAGE_KEY);
+      if (!normalizedUserId) return;
+      window.localStorage.setItem(
+        getUserThemeStorageKey(normalizedUserId),
+        normalized
+      );
+      window.localStorage.setItem(ACTIVE_THEME_USER_STORAGE_KEY, normalizedUserId);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function clearActiveThemeSession(): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(ACTIVE_THEME_USER_STORAGE_KEY);
+      window.localStorage.removeItem(THEME_STORAGE_KEY);
     }
   } catch {
     // Ignore storage access errors

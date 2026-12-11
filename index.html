@@ -37,7 +37,37 @@
             forest: 1,
             purple: 1,
           };
-          var raw = window.localStorage.getItem('cuadralo.theme');
+          var hash = window.location.hash;
+          var isPublicLegal = hash === '#/terminos' || hash === '#/privacidad';
+          var sessionUserId = null;
+
+          if (!isPublicLegal && window.localStorage) {
+            for (var i = 0; i < window.localStorage.length; i += 1) {
+              var k = window.localStorage.key(i);
+              if (!k || !/^sb-[^-]+-auth-token$/.test(k)) continue;
+              var rawSession = window.localStorage.getItem(k);
+              if (!rawSession) continue;
+              try {
+                var parsed = JSON.parse(rawSession);
+                if (
+                  parsed &&
+                  typeof parsed.access_token === 'string' &&
+                  parsed.access_token.length > 0 &&
+                  parsed.user &&
+                  typeof parsed.user.id === 'string' &&
+                  parsed.user.id.trim().length > 0
+                ) {
+                  sessionUserId = parsed.user.id.trim();
+                  break;
+                }
+              } catch (ignore) {}
+            }
+          }
+
+          var raw =
+            sessionUserId && window.localStorage
+              ? window.localStorage.getItem('cuadralo.theme.user.' + sessionUserId)
+              : null;
           var theme = raw && valid[raw] ? raw : 'default';
           var prefersDark =
             window.matchMedia &&
@@ -57,6 +87,9 @@
           root.style.colorScheme = resolved;
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'default');
+          document.documentElement.setAttribute('data-resolved-theme', 'light');
+          document.documentElement.classList.remove('dark');
+          document.documentElement.style.colorScheme = 'light';
         }
       })();
     </script>

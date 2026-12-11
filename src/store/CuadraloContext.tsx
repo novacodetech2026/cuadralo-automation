@@ -31,10 +31,13 @@ import { storageService } from '../services/storageService';
 import { translateSupabaseError } from '../services/supabaseErrors';
 import { useOptionalTheme } from '../theme/ThemeProvider';
 import {
+  DEFAULT_THEME_ID,
   applyThemeToDocument,
+  clearActiveThemeSession,
   isValidThemeId,
   normalizeThemeId,
   persistStoredTheme,
+  readStoredTheme,
 } from '../theme/themes';
 import { isAllowedLanguage } from '../utils/preferencesDraft';
 import type {
@@ -550,6 +553,8 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
   );
 
   const themeContext = useOptionalTheme();
+  const themeContextRef = useRef(themeContext);
+  themeContextRef.current = themeContext;
   const userLanguage: AccountLanguage = profileRecord?.language ?? guestLanguage;
   const notificationPreference = profileRecord?.notificationPreference ?? true;
   const displayPreferences: DisplayPreferences = useMemo(
@@ -563,24 +568,40 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
 
   const lastSyncedProfileThemeRef = useRef<string | undefined>(undefined);
 
-  // Sync account-saved theme preference from database profile once loaded
+  // Sync account-saved theme preference strictly to the signed-in user; reset to default when signed out
   useEffect(() => {
-    const savedProfileTheme = profileRecord?.displayPreferences?.theme;
-    if (!savedProfileTheme || !isValidThemeId(savedProfileTheme)) {
+    const tc = themeContextRef.current;
+    if (!authUser) {
       lastSyncedProfileThemeRef.current = undefined;
+      if (tc) {
+        tc.resetThemeToDefault({ animate: false });
+      } else {
+        clearActiveThemeSession();
+        applyThemeToDocument(DEFAULT_THEME_ID, { animate: false });
+      }
       return;
     }
-    if (lastSyncedProfileThemeRef.current === savedProfileTheme) return;
-    lastSyncedProfileThemeRef.current = savedProfileTheme;
-    if (themeContext) {
-      if (themeContext.theme !== savedProfileTheme) {
-        themeContext.setTheme(savedProfileTheme, { animate: false });
-      }
+
+    if (!profileRecord) return;
+
+    const rawProfileTheme = profileRecord.displayPreferences?.theme;
+    const authoritativeTheme =
+      rawProfileTheme && isValidThemeId(rawProfileTheme)
+        ? rawProfileTheme
+        : DEFAULT_THEME_ID;
+    const syncKey = `${authUser.id}:${authoritativeTheme}`;
+    if (lastSyncedProfileThemeRef.current === syncKey) return;
+    lastSyncedProfileThemeRef.current = syncKey;
+
+    if (tc) {
+      tc.activateUserTheme(authUser.id, authoritativeTheme, {
+        animate: false,
+      });
     } else {
-      persistStoredTheme(savedProfileTheme);
-      applyThemeToDocument(savedProfileTheme, { animate: false });
+      persistStoredTheme(authoritativeTheme, authUser.id);
+      applyThemeToDocument(authoritativeTheme, { animate: false });
     }
-  }, [profileRecord?.displayPreferences?.theme, themeContext]);
+  }, [authUser, profileRecord]);
 
   // Keep global i18n and currency/timezone formatting synced reactively
   useEffect(() => {
@@ -858,7 +879,15 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       if (!user) {
         activeUserIdRef.current = null;
         activeBusinessIdRef.current = null;
+        lastSyncedProfileThemeRef.current = undefined;
         storageService.setActiveBusiness(null);
+        const tc = themeContextRef.current;
+        if (tc) {
+          tc.resetThemeToDefault({ animate: false });
+        } else {
+          clearActiveThemeSession();
+          applyThemeToDocument(DEFAULT_THEME_ID, { animate: false });
+        }
         setAuthUser(null);
         setProfileRecord(null);
         setMemberships([]);
@@ -876,6 +905,17 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
       setAuthUser(user);
 
       if (userChanged) {
+        lastSyncedProfileThemeRef.current = undefined;
+        const cachedUserTheme = readStoredTheme(user.id);
+        const tc = themeContextRef.current;
+        if (tc) {
+          tc.activateUserTheme(user.id, cachedUserTheme, {
+            animate: false,
+          });
+        } else {
+          persistStoredTheme(cachedUserTheme, user.id);
+          applyThemeToDocument(cachedUserTheme, { animate: false });
+        }
         activeBusinessIdRef.current = null;
         storageService.setActiveBusiness(null);
         setCurrentBusiness(null);
@@ -1238,7 +1278,7 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         const currentTheme =
           patch.displayPreferences.theme ??
           profileRecord?.displayPreferences?.theme ??
-          themeContext?.theme;
+          DEFAULT_THEME_ID;
         mergedDisplayPreferences = {
           compactMode: Boolean(patch.displayPreferences.compactMode),
           showCurrencyCode: Boolean(patch.displayPreferences.showCurrencyCode),
@@ -1256,12 +1296,16 @@ export function CuadraloProvider({ children }: { children: ReactNode }) {
         });
       }
 
-      // 3. Only AFTER persistence succeeds, update localStorage and apply globally
-      if (mergedDisplayPreferences?.theme) {
+      // 3. Only AFTER persistence succeeds, update user-scoped localStorage and apply globally
+      if (mergedDisplayPreferences?.theme && authUser) {
+        lastSyncedProfileThemeRef.current = `${authUser.id}:${mergedDisplayPreferences.theme}`;
         if (themeContext) {
-          themeContext.setTheme(mergedDisplayPreferences.theme, { animate: true });
+          themeContext.setTheme(mergedDisplayPreferences.theme, {
+            animate: true,
+            userId: authUser.id,
+          });
         } else {
-          persistStoredTheme(mergedDisplayPreferences.theme);
+          persistStoredTheme(mergedDisplayPreferences.theme, authUser.id);
           applyThemeToDocument(mergedDisplayPreferences.theme, { animate: true });
         }
       }
